@@ -18,3 +18,24 @@ Updated 2026-12-18 from the lead's decisions in agent-chat.md. Paths are relativ
 | Push | POST /me/devices; DELETE /me/devices/{id} | Proposed | Register/remove a device token for the signed-in user and company. Alerts for payment, failed delivery and approvals contain an authorized in-app destination without sensitive data. |
 
 Every queued field write has a UUID Idempotency-Key scoped to company and user. Replaying the same key and body returns the original result, including files; a different body is refused. Network errors, 429 and 5xx are retryable; 403, 404, 409 and 422 are retained and shown as refusals. An authenticated 401 instead wipes the session, cache and queue. Timestamps use ISO 8601 with timezone. Specific response shapes and multipart names beyond proof remain subject to server-team agreement.
+
+## Owner's revised release order, 2026-12-18
+
+The lead relayed that owner tools, accounting, inventory and procedures precede drivers. Driver rows above are parked, not deleted. The lead will confirm new endpoint contracts. Initial Scribe inventory (presence of a route alone does not establish that it meets the mobile need):
+
+| Screen | Scribe evidence | Needed or still to confirm |
+| --- | --- | --- |
+| Invoice list and detail | `00.yaml`: `/accounts/invoices`, `/accounts/invoices/{id}` | Filters and response fields for customer invoices, PDF/share and permissions. |
+| Record payment | `00.yaml`: `/accounts/invoices/{id}/pay` | Exact request/response, validation and offline refusal. Never queue a payment. |
+| Expenses and receipt | No specific mobile contract confirmed | Server route, multipart names, permissions and response. Never queue money writes. |
+| Customer balance | No dedicated contract confirmed | Server-calculated balance, currency and authorized detail. |
+| Product lookup and barcode | `03.yaml`: `/products/products` and `/{id}`; `01.yaml`: `/inventories/products` and `/{id}` | Exact barcode lookup and stock-by-warehouse behavior. |
+| Transfers | `01.yaml`: `/inventories/internal-transfers` and `/{id}/validate` | Confirm receipt and delivery routes and server validation semantics; do not assume all types share the internal-transfer route. |
+| Stock count | No count contract confirmed | Idempotent count entry and server conflict/refusal behavior. |
+| Procedures | No published-procedure contract confirmed | Authorized list, search, detail and offline caching/invalidation behavior. |
+
+All new routes and shapes remain subject to the lead's confirmation; inspect the full Scribe entries before integrating. Do not compute accounting figures locally.
+
+## Manufacturing addition, 2026-12-18
+
+The owner added manufacturing between inventory and procedures. Proposed contracts await the lead; Scribe availability has not yet been verified. Manufacturing orders: read today's orders and state. Shift production: submit order, good quantity, rejects and materials used with a stable submission_key; the server returns the stored result on replay and must define conflicts and refusals. This may queue offline. Batch quality: read the server-authorized checklist and submit release or hold online only; the server controls access and the decision changes sale eligibility. No real factory data in mocks.

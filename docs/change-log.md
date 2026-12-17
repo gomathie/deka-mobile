@@ -4,6 +4,24 @@ Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
 
+## 2026-12-18, Manufacturing mockup and scope
+
+**Why:** The lead relayed the owner's decision to include water-factory manufacturing in release one.
+**How:** Added manufacturing-order, shift-output and batch-quality designs with synthetic data to the review HTML, and recorded provisional needs in docs/api-gaps.md.
+**Benefit:** The owner can review the added workflows alongside the other release-one work.
+**Trade-off / risk:** The designs are static and English-only; routes, validation and permission shapes need server confirmation. Shift submission keys and online-only QC are not implemented.
+**Verification actually run:** Python HTMLParser read the final HTML: 20 sections, 18,409 bytes, exit 0. Visual review was not run.
+**Rollback:** Remove these three mockup sections and the corresponding provisional gap entry.
+
+## 2026-12-18, Revised mockup priorities
+
+**Why:** The lead relayed the owner's decision to put accounting, inventory and procedures ahead of driver work.
+**How:** Parked the earlier driver concept and revised the release-one mockup for owner and office workflows, offline status and refused counts.
+**Benefit:** Review now follows the current priorities without losing the earlier concept.
+**Trade-off / risk:** The new area designs are static, English-only proposals and need visual review, French copy and confirmed API contracts.
+**Verification actually run:** Python HTMLParser read the revised mockup with 16 sections and no old driver-screen strings before the customer-balance section was added; final visual review remains pending.
+**Rollback:** Restore the parked concept if the owner reverses the priority change.
+
 ## 2026-12-18, Synthetic session test server
 
 **Why:** The app needs a safe test contract for sign-in, company discovery and sign-out before the server endpoints are all available.

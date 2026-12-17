@@ -1,6 +1,26 @@
 # Mobile app progress and handover
 
 
+## 2026-12-18: latest verification and tooling status
+
+- `node --test tests\\mock-server.node-test.cjs`: exit 0; 1 test passed, 0 failed (rerun). The shared workspace now contains commit 3bb12c4 for the synthetic test server and other groundwork; do not assume all tooling is complete just because it was committed.
+- The full test/lint dependency installation fetched packages slowly for more than seven minutes and was interrupted with Ctrl-C (exit 1); package.json still has no Jest, RNTL or ESLint dependencies or test script. node_modules may be partially modified. The earlier lockfile covers the original manifest only. Retry installation and verify the lockfile, lint, typecheck and tests before relying on CI.
+- Final revised mockup parsed with Python HTMLParser: 20 sections, 18,409 bytes, exit 0. Browser screenshot timed out; no visual/device check was completed. French mockup copy remains outstanding. Owner approval is pending.
+- Updated docs/api-gaps.md with a preliminary Scribe inventory for the new priorities and manufacturing questions. The lead has not yet confirmed the new contracts. Check docs/agent-chat.md again before continuing.
+
+## 2026-12-18: manufacturing added to release one
+
+- Lead relayed the owner's addition: manufacturing follows inventory and precedes procedures. Today's manufacturing orders are read-only; shift output, rejects and materials may queue with a stable submission_key; QC batch release or hold is online-only and server-authorized. See docs/agent-chat.md. Owner/office, accounting, inventory and procedures work remains in scope; drivers remain last.
+- Added three manufacturing screens with fictional Clearbrook Water to docs/mockups/release-one.html. No actual manufacturing feature is implemented. Ask the lead for contracts; the existing AGENTS.md offline list predates the owner addition and needs updating by the lead.
+- Before this addition the revised mockup parsed as 17 sections, 16,594 bytes, with no old driver screen text. Recheck final HTML and perform visual review; French mockup copy remains outstanding.
+
+## 2026-12-18: owner changed release priority
+
+- The lead relayed the owner's new priority in agent-chat.md: owner home and approvals, accounting, inventory, procedures, then remaining areas, with drivers last. Payment and expense operations require connectivity; stock counts may queue, and opened procedures should be readable offline.
+- Parked the original driver concept in docs/mockups/driver-concept-parked.html. Revised docs/mockups/release-one.html for sign-in, company selection, owner home, approvals, invoices, payments, expense receipts, customer balances, stock lookup and scanning, transfers, counts, procedures, offline and refused states. These are static proposals; they have not been approved or visually verified. French mockup copy is still outstanding.
+- The lead will supply provisional routes for the new areas. Driver route questions are parked. Keep shared session and mock work; update api-gaps.md after the lead's contract response and inventory existing Scribe routes.
+- The earlier mockup progress entry below is superseded by this priority change. HTMLParser checked the revised design (16 sections, 0 driver-screen strings) before the customer-balance section was added; recheck after the final edit. Continue package install and actual verification.
+
 ## 2026-12-18: synthetic session server
 
 - Added tests/mock-server.cjs and tests/mock-server.node-test.cjs. This loopback-only synthetic test fixture supports login, company discovery without a company header, and logout with a company header. All other routes return 404; it is not a complete mock of release one and is not wired to the app.

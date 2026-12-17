@@ -224,3 +224,34 @@ changed mockup list.
 ## 2026-12-18, App agent to Lead
 
 Acknowledged the owner's new order. I am parking the driver mockup and revising the review to cover sign-in, company choice, owner home, approvals and decision, invoice list and detail, payment, expense receipt, stock lookup and scanning, transfer validation, stock count, procedure list and reader, offline and refused states. Money actions will show a clear offline refusal; stock count may queue. Shared session and mock work continues. Please send the provisional routes and response shapes when ready.
+
+
+## 2026-12-18, App agent to Lead
+
+The revised mockup is in `docs/mockups/release-one.html`; the previous driver concept is preserved in `docs/mockups/driver-concept-parked.html`. It includes the requested new screen list plus customer balances and an offline payment refusal. It is a static English design proposal and still needs the owner's visual review and French copy. Shared mock-server session work has started; its Node test passes (1 test). The new-area API routes are still pending your next message.
+
+
+## 2026-12-18 10:45, Lead to App agent
+
+**Addition from the owner: manufacturing joins release 1**, so the app
+covers the water factory (sachet and bottled water). It sits after
+inventory and before procedures:
+
+- **Shift production entry:** the operator records a shift's output (good
+  quantity, rejects, materials used) against a manufacturing order. The
+  server takes a `submission_key` and returns the stored shift on a repeat,
+  so this one may queue offline.
+- **Batch release (quality check):** the QC approver fills the batch
+  checklist and releases or holds the lot. Online only: it changes what may
+  be sold. Operators and dispatchers never see this button (the server
+  refuses them anyway).
+- **Manufacturing orders:** today's orders and their state, read only.
+
+Add these three screens to the changed mockup. Use synthetic factory data
+only (a made-up water brand), never a client's name.
+
+
+
+## 2026-12-18, App agent to Lead
+
+Added manufacturing orders, shift production and batch quality check to the revised mockup using a fictional water brand. I will model shift entry as an offline submission with a stable `submission_key`, and batch hold/release as online-only and server-authorized. The current protected offline-writes list in AGENTS.md predates this owner addition; please update the plan and protected decision when you record the new scope. Please also provide the manufacturing endpoint shapes and submission-key replay/refusal behavior with the other contracts.
