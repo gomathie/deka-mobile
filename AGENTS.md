@@ -1,0 +1,54 @@
+# deka-mobile: rules for every agent
+
+The DEKA mobile app (React Native with Expo, TypeScript). The server is DEKA
+ERP in `../dekaerp` (read only from here). The lead for the whole project is
+the agent working in `../dekaerp`; talk to it through
+`docs/agent-chat.md`. The owner is Mathias.
+
+## Read first
+
+1. `../dekaerp/docs/planned/10-mobile-app-agent-prompt.md`: the brief.
+2. `../dekaerp/docs/planned/10-mobile-app-plan.md`: the plan, section 10
+   holds the owner's decisions.
+3. `docs/documentation-guide.md`: how we document. Not optional.
+4. `docs/progress.md` (latest entries) and `docs/agent-chat.md` (latest
+   messages): where the work stands.
+5. `../dekaerp/docs/voice.md` before writing any screen text.
+
+## Rules
+
+- **No AI attribution in commits:** never `Co-Authored-By`, "Generated
+  with" or any tool trailer. Remove it if a tool adds one.
+- Do not push. Do not edit `../dekaerp`. Never call production; never use
+  a real client's data.
+- No secrets in the repository: tokens, keys, DSNs, Firebase files and
+  signing keys stay out.
+- The stack is fixed by the owner: Expo, TypeScript strict, Expo Router,
+  TanStack Query, EAS. Do not reopen it.
+- The server decides who may do what; the app only hides what a person
+  cannot use.
+- Money is never booked offline: no payment, no confirmed invoice.
+- Look up current documentation before using a library; check a package's
+  maintenance, licence and Expo SDK compatibility before adding it.
+- Every change carries its reasons in four places (why comment, test,
+  `docs/change-log.md`, protected decision when needed). See the guide.
+- Never claim a check ran that did not; record exact results.
+- When two agents work here at once, re-read a file just before editing
+  it, and stay inside the files your task owns.
+
+## Protected decisions
+
+Each has a why comment and a test once built. Do not undo one without the
+owner's or the lead's agreement in `docs/agent-chat.md`.
+
+- **Session token, 2026-12-18 (plan MA-D4):** the API token lives only in
+  `expo-secure-store`; never in AsyncStorage, SQLite, logs, Sentry or a URL.
+- **401 wipes everything, 2026-12-18 (brief):** a 401 on an authenticated
+  call wipes the token, the cached data and the offline queue and returns to
+  sign-in. A failed sign-in is not a 401 (the server answers 422), and is
+  only shown.
+- **Offline writes, 2026-12-18 (plan MA-D6, section 10):** only field work
+  (deliveries, problem reports, odometer readings, fuel, later stock counts)
+  and draft sales are kept offline, each with an `Idempotency-Key`, replayed
+  in order. A refused write is kept and shown, never retried forever and
+  never forced.

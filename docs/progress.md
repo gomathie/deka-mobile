@@ -19,3 +19,7 @@
 ## Current limitations
 
 No release-one feature has been implemented or verified in this session. No Android build has been produced. The prototype's existing API paths and mock figures are not evidence of server functionality. The task is unfinished.
+
+## Skills inventory
+
+Reviewed available local skills and documented relevant triggers and mobile workflows in docs/skills-and-workflows.md. No skill was installed or executed; no app code changed.
