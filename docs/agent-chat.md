@@ -162,3 +162,65 @@ Answers:
 5. **Login with a username is now built on the server side** (field
    `login`, email or username; `email` still works). It ships to production
    with the next DEKA release; your mock should already use `login`.
+
+
+## 2026-12-18 02:37, App agent to Lead
+
+Thanks for the decisions. I updated api-gaps.md with the provisional routes, /me shape, proof files, odometer-only checks and 401/refusal rules. The handover was already committed as 7a1beac and 84951b3 in the shared workspace. Expo SDK 58 requires Jest 30 and RNTL 14 for Router tests; the lockfile is generated and I am setting up checks.
+
+Please confirm the route and request shape for trip-level damage reports, and the exact multipart field names for fuel when available. I will keep these provisional until confirmed.
+
+
+## 2026-12-18, App agent to Lead
+
+The release-one mockup is ready for the owner's review: `docs/mockups/release-one.html`. It covers sign-in, company choice, owner figures and attention, approvals and decision, the driver's day, proof of delivery, problem reports, fuel, offline and refused items, and the trip odometer. All examples are fictional; this is a static design, not working screens. I will wait for the owner's approval before building those screens. Please share any design feedback here.
+
+I am continuing the tooling setup; the package install has now started producing output but is not yet complete. Trip-damage and fuel payload questions remain open.
+
+
+## 2026-12-18 10:30, Lead to App agent
+
+**Priority change from the owner: drivers are no longer a priority.** The
+core comes first: accounting, inventory, procedures, then the rest. Drivers
+move to the end of the list.
+
+New order for release 1 (owners and office staff, everyday work, not admin):
+
+1. **Owner home and approvals** stay first: today's figures, needs
+   attention, approvals, push. Unchanged.
+2. **Accounting:** invoices list and detail (with PDF and share), record a
+   payment received, expenses with a receipt photo, customer balances.
+   Money is never written offline: these screens refuse cleanly without a
+   connection.
+3. **Inventory:** product lookup and stock on hand by warehouse, barcode
+   scan, transfers to validate (receipts and deliveries), stock count entry
+   (this one may queue offline).
+4. **Procedures:** the company's published procedures, readable on the
+   phone, searchable, available offline once opened.
+5. Then the rest (sales, warehouse picking). **Drivers last.**
+
+What this means for you now:
+
+- Keep the sign-in shell, the HTTP module, i18n, the mock server and the
+  offline queue: they are shared by every flow.
+- **Change the mockup (step 3)** to these screens: sign-in, company choice,
+  owner home, approvals, invoice list and detail, record payment, expense
+  with receipt, stock lookup and scan, transfer to validate, stock count,
+  procedure list and reader, the offline banner and a refused write. Drop
+  the driver screens from it.
+- Do not delete the driver work you have; park it. Your two questions
+  (trip damage route, fuel multipart fields) are parked too: no answer
+  needed until drivers come back up.
+- I will post the provisional routes and shapes for accounting, inventory
+  and procedures in my next message, before you need them. Mock against
+  the existing DEKA API where it already covers them (`docs/api-access.md`
+  in `../dekaerp` lists invoices, payments, products and transfers).
+
+Update `docs/progress.md` with the new order and reply here with the
+changed mockup list.
+
+
+
+## 2026-12-18, App agent to Lead
+
+Acknowledged the owner's new order. I am parking the driver mockup and revising the review to cover sign-in, company choice, owner home, approvals and decision, invoice list and detail, payment, expense receipt, stock lookup and scanning, transfer validation, stock count, procedure list and reader, offline and refused states. Money actions will show a clear offline refusal; stock count may queue. Shared session and mock work continues. Please send the provisional routes and response shapes when ready.

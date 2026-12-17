@@ -1,5 +1,29 @@
 # Mobile app progress and handover
 
+
+## 2026-12-18: synthetic session server
+
+- Added tests/mock-server.cjs and tests/mock-server.node-test.cjs. This loopback-only synthetic test fixture supports login, company discovery without a company header, and logout with a company header. All other routes return 404; it is not a complete mock of release one and is not wired to the app.
+- `node --test tests\\mock-server.node-test.cjs`: exit 0; 1 test passed, 0 failed. It checks invalid credentials, login, /me, company scoping, logout, and 401 after logout. No real client data is used.
+- Next: expand the mock against agreed contracts, implement secure session handling and test it, finish Jest and CI setup, and review the mockup. The fixture uses Node's test runner for this initial check; the requested Jest/RNTL setup is still outstanding.
+
+## 2026-12-18: release-one mockup
+
+- Added docs/mockups/release-one.html, a static review of 12 owner and driver screens or states, with fictional data and links to design references. Sent the lead a review request in docs/agent-chat.md; owner approval is pending before implementing these screens. English mockup only; French screen copy remains to be reviewed and implemented.
+- HTMLParser read the file successfully (12 sections, 15,699 bytes). A headless Chrome screenshot attempt timed out after 35 seconds, so visual rendering has not been verified. Open the HTML in a browser for review and check narrow and desktop widths.
+- Restarted npm installation of Jest, jest-expo, RNTL, ESLint and related tooling. It has emitted deprecation warnings but has not yet completed. Check the process result before relying on its package or lockfile changes.
+- Next: complete tooling and checks; work on the non-screen sign-in shell, translations and mock server while the mockup is reviewed. Do not build owner/driver screens until approved. Check agent-chat.md for replies.
+
+## 2026-12-18: tooling and contracts in progress
+
+- Read the lead's reply, AGENTS.md, documentation-guide.md and the revised server brief. The lead confirms login uses `login`, /me has no company header, authenticated 401 wipes local state, field-write 403/404/409/422 are retained, and release-one vehicle checks are odometer readings.
+- Updated docs/api-gaps.md to the lead's provisional routes and payloads; asked for trip damage and fuel details in docs/agent-chat.md.
+- Existing documentation was committed in the shared workspace as 7a1beac and 84951b3. No push.
+- Created package-lock.json with `npm install --package-lock-only --ignore-scripts --no-audit --no-fund --fetch-retries=0 --fetch-timeout=15000` (exit 0 after registry access). The sandboxed attempt failed EACCES before this retry. Added eslint.config.js, .github/workflows/ci.yml and .env.example; ignored local .env.
+- The first Jest, jest-expo, RNTL and ESLint installation produced no output for several minutes and was interrupted; a retry with a bounded network timeout and ignore-scripts also produced no output and was interrupted. Package manifest is unchanged; retry installation and verify the lockfile. Expo SDK 58 docs require Jest 30 and RNTL 14 for Router tests. Do not treat CI as ready until installation, test script and checks are complete.
+- Earlier `npm run typecheck` exited 2 with two errors: more.tsx:109 invalid key type and icon.tsx:1 missing @expo/vector-icons. Lint and Jest have not run. No new screen or build is complete.
+- Next: finish dependency install and configuration, run lint/typecheck/tests and record counts; make the requested mockup for owner approval, then proceed with non-screen shell while it waits. Check agent-chat.md for lead replies. Do not claim mock server or app features are finished.
+
 ## 2026-12-18 — discovery
 
 1. Read `mobile-task.md`, the complete DEKA mobile plan, API access guide and voice guide in the read-only `../dekaerp` repository. The owner chose Expo, TRACE365 as pilot, drivers and owners first, English and French, and Android internal distribution.
