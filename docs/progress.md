@@ -1,5 +1,11 @@
 # Mobile app progress and handover
 
+## 2026-12-18, afternoon: five more languages; phone test set up
+
+- Owner: "start whats left" and test on a phone. Added Spanish, Portuguese, Arabic (right to left), Russian and Swahili with the panel's words; a language sheet on sign-in and More (commits 929a3be, c15d240). Checks: Jest 25 suites, 104 passed; typecheck exit 0; lint no problems; integration 7 passed. Not reviewed by native speakers; four term questions to the lead in agent-chat.
+- Phone test: no emulator (the laptop runs at 100% CPU with 0.2 GB free memory; the earlier emulator trial could not run either). Web preview does not work (secure store and SQLite have no web version). Instead: `MOCK_HOST=0.0.0.0 npm run mock` and `CI=1 EXPO_PUBLIC_API_URL=http://192.168.0.101:8787/admin/api/v1 REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.101 npx expo start --lan --port 8082`; the phone opens `exp://192.168.0.101:8082` in Expo Go on the same Wi-Fi. Port 8081 is held by an older `expo start --android` (PID 11520, 05:04) not stopped. With `CI=1` Metro does not watch files: restart it after a change. Without `CI=1` Metro failed to start its watcher on this loaded machine.
+- Next: the owner's phone pass; Arabic layout check on a device.
+
 ## 2026-12-18, later: lead's answers and the key contract applied
 
 - The lead answered the four questions (agent-chat 14:40) and confirmed the Idempotency-Key contract (16:20). Applied: invoice lines by section with notes and discounts; Paid into from `accounts/invoices/{id}/payment-options` with the server's default chosen (hidden if it fails; `accounts/journals` no longer called); overdue against today in the company's `timezone`; the server's 422 on Release shown. Commits 9d927e4, ed51938, 243be51 (committed by the owner from the editor, content as written), a5068e1.
