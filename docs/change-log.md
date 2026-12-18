@@ -3,6 +3,19 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-19, Sign-in reaches the screen; tests run the compiled code
+
+**Why:** on the owner's iPhone (Expo Go) sign-in said "Something went wrong". Two faults in `src/state/app.tsx`: nothing listened to the session, so a sign-in the server accepted never redrew the app; and the React Compiler (on in `app.json`) kept the first, empty profile and company for good, because it cannot see that a value outside React changes. The person stayed on sign-in, and a second tap was refused by the app's own guard (`RequestError(409, 'busy')`). Tests missed it: screen tests replace `useApp`, and Jest did not run the compiler.
+**How:**
+- `src/state/app.tsx`: profile and company are read with `useSyncExternalStore(session.subscribe, ...)`; `access` is worked out from those two.
+- `jest.config.js`: tests are compiled with the React Compiler, as on the phone.
+- `tests/screens/app-state.test.tsx`: the real app state and session, with only the phone and network replaced: sign in, sign out, choose a company, and a 401 back to sign-in with the token gone.
+- Same kind of fault found while looking: "today" was worked out once and kept, so an app left open past midnight would judge overdue invoices by yesterday's date. `src/lib/use-today.ts` keeps it current on invoices, invoice, customer and orders; the orders date now follows the company's timezone.
+**Benefit:** signing in opens the app; faults that exist only in compiled code now fail a test.
+**Trade-off / risk:** values that change outside React must be read through a subscription, never plainly during render. The greeting on Home still changes only when Home redraws.
+**Verification actually run:** the new sign-in test failed before the fix (status stayed "signed-out"), and failed again under the compiler when the app redrew but read the session plainly; it passes with the fix. `npx jest --ci --maxWorkers=2`: 27 suites, 107 passed, 0 failed. `npx tsc --noEmit`: exit 0. `npm run lint`: no problems. `npm run test:integration`: 7 passed, 0 failed. The iOS development bundle was built and contains the fix. Not yet confirmed on the phone.
+**Rollback:** revert the commit; sign-in on a phone breaks again.
+
 ## 2026-12-18, Five more languages: Spanish, Portuguese, Arabic, Russian, Swahili
 
 **Why:** the plan names the panel's seven languages (MA-D7), English and French first and "the other five follow" (MA-A5). The owner asked to start what is left (2026-12-18); this is the largest app-only item, needing nothing from the server.

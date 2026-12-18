@@ -1,5 +1,11 @@
 # Mobile app progress and handover
 
+## 2026-12-19: sign-in on a phone fixed
+
+- The owner's first phone test (iPhone, Expo Go) could not get past sign-in. Cause and fix: change-log entry of 2026-12-19. Jest now runs the React Compiler, as the phone does.
+- Checks: Jest 27 suites, 107 passed; typecheck exit 0; lint no problems; integration 7 passed. The fix is in the iOS bundle served at `exp://192.168.0.103:8082`; not yet confirmed on the phone.
+- Next: the owner signs in again (`owner`, `office` or `operator` on the stand-in server), then goes through the screens.
+
 ## 2026-12-18, afternoon: five more languages; phone test set up
 
 - Owner: "start whats left" and test on a phone. Added Spanish, Portuguese, Arabic (right to left), Russian and Swahili with the panel's words; a language sheet on sign-in and More (commits 929a3be, c15d240). Checks: Jest 25 suites, 104 passed; typecheck exit 0; lint no problems; integration 7 passed. Not reviewed by native speakers; four term questions to the lead in agent-chat.
