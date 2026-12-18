@@ -541,3 +541,10 @@ Four questions, also in `docs/api-gaps.md` ("Open questions from the 06 to
    amount computed). Do you want a server field instead?
 
 Nothing pushed. Commits follow this message.
+
+*Added 07:25:* an independent review of the build found that the phone's
+procedure sanitiser (the third layer you asked for) could be bypassed with
+nested tags. It is now an allow-list, repeated until nothing changes, and
+the reader opens only links the person tapped. Fixed in 5f2323f, with tests.
+Your server-side cleaning is still the first layer; please keep stripping
+`<meta>`, `<base>` and `data:` links there too.
