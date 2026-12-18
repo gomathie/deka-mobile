@@ -25,7 +25,7 @@ Why each change was made, newest first. Format and rules:
 **Verification actually run:** `npx jest --ci`: 17 suites, 60 passed, 0 failed (new: payment and batch-check screen tests, PDF helper, procedure link stripping, session file download, shifts, batch). `npm run typecheck`: exit 0 (after regenerating typed routes with `expo start`). `npm run lint`: exit 0, no problems. `npm run test:integration`: 7 passed, 0 failed (new contract test: invoice lines, journal filter, PDF). `npx expo export --platform android` (mock address): exit 0, one Hermes bundle of 3.9 MB. No device run of these screens.
 **Rollback:** revert the commits; Work returns to its tiles. Remove `expo-sharing` with `npm uninstall` if the PDF is dropped.
 
-*Added later the same day:* `tests/screens/field-writes.test.tsx` (4 tests) pins that a stock count made offline is queued with its key and not sent, and sent at once online; and that transfer validation refuses offline without queueing. `npx jest --ci`: 18 suites, 64 passed, 0 failed; typecheck exit 0; lint exit 0. The expense screen has no screen test yet (it follows the payment screen's online-only pattern).
+*Added later the same day:* `tests/screens/field-writes.test.tsx` (4 tests) pins that a stock count made offline is queued with its key and not sent, and sent at once online; and that transfer validation refuses offline without queueing. `npx jest --ci`: 18 suites, 64 passed, 0 failed; typecheck exit 0; lint exit 0. Then `tests/screens/expense.test.tsx` (3 tests): asks for the receipt and amount first, sends once with its key, refuses offline without queueing. `npx jest --ci tests/screens/expense.test.tsx`: 3 passed.
 
 ## 2026-12-18, Mockup 06 to 20 redone; shorter French sign-in hint
 
