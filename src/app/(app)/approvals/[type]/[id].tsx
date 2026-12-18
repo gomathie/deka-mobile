@@ -19,6 +19,7 @@ import type { ApprovalType } from '@/lib/api';
 import { errorText, fieldError } from '@/lib/errors';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
 import { RequestError } from '@/lib/session';
+import { nextKey } from '@/lib/write-key';
 import { useApp, useServerQuery } from '@/state/app';
 
 export default function ApprovalDecision() {
@@ -53,6 +54,7 @@ export default function ApprovalDecision() {
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('approvals') || q.queryKey.includes('attention') });
       router.back();
     } catch (failure) {
+      key.current = nextKey(failure, key.current, newKey);
       setError(failure);
     } finally {
       setBusy(undefined);

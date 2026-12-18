@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { recentDays } from '@/lib/dates';
 import { errorText, fieldError } from '@/lib/errors';
 import { amountInput, currencySymbol, formatTime } from '@/lib/format';
+import { nextKey } from '@/lib/write-key';
 import { useApp, useServerQuery } from '@/state/app';
 
 type Receipt = { uri: string; name: string; type: string; at: string };
@@ -98,6 +99,7 @@ export default function AddExpense() {
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['today', 'attention', 'approvals'].includes(String(part))) });
       router.back();
     } catch (failure) {
+      key.current = nextKey(failure, key.current, newKey);
       setError(failure);
     } finally {
       setBusy(false);

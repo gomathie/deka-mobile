@@ -54,8 +54,8 @@ const USERS = {
 };
 
 const COMPANIES = {
-  7: { id: 7, name: 'Northstar Logistics', currency: 'GHS' },
-  9: { id: 9, name: 'Clearbrook Water', currency: 'GHS' },
+  7: { id: 7, name: 'Northstar Logistics', currency: 'GHS', timezone: 'Africa/Accra' },
+  9: { id: 9, name: 'Clearbrook Water', currency: 'GHS', timezone: 'Africa/Accra' },
 };
 
 function seed() {
@@ -74,18 +74,23 @@ function seed() {
     currency: { id: 1, name: 'GHS' }, partner: { id: partner.id, name: partner.name },
   });
   const [oak, cedar, lagoon, harbor] = customers;
-  // Invoice lines as Scribe's include=invoiceLines would return them (field names to confirm).
+  // Invoice lines as include=invoiceLines returns them (fields confirmed by the lead, 14:40):
+  // a section heading, product lines (one with a percentage discount), a note,
+  // and the tax and payment-term lines the server adds, which the app hides.
   const lines = (id, total) => {
-    const catalog = [['Packing tape', 18, 'rolls', 501], ['Shipping box, large', 12.5, 'units', 502], ['Delivery and handling', null, 'units', null]];
+    const catalog = [['Packing tape', 18, 'rolls', 501, 0], ['Shipping box, large', 12.5, 'units', 502, 10], ['Delivery and handling', null, 'units', null, 0]];
     let left = Number(total);
-    return catalog.map(([name, price, uom, product], i) => {
+    const products = catalog.map(([name, price, uom, product, discount], i) => {
       const last = i === catalog.length - 1;
-      const qty = last ? 1 : Math.floor((left / (catalog.length - i)) / price);
+      const net = last ? 1 : price * (1 - discount / 100);
+      const qty = last ? 1 : Math.floor((left / (catalog.length - i)) / net);
       const unit = last ? left : price;
-      const amount = qty * unit;
+      const amount = last ? left : qty * net;
       left -= amount;
-      return { id: id * 10 + i, name, display_type: 'product', quantity: qty.toFixed(2), price_unit: unit.toFixed(4), price_subtotal: amount.toFixed(4), price_total: amount.toFixed(4), product: product ? { id: product, name } : null, uom: { name: uom } };
+      return { id: id * 10 + i, name, display_type: 'product', quantity: qty.toFixed(2), price_unit: unit.toFixed(4), discount: discount.toFixed(2), price_subtotal: amount.toFixed(4), price_total: amount.toFixed(4), product: product ? { id: product, name } : null, uom: { name: uom } };
     }).filter(line => Number(line.price_total) > 0);
+    const other = (n, display_type, name) => ({ id: id * 10 + n, name, display_type, quantity: '0.00', price_unit: '0.0000', discount: '0.00', price_subtotal: '0.0000', price_total: '0.0000', product: null, uom: null });
+    return [other(7, 'line_section', 'Goods'), ...products, other(8, 'line_note', 'Delivered to the main gate.'), other(5, 'tax', 'VAT 0%'), other(6, 'payment_term', '')];
   };
   return {
     customers,
@@ -339,6 +344,16 @@ function createMockServer(options = {}) {
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length });
       return res.end(pdf);
     }
+    // Second batch (lead, 14:40): where this person may receive a payment for
+    // this invoice, their last-used way first. Replaces accounts/journals,
+    // which needs the journal configuration permission.
+    if (req.method === 'GET' && (m = path.match(/^\/accounts\/invoices\/(\d+)\/payment-options$/))) {
+      if (!can.payments) return forbid();
+      const invoice = data.invoices.find(i => i.id === Number(m[1]));
+      if (!invoice) return send(404, { message: 'Not found.' });
+      const allowed = data.journals.filter(j => ['cash', 'bank'].includes(j.type)).map(({ id, name, type }) => ({ id, name, type }));
+      return send(200, { data: { journals: allowed, default_journal_id: data.lastJournal ?? allowed[0].id, amount_due: invoice.amount_residual, currency: invoice.currency.name } });
+    }
     if (req.method === 'GET' && path === '/accounts/journals') {
       if (!can.payments && !can.accounting) return forbid();
       const types = (q('filter[type]') || '').split(',').filter(Boolean);
@@ -357,6 +372,7 @@ function createMockServer(options = {}) {
         const left = (due - amount).toFixed(4);
         invoice.amount_residual = left;
         invoice.payment_state = Number(left) === 0 ? 'paid' : 'partial';
+        if (body.journal_id !== undefined) data.lastJournal = body.journal_id;
         return capture(200, { data: invoice });
       });
     }

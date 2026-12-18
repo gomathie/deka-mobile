@@ -161,6 +161,7 @@ export const en = {
     dueDate: 'Due',
     lines: 'Lines',
     lineDetail: '{{quantity}} × {{price}}',
+    lineDiscount: '{{percent}} off',
     total: 'Total',
     stillOwed: 'Still owed',
     recordPayment: 'Record payment',

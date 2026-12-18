@@ -14,7 +14,7 @@ import { useDebounced } from '@/hooks/use-debounced';
 import { useTheme } from '@/hooks/use-theme';
 import type { Invoice, PaymentFilter } from '@/lib/api';
 import { errorText } from '@/lib/errors';
-import { formatDate, formatMoney, formatTime, localDate } from '@/lib/format';
+import { formatDate, formatMoney, formatTime, todayIn } from '@/lib/format';
 import { invoiceChip } from '@/lib/status';
 import { useApp, useServerPages } from '@/state/app';
 
@@ -30,7 +30,7 @@ export default function Invoices() {
   const term = useDebounced(search.trim());
   const list = useServerPages(['invoices', filter, term], page => api.invoices(term, filter, page), pages);
   const lang = i18n.language;
-  const today = localDate();
+  const today = todayIn(company?.timezone);
 
   const change = (apply: () => void) => { apply(); setPages(1); };
 

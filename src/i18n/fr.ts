@@ -163,6 +163,7 @@ export const fr: Strings = {
     dueDate: 'Échéance',
     lines: 'Lignes',
     lineDetail: '{{quantity}} × {{price}}',
+    lineDiscount: 'remise de {{percent}}',
     total: 'Total',
     stillOwed: 'Reste dû',
     recordPayment: 'Enregistrer un paiement',

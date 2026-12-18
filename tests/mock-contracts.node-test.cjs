@@ -66,16 +66,19 @@ test('another company is refused and /me lists only the companies the person bel
   assert.equal((await operator('/procedures', {}, 7)).status, 403);
 });
 
-test('invoice detail carries its lines, journals filter by type, and the PDF is a PDF', async () => {
+test('invoice detail carries its lines, payment options list cash and bank, and the PDF is a PDF', async () => {
   server.reset();
   const call = await signIn('owner');
   const detail = await (await call('/accounts/invoices/1048?include=partner,currency,invoiceLines.product,invoiceLines.uom')).json();
-  const lines = detail.data.invoice_lines;
+  const lines = detail.data.invoice_lines.filter(l => l.display_type === 'product');
   assert.ok(lines.length > 0);
+  assert.ok(detail.data.invoice_lines.some(l => l.display_type === 'tax'), 'the hidden balancing lines are there to hide');
   assert.equal(lines.reduce((sum, l) => sum + Number(l.price_total), 0).toFixed(2), Number(detail.data.amount_total).toFixed(2));
-  const journals = await (await call('/accounts/journals?filter[type]=cash,bank')).json();
-  assert.ok(journals.data.length > 0);
-  assert.ok(journals.data.every(j => ['cash', 'bank'].includes(j.type)));
+  const options = (await (await call('/accounts/invoices/1048/payment-options')).json()).data;
+  assert.ok(options.journals.length > 0);
+  assert.ok(options.journals.every(j => ['cash', 'bank'].includes(j.type)));
+  assert.ok(options.journals.some(j => j.id === options.default_journal_id));
+  assert.equal(options.amount_due, detail.data.amount_residual);
   const pdf = await call('/accounts/invoices/1048/pdf');
   assert.equal(pdf.status, 200);
   assert.equal(pdf.headers.get('content-type'), 'application/pdf');

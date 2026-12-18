@@ -21,6 +21,7 @@ import { checklist, checkResult, type Answer } from '@/lib/batch';
 import { errorText, fieldError } from '@/lib/errors';
 import { amountInput, formatQuantity } from '@/lib/format';
 import { RequestError } from '@/lib/session';
+import { nextKey } from '@/lib/write-key';
 import { useApp, useServerQuery } from '@/state/app';
 
 const STATE_TONE: Record<string, BadgeTone> = { pending: 'warning', released: 'success', held: 'danger' };
@@ -74,6 +75,8 @@ export default function BatchCheck() {
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['batches', 'batch', 'attention'].includes(String(part))) });
       router.back();
     } catch (failure) {
+      const used = action === 'release' ? releaseKey : holdKey;
+      used.current = nextKey(failure, used.current, newKey);
       setError(failure);
     } finally {
       setBusy(undefined);

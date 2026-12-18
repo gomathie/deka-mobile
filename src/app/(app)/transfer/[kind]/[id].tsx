@@ -19,6 +19,7 @@ import { errorText } from '@/lib/errors';
 import { formatQuantity, formatTime, localDate } from '@/lib/format';
 import { RequestError } from '@/lib/session';
 import { when } from '@/lib/when';
+import { nextKey } from '@/lib/write-key';
 import { useApp, useServerQuery } from '@/state/app';
 
 export default function TransferDetail() {
@@ -61,6 +62,7 @@ export default function TransferDetail() {
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['transfers', 'transfer', 'attention', 'quantities'].includes(String(part))) });
       router.back();
     } catch (failure) {
+      key.current = nextKey(failure, key.current, newKey);
       setError(failure);
     } finally {
       setBusy(false);

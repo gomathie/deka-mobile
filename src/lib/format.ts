@@ -41,6 +41,30 @@ export function formatTime(iso: string | null | undefined, locale: string) {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
+/** A percentage the server gives as a number of percent (10 means 10 %). */
+export function formatPercent(value: string | number, locale: string) {
+  const n = Number(value);
+  return Number.isFinite(n) ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(n / 100) : String(value);
+}
+
+/**
+ * Today as YYYY-MM-DD in a company's time zone (from /me). Why: an invoice
+ * is overdue when its due date is before today where the company is (lead,
+ * 14:40), not where the phone happens to be. An unknown zone, or none yet,
+ * falls back to the phone's own day.
+ */
+export function todayIn(timeZone: string | null | undefined, now = new Date()) {
+  if (!timeZone) return localDate(now);
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+    const part = (type: string) => parts.find(p => p.type === type)?.value;
+    const [y, m, d] = [part('year'), part('month'), part('day')];
+    return y && m && d ? `${y}-${m}-${d}` : localDate(now);
+  } catch {
+    return localDate(now);
+  }
+}
+
 /** Today's date as YYYY-MM-DD in the phone's own time zone. */
 export function localDate(date = new Date()) {
   const pad = (n: number) => String(n).padStart(2, '0');

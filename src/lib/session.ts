@@ -18,7 +18,8 @@ export type Capabilities = {
 
 export type Profile = {
   user: { id: number; locale: string; name: string; email?: string; username?: string };
-  companies: { id: number; name: string; currency: string }[];
+  /** `timezone` (IANA name) added by the lead (14:40) for the overdue rule. */
+  companies: { id: number; name: string; currency: string; timezone?: string | null }[];
   default_company_id?: number;
   capabilities: Record<string, Capabilities>;
 };

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import BatchCheck from '@/app/(app)/batch/[id]';
 import { setupI18n } from '@/i18n';
 import type { Batch } from '@/lib/api';
+import { RequestError } from '@/lib/session';
 
 const mockRelease = jest.fn();
 const mockHold = jest.fn();
@@ -72,4 +73,22 @@ it('refuses cleanly offline: release and hold are never kept for later', async (
   expect(screen.getByText('A connection is needed to release or hold a batch.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Hold batch' }));
   expect(mockHold).not.toHaveBeenCalled();
+});
+
+// Lead, 14:40: the server judges every check again and refuses Release (422)
+// whatever `passed` says. Its words are shown, and the corrected try goes
+// under a new key (the refused one did nothing).
+it('shows the server refusal of a release and retries under a new key', async () => {
+  const refusal = 'Chlorine residual is outside its range.';
+  mockRelease.mockRejectedValueOnce(new RequestError(422, refusal, { results: [refusal] })).mockResolvedValueOnce({ data: mockBatch });
+  await render(<BatchCheck />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Seal check: Pass' }));
+  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.5');
+  await fireEvent.press(release());
+  expect(await screen.findByText(refusal)).toBeTruthy();
+  expect(mockBack).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.4');
+  await fireEvent.press(release());
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(mockRelease.mock.calls[1][2]).not.toBe(mockRelease.mock.calls[0][2]);
 });

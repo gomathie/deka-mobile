@@ -54,7 +54,7 @@ export type Invoice = {
   amount_residual: string;
   currency?: { id: number; name: string } | null;
   partner?: { id: number; name: string } | null;
-  /** With include=invoiceLines (Scribe 00.yaml); field names to confirm with the lead. */
+  /** With include=invoiceLines.product,invoiceLines.uom; field names confirmed by the lead (14:40). */
   invoice_lines?: InvoiceLine[];
 };
 
@@ -66,6 +66,8 @@ export type InvoiceLine = {
   price_unit: string | number;
   price_subtotal?: string | null;
   price_total?: string | null;
+  /** A percentage (lead, 14:40). */
+  discount?: string | number | null;
   product?: { id: number; name: string } | null;
   uom?: { name: string } | null;
 };
@@ -76,6 +78,14 @@ export type PaymentFilter = 'all' | 'not_paid' | 'paid';
 // `phone` and `mobile` are in the customer response (lead, 13:10); Call uses mobile, else phone.
 export type Customer = { id: number; name: string; email?: string | null; phone?: string | null; mobile?: string | null; city?: string | null };
 export type CustomerBalance = { customer_id: number; currency: string; total_due: string; overdue: string; oldest_due_date: string | null };
+
+/** The same rule as the web Record payment; the default is the person's last-used way. */
+export type PaymentOptions = {
+  journals: { id: number; name: string; type: string }[];
+  default_journal_id: number | null;
+  amount_due: string;
+  currency: string;
+};
 
 export type Option = { id: number; name: string; code?: string | null };
 export type ExpenseFormOptions = {
@@ -192,9 +202,10 @@ export function createApi(session: Session) {
     invoice: (id: number) => get<One<Invoice>>(`/accounts/invoices/${id}` + query({ include: 'partner,currency,invoiceLines.product,invoiceLines.uom' })),
     // The invoice as the customer receives it (lead, 13:10; second batch).
     invoicePdf: (id: number) => session.file(`/accounts/invoices/${id}/pdf`),
-    // Where a payment can be received. Optional for the server: without a
-    // journal it uses the first available one (Scribe, pay endpoint).
-    paymentJournals: () => get<Page<Option>>('/accounts/journals' + query({ 'filter[type]': 'cash,bank' })),
+    // Where this person may receive a payment for this invoice (lead, 14:40;
+    // second batch). Not accounts/journals: that needs the journal
+    // configuration permission and lists journals the payment rules refuse.
+    paymentOptions: (id: number) => get<One<PaymentOptions>>(`/accounts/invoices/${id}/payment-options`),
     // Money is never queued: this call is made only online, from the form.
     pay: (id: number, input: { amount: string; payment_date: string; journal_id?: number; communication?: string }, key: string) =>
       session.request<One<Invoice>>(`/accounts/invoices/${id}/pay`, { body: input, key }),

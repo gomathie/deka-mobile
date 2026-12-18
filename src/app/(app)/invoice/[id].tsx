@@ -16,7 +16,8 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { sharePdf, viewPdf } from '@/lib/invoice-pdf';
-import { formatDate, formatMoney, formatQuantity, formatTime, localDate } from '@/lib/format';
+import { formatDate, formatMoney, formatPercent, formatQuantity, formatTime, todayIn } from '@/lib/format';
+import { lineDiscount, lineGroups } from '@/lib/invoice-lines';
 import { RequestError } from '@/lib/session';
 import { invoiceChip, stillOwed } from '@/lib/status';
 import { useApp, useServerQuery } from '@/state/app';
@@ -45,10 +46,9 @@ export default function InvoiceDetail() {
     );
   }
 
-  const chip = invoiceChip(invoice, localDate());
+  const chip = invoiceChip(invoice, todayIn(company?.timezone));
   const owed = stillOwed(invoice);
-  // Product lines only; section and note lines carry no amount.
-  const lines = (invoice.invoice_lines ?? []).filter(line => !line.display_type || line.display_type === 'product');
+  const groups = lineGroups(invoice.invoice_lines);
 
   // The PDF is fetched fresh each time and never kept offline (see invoice-pdf.ts).
   async function pdf(action: 'view' | 'share') {
@@ -84,22 +84,36 @@ export default function InvoiceDetail() {
         ]}
       />
 
-      {lines.length ? (
+      {groups.length ? (
         <View style={styles.section}>
           <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{t('invoices.lines')}</Text>
-          <List>
-            {lines.map(line => (
-              <ListRow
-                key={line.id}
-                title={line.product?.name ?? line.name ?? '—'}
-                subtitle={t('invoices.lineDetail', {
-                  quantity: [formatQuantity(line.quantity, lang), line.uom?.name].filter(Boolean).join(' '),
-                  price: money(line.price_unit),
-                })}
-                value={money(line.price_total ?? line.price_subtotal)}
-              />
-            ))}
-          </List>
+          {groups.map(group => (
+            <View key={group.key} style={styles.group}>
+              {group.title ? <Text style={[styles.groupTitle, { color: colors.textSecondary }]} accessibilityRole="header">{group.title}</Text> : null}
+              {group.notes.map((note, i) => <Text key={i} style={[styles.lineNote, { color: colors.textMuted }]}>{note}</Text>)}
+              {group.lines.length ? (
+                <List>
+                  {group.lines.map(line => {
+                    const discount = lineDiscount(line);
+                    return (
+                      <ListRow
+                        key={line.id}
+                        title={line.product?.name ?? line.name ?? '—'}
+                        subtitle={[
+                          t('invoices.lineDetail', {
+                            quantity: [formatQuantity(line.quantity, lang), line.uom?.name].filter(Boolean).join(' '),
+                            price: money(line.price_unit),
+                          }),
+                          discount ? t('invoices.lineDiscount', { percent: formatPercent(discount, lang) }) : undefined,
+                        ].filter(Boolean).join(' · ')}
+                        value={money(line.price_total ?? line.price_subtotal)}
+                      />
+                    );
+                  })}
+                </List>
+              ) : null}
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -134,6 +148,9 @@ export default function InvoiceDetail() {
 const styles = StyleSheet.create({
   section: { gap: Spacing.sm },
   heading: { fontSize: 15, fontWeight: '800' },
+  group: { gap: Spacing.xs },
+  groupTitle: { fontSize: 13, fontWeight: '700', marginTop: Spacing.xs },
+  lineNote: { fontSize: 12.5, lineHeight: 18 },
   totals: { gap: Spacing.sm, paddingVertical: Spacing.md },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { fontSize: 13.5 },
