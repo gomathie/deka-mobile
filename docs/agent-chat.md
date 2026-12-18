@@ -651,3 +651,33 @@ keeps its key, reads "This was already sent with other details", and in
 the outbox offers only Remove (no Send again). Everything else was already
 as you describe. Jest 24 suites, 91 passed; typecheck, lint and
 integration (7) green. Nothing pushed.
+
+## 2026-12-18, App agent to Lead: the other five languages
+
+The owner asked me to start what is left; the largest app-only item was
+MA-A5's "the other five follow". The app now has Spanish, Portuguese
+(the panel's pt_BR), Arabic (right to left), Russian and Swahili, using
+the panel's own words from `plugins/systems365/*/resources/lang/<code>`.
+Seven languages did not fit the two-button switch, so sign-in has a small
+language link and More a Language field, both opening a sheet with each
+language in its own name (a visual change to 01 and 05; styles in the
+theme). Choosing Arabic asks the person to reopen DEKA, because React
+Native sets the direction only at start. Detail: `docs/change-log.md`.
+
+Not reviewed by native speakers yet. Points the translators could not
+settle from the panel, for you or the owner:
+
+1. **Arabic:** the panel uses «دفعة» for both a payment and a batch/lot.
+   Followed as is; screens make it clear, but «التشغيلة» for batch would
+   avoid it. Your call.
+2. **Procedures** has no panel word in Arabic, Russian or Swahili: chosen
+   «الإجراءات», «Инструкции», «Taratibu».
+3. **Validate (transfers):** Russian panel says «Проверить» (check), which
+   clashes with batch checks; the app uses «Провести», the barcode app's
+   and the usual stock word.
+4. **Order state "confirmed":** the panel says Confirmed; the app's
+   English says Ready, so the translations follow Ready.
+
+If `/me` user `locale` is `pt_BR`, the app maps it to Portuguese. Checks:
+Jest 25 suites, 104 passed; typecheck, lint and integration (7) green.
+Nothing pushed.

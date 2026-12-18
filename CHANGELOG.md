@@ -6,6 +6,8 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- The app now speaks seven languages: English, French, Spanish, Portuguese, Arabic, Russian and Swahili, with the same words as DEKA on the web. Choose yours on the sign-in screen or in More. Arabic reads right to left after you reopen the app.
+
 - Sign in with your email or username, in English or French.
 - If you work for more than one company, choose it after signing in; switch it from Home.
 - Home shows today's sales, cash in and out, what customers owe you, and what needs your attention.

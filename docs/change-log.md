@@ -3,6 +3,21 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Five more languages: Spanish, Portuguese, Arabic, Russian, Swahili
+
+**Why:** the plan names the panel's seven languages (MA-D7), English and French first and "the other five follow" (MA-A5). The owner asked to start what is left (2026-12-18); this is the largest app-only item, needing nothing from the server.
+**How:**
+- `src/i18n/es.ts`, `pt.ts`, `ar.ts`, `ru.ts`, `sw.ts`: every English text, with the words the web panel already uses in `../dekaerp/plugins/systems365/*/resources/lang/<code>` (so staff see the same term on the web and the phone). Portuguese follows the panel's pt_BR; a `pt_BR` profile locale maps to it.
+- Plurals: Arabic has zero, one, two, few, many, other; Russian one, few, many, other; Spanish and Portuguese add many. If the phone has no `Intl.PluralRules`, i18next falls back to one/other, which every language has.
+- `Translation` type: every English key, plus extra plural forms; the i18n test allows only the plural forms each language needs and checks every key, no empty text and the same `{{placeholders}}`.
+- Language choice: seven no longer fit the row of buttons, so More has a Language field and sign-in a small language link, both opening a sheet with each language in its own name (`src/components/language-picker.tsx`; the sheet's option list is now `SheetOptions`). `LANGUAGE_NAMES` replaces the `languages` texts.
+- Right to left: `applyDirection()` sets `I18nManager.forceRTL` for Arabic. React Native applies a direction only at start, so choosing Arabic (or leaving it) says "Reopen DEKA". The language picked at start or from the profile sets the direction for the next start.
+- Translated by five parallel agents, each checked by script against English (keys, order, placeholders); then by the i18n test here.
+**Benefit:** staff who read Spanish, Portuguese, Arabic, Russian or Swahili can use the app in their language, with the panel's words.
+**Trade-off / risk:** no native speaker has reviewed these yet; terms flagged by the translators are in agent-chat. Arabic needs one reopen to switch direction (no `expo-updates` reload yet), and a phone set to Arabic shows left-to-right on the very first start. Arabic layout is not yet checked on a device.
+**Verification actually run:** `npx jest --ci --maxWorkers=2`: 25 suites, 104 passed, 0 failed (i18n test for all seven, language picker screen test; sign-in test gained the safe-area mock for the sheet). A first full run under heavy machine load (CPU 100%) failed one batch-check test on time and five on my own test mistakes; all fixed and rerun. `npx tsc --noEmit`: exit 0. `npm run lint`: no problems. `npm run test:integration`: 7 passed, 0 failed.
+**Rollback:** revert the commit; the app returns to English and French with the two-button switch.
+
 ## 2026-12-18, A 409 is "already sent", never retried
 
 **Why:** the lead confirmed the key contract (agent-chat 16:20): a key is stored only with a successful write; a refusal stores nothing and the next attempt takes a new key; a lost answer, 429 or 5xx is sent again with the same key and body. And: 409 means only that the key already produced a record from a different body, shown as "This was already sent with other details" and not retried. The previous commit gave a new key after a 409 too, so a second tap could have made a second record.
