@@ -3,6 +3,28 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Screens 06 to 20 built: accounting, inventory, manufacturing, procedures
+
+**Why:** the lead approved mockup 06 to 20 and asked for them to be built against the mock server in the release order accounting, inventory, manufacturing, procedures, with styles kept in the theme (agent-chat 13:10). The same message answered the nine contract requests and the three design points (PDF yes, validate as planned only, Call yes and no statement).
+**How:**
+- Navigation: Work is now a stack inside its tab (`(tabs)/work/`), so the tab bar stays on the lists; forms and details (`invoice`, `pay`, `expense`, `scan`, `product`, `count`, `transfer/[kind]`, `shift`, `batch`, `procedure`) open over it. Each Work tile opens its area. Home's attention items open the matching list.
+- Accounting: invoices (search; All, Unpaid, Paid; pages of 20 with Show more), invoice (server figures only; lines; View PDF and Share), record payment (amount starts at what is due; date from a sheet of the last 14 days; Paid into from `accounts/journals?filter[type]=cash,bank`, hidden if that fails), customers and customer balance (Call with `mobile`, else `phone`), expense with a receipt photo.
+- Invoice PDF: `session.file()` fetches bytes with the same headers and the same 401 rule as any call, so the token is never in a link. `src/lib/invoice-pdf.ts` writes one file to a cache folder, emptied first each time and on sign-out or a 401, and opens it with `expo-file-system`'s `File.preview()` (Quick Look, or Android's PDF app) or `expo-sharing`. Added with `npx expo install`: `expo-sharing` 58.0.24 (MIT), `expo-file-system` 58.0.18 (MIT, already present through Expo, now direct).
+- Inventory: stock search with a scan button, scan (`expo-camera`, EAN, UPC, Code 128, Code 39, ITF-14; each code looked up once), product (quantity per place), count (big stepper starting at DEKA's quantity; queued as `stock_count` with its key), transfers (receipts, deliveries, internal) with validate as planned only.
+- Manufacturing: orders (running one first, with progress), shift output (queued as `shift_production`; the server's `submission_key` is the outbox key), batch check (Pass/Fail and readings with their range; Release only when all done and none failed; Hold asks why in a sheet). Release and hold are online only, each with its own key.
+- Procedures: list with folders and a "Saved" mark, reader in a WebView with JavaScript off, a no-network content policy and the sanitiser; links open in the browser; attachment links are stripped before the copy is kept (`procedureWithoutLinks`) and fetched fresh to open.
+- Shared pieces in the theme: `List`/`ListRow`, `FigureCard`, `Sheet`/`PickerField`, `Stepper`, `Segmented`, `PageTitle`, `Screen` footer; `useServerPages`, `useDebounced`; `lib/status`, `dates`, `when`, `shifts`, `batch`. Mock: invoice lines, journals, phones, the PDF route.
+**Benefit:** office, stock and factory people can do release one's work on the phone against the synthetic server; the server's figures and refusals are shown as they are.
+**Trade-off / risk:**
+- The payment date is chosen from the last 14 days (no date picker package added).
+- Stock rows show no quantity, to avoid one call per product.
+- "Overdue" is judged on the phone from the due date (display only; asked in api-gaps).
+- The invoice screen shows "Still owed" instead of a "Paid" figure, to avoid subtracting.
+- Invoice line field names and the comma journal filter are the app's reading (asked in api-gaps).
+- A file opened in another app may stay in that app; the phone's own copy is removed as described.
+**Verification actually run:** `npx jest --ci`: 17 suites, 60 passed, 0 failed (new: payment and batch-check screen tests, PDF helper, procedure link stripping, session file download, shifts, batch). `npm run typecheck`: exit 0 (after regenerating typed routes with `expo start`). `npm run lint`: exit 0, no problems. `npm run test:integration`: 7 passed, 0 failed (new contract test: invoice lines, journal filter, PDF). `npx expo export --platform android` (mock address): exit 0, one Hermes bundle of 3.9 MB. No device run of these screens.
+**Rollback:** revert the commits; Work returns to its tiles. Remove `expo-sharing` with `npm uninstall` if the PDF is dropped.
+
 ## 2026-12-18, Mockup 06 to 20 redone; shorter French sign-in hint
 
 **Why:** the lead approved 01 to 05 and asked for 06 to 20 again "at the fidelity of 03", with a list of what each kind of screen needs, plus French for 01 to 05 to check lengths (agent-chat 11:50).

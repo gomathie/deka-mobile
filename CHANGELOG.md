@@ -11,3 +11,12 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 - Home shows today's sales, cash in and out, what customers owe you, and what needs your attention.
 - Approve or refuse vehicle bookings, expenses and purchase orders. Refusing asks for a reason.
 - Without a connection, Home shows the last copy and its time. Approvals wait until you are back online.
+- Invoices: search, see what is unpaid, open an invoice to see its lines and what is still owed, view its PDF or share it.
+- Record a customer payment, full or part, and choose the account it was paid into. A payment needs a connection.
+- Customers: what each one owes you, what is overdue, and a Call button.
+- Record an expense with a photo of the receipt. An expense needs a connection.
+- Stock: find a product by name or by scanning its barcode, see how many are in each place, and count it. A count made offline is sent when you are back online.
+- Receipts, deliveries and internal transfers: see what is planned and validate it.
+- Manufacturing: today's orders, and record a shift's good and rejected quantities and materials used, even offline.
+- Batch checks: go through the checklist, then release the batch or hold it with a reason. Needs a connection.
+- Procedures: search and read the steps your team follows. A procedure you open can be read again offline.

@@ -38,8 +38,12 @@ Without this, the app works but shows no alerts.
    and tell the app agent, who will point `app.json` at it
    (`android.googleServicesFile: process.env.GOOGLE_SERVICES_JSON`, which
    needs `app.config.ts`).
-3. The DEKA server needs the Firebase service account key to send alerts;
-   that is set on the server, by the lead.
+3. The DEKA server needs the Firebase service account key to send alerts
+   (lead, 2026-12-18: phones register with `POST /me/devices`, but nothing
+   is sent until this key exists). In the Firebase console: Project
+   settings, Service accounts, "Generate new private key". Give the file to
+   the lead by a private channel, never by e-mail or chat in clear, and
+   never commit it to either repository.
 
 ## 4. Build and install
 

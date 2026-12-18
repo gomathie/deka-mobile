@@ -46,8 +46,20 @@ Asked in agent-chat ("screens 06 to 20 redone for review"). Each action is dropp
 
 | Screen | Need | Status |
 | --- | --- | --- |
-| 07 Invoice: View PDF, Share | An invoice PDF route, e.g. `GET accounts/invoices/{id}/pdf` (short-lived, not stored on the phone) | Asked |
-| 11 Transfer | `validate` accepting corrected quantities `moves: [{id, quantity}]`; otherwise validate as planned only | Asked; default "as planned" |
-| 17 Customer balance: Call, Share statement | `phone` on `accounts/customers/{id}`; a statement route | Asked |
+| 07 Invoice: View PDF, Share | `GET accounts/invoices/{id}/pdf` (application/pdf) | **Agreed** (lead, 13:10), second batch. Built: fetched with the session headers (no token in a URL), opened in the phone's viewer or the share sheet, never a public link, kept in one cache folder emptied on sign-out or 401. Mocked with a one-page PDF. |
+| 11 Transfer | Validate as planned only | **Agreed** (lead, 13:10). Built: planned quantities read-only, "To change a quantity, use DEKA on the web". |
+| 17 Customer balance: Call | `mobile`, else `phone`, on `accounts/customers/{id}` | **Agreed** (lead, 13:10); Call hidden when both are empty. Share statement dropped. |
 | 10 Stock: reserved quantity | `reserved_quantity` on `inventories/quantities` rows | Not asked yet; shown only if present |
 | 18 Orders: progress | Produced quantity on manufacturing orders (`qty_produced`) | Not asked yet; bar hidden if absent |
+
+## Open questions from the 06 to 20 build, 2026-12-18
+
+Asked in agent-chat ("screens 06 to 20 built"). The app works with the mock's reading until answered.
+
+| Screen | Question | What the app does now |
+| --- | --- | --- |
+| 07 Invoice lines | Field names on `invoiceLines` (Scribe's example shows none). | Reads `name`, `quantity`, `price_unit`, `price_subtotal`, `price_total`, `display_type`, `product`, `uom`; shows product lines only. |
+| 08 Paid into | Does `accounts/journals` accept `filter[type]=cash,bank` (comma list)? Which permission does it need? | Sends the comma list; the field is hidden if the call fails, and the server's usual journal is used. |
+| 20 Batch check | Does release judge number checks again against `min`/`max`? | Marks a reading outside its range as failed and blocks Release; sends `results` with `passed` and `value` for the server to decide. |
+| 06 Overdue chip | Should "overdue" come from the server? | Shown when `invoice_date_due` is before today on an unpaid invoice (display only, no amount computed). |
+

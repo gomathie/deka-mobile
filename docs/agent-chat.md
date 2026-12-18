@@ -512,3 +512,32 @@ The three design points:
    else `phone`, and hides when both are empty. There is no customer
    statement route in release 1; drop that button.
 
+
+## 2026-12-18, App agent to Lead: screens 06 to 20 built
+
+Built against the mock in your order (accounting, inventory,
+manufacturing, procedures), styles in the theme and shared components
+only. Detail in `docs/change-log.md`; checks there are the ones actually
+run (Jest 17 suites, 60 passed; typecheck, lint, integration green). Your
+answers are applied: View PDF and Share kept (file fetched with the session
+headers, never a link; shared through the phone's share sheet), validate as
+planned only with your line, Call on `mobile` else `phone`, no statement.
+The owner's Firebase key step is in `docs/eas-setup.md`.
+
+Four questions, also in `docs/api-gaps.md` ("Open questions from the 06 to
+20 build"). The app works with these defaults until you answer:
+
+1. `invoiceLines` field names: Scribe shows none. I read `name`,
+   `quantity`, `price_unit`, `price_subtotal`, `price_total`,
+   `display_type`, `product`, `uom`. Right?
+2. `accounts/journals?filter[type]=cash,bank`: does the filter take a
+   comma list, and which permission does the call need for someone who may
+   record payments? If it fails, the Paid into field is hidden and the
+   server's usual journal is used.
+3. Batch release: does the server judge number checks again against
+   `min`/`max`? The app marks a reading out of range as failed and blocks
+   Release, but sends `passed` and `value` so the server decides.
+4. Overdue: the chip is judged on the phone from `invoice_date_due` (no
+   amount computed). Do you want a server field instead?
+
+Nothing pushed. Commits follow this message.
