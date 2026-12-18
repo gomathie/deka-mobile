@@ -25,7 +25,10 @@ export type Profile = {
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-export type RequestInit = { method?: Method; body?: unknown; key?: string };
+// `file`: the answer is a document (an invoice PDF), read as bytes. It goes
+// through the same headers and the same 401 rule as every other call, so the
+// token never has to be put in a download URL (protected decision MA-D4).
+export type RequestInit = { method?: Method; body?: unknown; key?: string; file?: boolean };
 
 type Storage = {
   read(): Promise<string | null>;
@@ -70,11 +73,11 @@ export function createSession(
   }
 
   async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const { body, key } = init;
+    const { body, key, file } = init;
     const method = init.method ?? (body === undefined ? 'GET' : 'POST');
     const current = generation;
     // Accept-Language: record data (statuses, names) comes translated by the server.
-    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language() };
+    const headers: Record<string, string> = { Accept: file ? 'application/pdf, application/json' : 'application/json', 'Accept-Language': language() };
     if (path !== '/login') {
       // Only bootstrap can run before the server supplies the allowed companies.
       if (path !== '/me') {
@@ -89,7 +92,7 @@ export function createSession(
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), multipart ? 60000 : 15000);
+    const timeout = setTimeout(() => controller.abort(), multipart || file ? 60000 : 15000);
     try {
       const result = await fetch(base + path, {
         method, headers,
@@ -101,6 +104,11 @@ export function createSession(
       if (result.status === 401 && path !== '/login') {
         await clear();
         throw new RequestError(401, 'session');
+      }
+      if (file && result.ok) {
+        const bytes = await result.arrayBuffer();
+        if (current !== generation) throw new RequestError(401, 'session');
+        return bytes as T;
       }
       const data = result.status === 204 ? undefined : await result.json().catch(() => null);
       if (current !== generation) throw new RequestError(401, 'session');
@@ -164,6 +172,10 @@ export function createSession(
     get profile() { return profile; },
     get company() { return company; },
     get access(): Capabilities | undefined { return company ? profile?.capabilities[company] : undefined; },
+    /** A document the server sends, as bytes (see RequestInit.file). */
+    file(path: string) {
+      return this.request<ArrayBuffer>(path, { file: true });
+    },
     request<T>(path: string, init?: RequestInit) {
       if (!company || !/^\/[a-z][a-z0-9/_-]*(\?[^#]*)?$/.test(path) || /^\/(login|logout|me)(\?|$)/.test(path))
         throw new RequestError(403, 'scope');

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
@@ -9,10 +11,13 @@ interface SearchBarProps {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
+  /** e.g. the scan button of the stock lookup (mockup 10). */
+  trailing?: ReactNode;
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search' }: SearchBarProps) {
+export function SearchBar({ value, onChangeText, placeholder, trailing }: SearchBarProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -21,7 +26,8 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Searc
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('common.search')}
+        accessibilityLabel={placeholder ?? t('common.search')}
         placeholderTextColor={colors.textSecondary}
         style={[styles.input, { color: colors.text }]}
         autoCapitalize="none"
@@ -31,12 +37,13 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Searc
       {value.length > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('common.clearSearch')}
           onPress={() => onChangeText('')}
           hitSlop={8}>
           <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
         </Pressable>
       ) : null}
+      {trailing}
     </View>
   );
 }
@@ -47,7 +54,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     paddingHorizontal: Spacing.md,
-    height: 44,
+    height: 48,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },

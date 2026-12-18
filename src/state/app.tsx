@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueries, useQuery } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { useNetworkState } from 'expo-network';
@@ -6,9 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { i18n, pickLanguage, setupI18n, type Language } from '@/i18n';
-import { createApi } from '@/lib/api';
+import { createApi, type Page } from '@/lib/api';
 import { isUnreachable, readThrough } from '@/lib/cached';
 import { getPref, setPref, sqliteCache, sqliteQueueStore } from '@/lib/db';
+import { clearInvoicePdfs } from '@/lib/invoice-pdf';
 import { nativeSession } from '@/lib/native-session';
 import { createQueue, type QueueItem } from '@/lib/queue';
 import { RequestError, type Profile } from '@/lib/session';
@@ -38,7 +39,8 @@ const session = nativeSession(
   API_URL || 'http://unset.invalid',
   async () => {
     queryClient.clear();
-    await sqliteCache.clear();
+    // An invoice PDF opened on this phone is cached customer data too.
+    await Promise.all([sqliteCache.clear(), clearInvoicePdfs()]);
   },
   () => sqliteQueueStore.clear(),
   () => notify(),
@@ -93,6 +95,39 @@ export function useServerQuery<T>(key: (string | number)[], fetcher: () => Promi
     queryFn: () => readThrough(sqliteCache, cacheKey, fetcher, { keep: options.keep }),
     enabled: status === 'ready' && (options.enabled ?? true),
   });
+}
+
+/**
+ * A list read page by page through the same saved-copy cache: page 1 shows
+ * at once offline, "Show more" asks for the next page. Rows keep the server's
+ * order; nothing is counted or summed here.
+ */
+export function useServerPages<T>(key: (string | number)[], fetchPage: (page: number) => Promise<Page<T>>, pages: number) {
+  const { status, company } = useApp();
+  const results = useQueries({
+    queries: Array.from({ length: Math.max(1, pages) }, (_, i) => {
+      const page = i + 1;
+      return {
+        queryKey: [company?.id ?? 0, ...key, 'page', page],
+        queryFn: () => readThrough(sqliteCache, [company?.id ?? 0, ...key, 'page', page].join(':'), () => fetchPage(page)),
+        enabled: status === 'ready',
+      };
+    }),
+  });
+  const first = results[0];
+  const last = results[results.length - 1];
+  return {
+    rows: results.flatMap(result => result.data?.data.data ?? []),
+    isPending: first.isPending,
+    error: first.error,
+    moreError: results.length > 1 ? last.error : null,
+    loadingMore: results.length > 1 && last.isPending,
+    hasMore: Boolean(last.data?.data.links?.next) || Boolean(last.data && last.data.data.meta && last.data.data.meta.current_page < last.data.data.meta.last_page),
+    fromCache: Boolean(first.data?.fromCache),
+    savedAt: first.data?.savedAt,
+    isRefetching: results.some(result => result.isRefetching),
+    refetch: () => Promise.all(results.map(result => result.refetch())),
+  };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

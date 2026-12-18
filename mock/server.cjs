@@ -60,10 +60,11 @@ const COMPANIES = {
 
 function seed() {
   const customers = [
-    { id: 41, name: 'Oak Street Market', email: 'accounts@oakstreet.example', phone: '+233 20 000 0141', city: 'Accra' },
-    { id: 42, name: 'Cedar House', email: 'pay@cedarhouse.example', phone: '+233 20 000 0142', city: 'Kumasi' },
-    { id: 43, name: 'Lagoon Traders', email: 'office@lagoon.example', phone: '+233 20 000 0143', city: 'Tema' },
-    { id: 44, name: 'Harbor Supply', email: 'ap@harbor.example', phone: '+233 20 000 0144', city: 'Takoradi' },
+    // Fictional numbers in a reserved-looking range; Harbor Supply has none, so Call hides.
+    { id: 41, name: 'Oak Street Market', email: 'accounts@oakstreet.example', phone: '+233 30 000 0141', mobile: '+233 20 000 0141', city: 'Accra' },
+    { id: 42, name: 'Cedar House', email: 'pay@cedarhouse.example', phone: '+233 30 000 0142', mobile: null, city: 'Kumasi' },
+    { id: 43, name: 'Lagoon Traders', email: 'office@lagoon.example', phone: null, mobile: '+233 20 000 0143', city: 'Tema' },
+    { id: 44, name: 'Harbor Supply', email: 'ap@harbor.example', phone: null, mobile: null, city: 'Takoradi' },
   ];
   const invoice = (id, partner, total, residual, dueOffset, state = residual === '0.0000' ? 'paid' : residual === total ? 'not_paid' : 'partial') => ({
     id, name: `INV/2026/${String(id).padStart(4, '0')}`, state: 'posted', move_type: 'out_invoice', payment_state: state,
@@ -73,8 +74,23 @@ function seed() {
     currency: { id: 1, name: 'GHS' }, partner: { id: partner.id, name: partner.name },
   });
   const [oak, cedar, lagoon, harbor] = customers;
+  // Invoice lines as Scribe's include=invoiceLines would return them (field names to confirm).
+  const lines = (id, total) => {
+    const catalog = [['Packing tape', 18, 'rolls', 501], ['Shipping box, large', 12.5, 'units', 502], ['Delivery and handling', null, 'units', null]];
+    let left = Number(total);
+    return catalog.map(([name, price, uom, product], i) => {
+      const last = i === catalog.length - 1;
+      const qty = last ? 1 : Math.floor((left / (catalog.length - i)) / price);
+      const unit = last ? left : price;
+      const amount = qty * unit;
+      left -= amount;
+      return { id: id * 10 + i, name, display_type: 'product', quantity: qty.toFixed(2), price_unit: unit.toFixed(4), price_subtotal: amount.toFixed(4), price_total: amount.toFixed(4), product: product ? { id: product, name } : null, uom: { name: uom } };
+    }).filter(line => Number(line.price_total) > 0);
+  };
   return {
     customers,
+    lines,
+    journals: [{ id: 1, name: 'Cash', type: 'cash' }, { id: 2, name: 'Bank: Ecobank', type: 'bank' }, { id: 3, name: 'Mobile money', type: 'bank' }, { id: 4, name: 'Customer invoices', type: 'sale' }],
     invoices: [
       invoice(1048, oak, '2450.0000', '2450.0000', 3),
       invoice(1047, cedar, '1280.0000', '0.0000', -2),
@@ -141,6 +157,29 @@ function seed() {
         body_html: '<ol><li>Flush the filler for two minutes.</li><li>Check the film roll and the date printer.</li><li>Run ten test sachets and check the seals.</li></ol>', attachments: [] },
     ],
   };
+}
+
+/** A one-page PDF with one line of text: enough for the phone's viewer and share sheet. */
+function minimalPdf(text) {
+  const line = String(text).replace(/[()\\]/g, '');
+  const stream = `BT /F1 14 Tf 56 780 Td (${line}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => {
+    const at = Buffer.byteLength(out);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = Buffer.byteLength(out);
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
 }
 
 function createMockServer(options = {}) {
@@ -287,7 +326,23 @@ function createMockServer(options = {}) {
     if (req.method === 'GET' && (m = path.match(/^\/accounts\/invoices\/(\d+)$/))) {
       if (!can.accounting) return forbid();
       const invoice = data.invoices.find(i => i.id === Number(m[1]));
-      return invoice ? send(200, { data: invoice }) : send(404, { message: 'Not found.' });
+      if (!invoice) return send(404, { message: 'Not found.' });
+      const withLines = (q('include') || '').split(',').some(part => part.startsWith('invoiceLines'));
+      return send(200, { data: withLines ? { ...invoice, invoice_lines: data.lines(invoice.id, invoice.amount_total) } : invoice });
+    }
+    // The second batch adds this route (lead, 13:10). Any small PDF will do here.
+    if (req.method === 'GET' && (m = path.match(/^\/accounts\/invoices\/(\d+)\/pdf$/))) {
+      if (!can.accounting) return forbid();
+      const invoice = data.invoices.find(i => i.id === Number(m[1]));
+      if (!invoice) return send(404, { message: 'Not found.' });
+      const pdf = minimalPdf(`${invoice.name}  ${invoice.invoice_partner_display_name}  ${invoice.amount_total}`);
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length });
+      return res.end(pdf);
+    }
+    if (req.method === 'GET' && path === '/accounts/journals') {
+      if (!can.payments && !can.accounting) return forbid();
+      const types = (q('filter[type]') || '').split(',').filter(Boolean);
+      return send(200, page(data.journals.filter(j => !types.length || types.includes(j.type)).map(({ id, name, type }) => ({ id, name, type }))));
     }
     if (req.method === 'POST' && (m = path.match(/^\/accounts\/invoices\/(\d+)\/pay$/))) {
       return replay((capture = send) => {
@@ -298,6 +353,7 @@ function createMockServer(options = {}) {
         const due = Number(invoice.amount_residual);
         if (!(amount > 0)) return capture(422, { message: 'Enter the amount received.', errors: { amount: ['Enter the amount received.'] } });
         if (amount > due + 0.0001) return capture(422, { message: 'The amount is more than what is due.', errors: { amount: ['The amount is more than what is due.'] } });
+        if (body.journal_id !== undefined && !data.journals.some(j => j.id === body.journal_id && ['cash', 'bank'].includes(j.type))) return capture(422, { message: 'Choose where the money was paid into.', errors: { journal_id: ['Choose where the money was paid into.'] } });
         const left = (due - amount).toFixed(4);
         invoice.amount_residual = left;
         invoice.payment_state = Number(left) === 0 ? 'paid' : 'partial';

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -20,6 +22,8 @@ interface ScreenProps {
   refreshing?: boolean;
   onRefresh?: () => void;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Fixed below the content: a form's one full-width button and its notice (lead's review). */
+  footer?: ReactNode;
 }
 
 export function Screen({
@@ -28,6 +32,7 @@ export function Screen({
   refreshing,
   onRefresh,
   contentContainerStyle,
+  footer,
 }: ScreenProps) {
   const { colors } = useTheme();
 
@@ -41,8 +46,9 @@ export function Screen({
   }
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={footer ? ['top', 'bottom'] : ['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
       <OfflineBanner />
+      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentContainerStyle]}
@@ -60,6 +66,8 @@ export function Screen({
         }>
         {children}
       </ScrollView>
+      {footer ? <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>{footer}</View> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -79,6 +87,16 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     paddingBottom: Spacing.xxl,
     gap: Spacing.lg,
+  },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+    gap: Spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   staticContent: {
     flex: 1,

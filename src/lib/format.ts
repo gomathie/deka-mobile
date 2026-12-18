@@ -54,3 +54,26 @@ export function isoWithZone(date = new Date()) {
   const sign = offset >= 0 ? '+' : '-';
   return `${localDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
 }
+
+/** The currency's local symbol alone ("GH₵"), for the start of an amount field. */
+export function currencySymbol(currency: string, locale: string) {
+  try {
+    const part = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0)
+      .find(p => p.type === 'currency');
+    return part?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
+
+/**
+ * What a person types into an amount field, kept as a decimal string the
+ * server reads ("2450.5"): digits, one dot, two decimals at most. A comma is
+ * taken as the decimal mark (French keyboards). Never rounded or recomputed.
+ */
+export function amountInput(text: string) {
+  const cleaned = text.replace(/\s/g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+  const [whole, ...rest] = cleaned.split('.');
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+}

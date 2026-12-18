@@ -18,9 +18,9 @@ import { useApp, useServerQuery } from '@/state/app';
 // Attention items open a screen of the app when one exists; others only inform.
 const ATTENTION: Record<string, { icon: IconName; route?: string }> = {
   approvals: { icon: 'checkmark-done-circle-outline', route: '/approvals' },
-  overdue_invoices: { icon: 'receipt-outline' },
-  transfers_ready: { icon: 'swap-horizontal-outline' },
-  batches_waiting: { icon: 'flask-outline' },
+  overdue_invoices: { icon: 'receipt-outline', route: '/work/invoices' },
+  transfers_ready: { icon: 'swap-horizontal-outline', route: '/work/transfers' },
+  batches_waiting: { icon: 'flask-outline', route: '/work/batches' },
 };
 
 function greetingKey(hour: number) {

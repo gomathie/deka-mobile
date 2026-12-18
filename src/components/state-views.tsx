@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
@@ -5,12 +6,13 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { Ionicons, type IconName } from './icon';
 
-export function LoadingView({ label = 'Loading…' }: { label?: string }) {
+export function LoadingView({ label }: { label?: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
       <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={[styles.message, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>{label ?? t('common.loading')}</Text>
     </View>
   );
 }
@@ -22,22 +24,24 @@ interface ErrorViewProps {
 
 export function ErrorView({ message, onRetry }: ErrorViewProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
       <View style={[styles.iconWrap, { backgroundColor: colors.dangerSoft }]}>
         <Ionicons name="cloud-offline-outline" size={26} color={colors.danger} />
       </View>
-      <Text style={[styles.title, { color: colors.text }]}>Couldn’t load data</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{t('common.couldNotLoad')}</Text>
       <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
       {onRetry ? (
         <Pressable
+          accessibilityRole="button"
           onPress={onRetry}
           style={({ pressed }) => [
             styles.button,
             { backgroundColor: colors.primary },
             pressed && styles.pressed,
           ]}>
-          <Text style={styles.buttonLabel}>Try again</Text>
+          <Text style={styles.buttonLabel}>{t('common.retry')}</Text>
         </Pressable>
       ) : null}
     </View>

@@ -19,7 +19,7 @@ export function routeForPush(data: PushData | undefined): string {
         return `/approvals/${data.approval_type}/${id}`;
       return '/approvals';
     case 'payment_received':
-      return id ? `/invoices/${id}` : '/invoices';
+      return id ? `/invoice/${id}` : '/work/invoices';
     case 'delivery_failed':
       // Driver screens are parked (owner, 2026-12-18): open Home's attention list.
       return '/';

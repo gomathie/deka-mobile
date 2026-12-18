@@ -105,3 +105,20 @@ it('switches only to a company the server listed', async () => {
   expect(client.company).toBe(9);
   expect(() => client.choose(8)).toThrow('company');
 });
+
+// Invoice PDF (07): the file comes through the same headers and the same 401
+// rule as data, so the token is never put in a download link.
+it('downloads a file with the session headers, and a 401 on it still wipes', async () => {
+  const { client, login, http, wipe } = fixture();
+  await login();
+  const bytes = new Uint8Array([37, 80, 68, 70]).buffer;
+  http.mockResolvedValueOnce({ status: 200, ok: true, arrayBuffer: async () => bytes } as Response);
+  await expect(client.file('/accounts/invoices/1048/pdf')).resolves.toBe(bytes);
+  const [url, init] = http.mock.calls[2];
+  expect(url).toBe('https://example.test/accounts/invoices/1048/pdf');
+  expect(String(url)).not.toContain('fixture');
+  expect(init?.headers).toMatchObject({ Authorization: 'Bearer fixture', 'X-Company-Id': '7', Accept: 'application/pdf, application/json' });
+  http.mockResolvedValueOnce({ status: 401, ok: false, json: async () => ({}) } as Response);
+  await expect(client.file('/accounts/invoices/1048/pdf')).rejects.toThrow('session');
+  expect(wipe).toHaveBeenCalledTimes(1);
+});

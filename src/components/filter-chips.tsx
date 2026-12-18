@@ -34,12 +34,12 @@ export function FilterChips({ options, value, onChange }: FilterChipsProps) {
             style={[
               styles.chip,
               {
-                backgroundColor: active ? colors.primary : colors.surface,
-                borderColor: active ? colors.primary : colors.border,
+                backgroundColor: active ? colors.ink : colors.surface,
+                borderColor: active ? colors.ink : colors.border,
               },
             ]}>
             <Text
-              style={[styles.label, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
+              style={[styles.label, { color: active ? colors.onInk : colors.textSecondary }]}>
               {option.label}
               {option.count !== undefined ? ` (${option.count})` : ''}
             </Text>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 9,
     borderRadius: Radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },

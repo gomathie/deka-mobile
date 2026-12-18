@@ -5,10 +5,11 @@ import { useTheme } from '@/hooks/use-theme';
 interface ProgressBarProps {
   progress: number;
   color?: string;
+  trackColor?: string;
   height?: number;
 }
 
-export function ProgressBar({ progress, color, height = 6 }: ProgressBarProps) {
+export function ProgressBar({ progress, color, trackColor, height = 6 }: ProgressBarProps) {
   const { colors } = useTheme();
   const clamped = Math.max(0, Math.min(100, progress));
 
@@ -16,7 +17,7 @@ export function ProgressBar({ progress, color, height = 6 }: ProgressBarProps) {
     <View
       style={[
         styles.track,
-        { height, borderRadius: height / 2, backgroundColor: colors.surfaceAlt },
+        { height, borderRadius: height / 2, backgroundColor: trackColor ?? colors.surfaceAlt },
       ]}>
       <View
         style={[

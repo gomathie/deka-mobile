@@ -54,9 +54,27 @@ export type Invoice = {
   amount_residual: string;
   currency?: { id: number; name: string } | null;
   partner?: { id: number; name: string } | null;
+  /** With include=invoiceLines (Scribe 00.yaml); field names to confirm with the lead. */
+  invoice_lines?: InvoiceLine[];
 };
 
-export type Customer = { id: number; name: string; email?: string | null; phone?: string | null; city?: string | null };
+export type InvoiceLine = {
+  id: number;
+  name: string | null;
+  display_type?: string | null;
+  quantity: string | number;
+  price_unit: string | number;
+  price_subtotal?: string | null;
+  price_total?: string | null;
+  product?: { id: number; name: string } | null;
+  uom?: { name: string } | null;
+};
+
+/** Customer invoices only (lead, 13:10): the server filters out_invoice. */
+export type PaymentFilter = 'all' | 'not_paid' | 'paid';
+
+// `phone` and `mobile` are in the customer response (lead, 13:10); Call uses mobile, else phone.
+export type Customer = { id: number; name: string; email?: string | null; phone?: string | null; mobile?: string | null; city?: string | null };
 export type CustomerBalance = { customer_id: number; currency: string; total_due: string; overdue: string; oldest_due_date: string | null };
 
 export type Option = { id: number; name: string; code?: string | null };
@@ -137,6 +155,15 @@ export type ProcedureSummary = { id: number; title: string; folder: string | nul
 export type Attachment = { name: string; size: number; url?: string };
 export type Procedure = ProcedureSummary & { body_html: string; attachments: Attachment[] };
 
+/**
+ * Attachment links are short-lived signed URLs. They are never kept for
+ * offline reading: the saved copy holds the text and the file names only,
+ * and a file is opened by asking the server for a fresh link.
+ */
+export function procedureWithoutLinks<R extends { data: Procedure }>(response: R): R {
+  return { ...response, data: { ...response.data, attachments: response.data.attachments.map(({ url: _url, ...rest }): Attachment => rest) } };
+}
+
 // ---- Calls ---------------------------------------------------------------
 
 function query(params: Record<string, string | number | undefined | null>) {
@@ -155,13 +182,21 @@ export function createApi(session: Session) {
     decide: (type: ApprovalType, id: number, decision: 'approve' | 'refuse', reason: string, key: string) =>
       session.request<One<Approval>>(`/approvals/${type}/${id}/decision`, { body: { decision, reason: reason || undefined }, key }),
 
-    invoices: (search: string, page = 1) =>
-      get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[name]': search, include: 'partner,currency', sort: '-invoice_date', page })),
+    invoices: (search: string, payment: PaymentFilter = 'all', page = 1) =>
+      get<Page<Invoice>>('/accounts/invoices' + query({
+        'filter[state]': 'posted', 'filter[name]': search, 'filter[payment_state]': payment === 'all' ? undefined : payment,
+        include: 'partner,currency', sort: '-invoice_date', page,
+      })),
     customerInvoices: (customerId: number) =>
       get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[partner_id]': customerId, 'filter[payment_state]': 'not_paid', include: 'currency' })),
-    invoice: (id: number) => get<One<Invoice>>(`/accounts/invoices/${id}` + query({ include: 'partner,currency' })),
+    invoice: (id: number) => get<One<Invoice>>(`/accounts/invoices/${id}` + query({ include: 'partner,currency,invoiceLines.product,invoiceLines.uom' })),
+    // The invoice as the customer receives it (lead, 13:10; second batch).
+    invoicePdf: (id: number) => session.file(`/accounts/invoices/${id}/pdf`),
+    // Where a payment can be received. Optional for the server: without a
+    // journal it uses the first available one (Scribe, pay endpoint).
+    paymentJournals: () => get<Page<Option>>('/accounts/journals' + query({ 'filter[type]': 'cash,bank' })),
     // Money is never queued: this call is made only online, from the form.
-    pay: (id: number, input: { amount: string; payment_date: string; communication?: string }, key: string) =>
+    pay: (id: number, input: { amount: string; payment_date: string; journal_id?: number; communication?: string }, key: string) =>
       session.request<One<Invoice>>(`/accounts/invoices/${id}/pay`, { body: input, key }),
     customers: (search: string, page = 1) => get<Page<Customer>>('/accounts/customers' + query({ 'filter[name]': search, page })),
     customer: (id: number) => get<One<Customer>>(`/accounts/customers/${id}`),
@@ -176,10 +211,12 @@ export function createApi(session: Session) {
       get<{ data: StockQuantity[] }>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location' })),
     countPath: (quantityId: number) => `/inventories/quantities/${quantityId}`,
 
-    transfers: (kind: TransferKind) =>
-      get<Page<Transfer>>(`/inventories/${kind}` + query({ 'filter[state]': 'assigned', include: 'partner,sourceLocation,destinationLocation', sort: 'scheduled_at' })),
+    transfers: (kind: TransferKind, page = 1) =>
+      get<Page<Transfer>>(`/inventories/${kind}` + query({ 'filter[state]': 'assigned', include: 'partner,sourceLocation,destinationLocation', sort: 'scheduled_at', page })),
+    // moves.product and moves.uom are allowed today (lead, 13:10).
     transfer: (kind: TransferKind, id: number) =>
-      get<One<Transfer>>(`/inventories/${kind}/${id}` + query({ include: 'partner,sourceLocation,destinationLocation,moves' })),
+      get<One<Transfer>>(`/inventories/${kind}/${id}` + query({ include: 'partner,sourceLocation,destinationLocation,moves.product,moves.uom' })),
+    // Validate as planned only in release 1 (lead, 13:10): no corrected quantities are sent.
     validate: (kind: TransferKind, id: number, key: string) =>
       session.request<One<Transfer>>(`/inventories/${kind}/${id}/validate`, { body: {}, key }),
 

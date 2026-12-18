@@ -65,3 +65,20 @@ test('another company is refused and /me lists only the companies the person bel
   const operator = await signIn('operator');
   assert.equal((await operator('/procedures', {}, 7)).status, 403);
 });
+
+test('invoice detail carries its lines, journals filter by type, and the PDF is a PDF', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const detail = await (await call('/accounts/invoices/1048?include=partner,currency,invoiceLines.product,invoiceLines.uom')).json();
+  const lines = detail.data.invoice_lines;
+  assert.ok(lines.length > 0);
+  assert.equal(lines.reduce((sum, l) => sum + Number(l.price_total), 0).toFixed(2), Number(detail.data.amount_total).toFixed(2));
+  const journals = await (await call('/accounts/journals?filter[type]=cash,bank')).json();
+  assert.ok(journals.data.length > 0);
+  assert.ok(journals.data.every(j => ['cash', 'bank'].includes(j.type)));
+  const pdf = await call('/accounts/invoices/1048/pdf');
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString('latin1'), '%PDF-');
+  assert.equal((await call('/accounts/invoices/999999/pdf')).status, 404);
+});
