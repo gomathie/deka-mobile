@@ -1,0 +1,474 @@
+// Synthetic DEKA server for tests and local trials. Every name and figure is
+// made up (Northstar Logistics, Clearbrook Water). It listens on loopback by
+// default and is never a real ERP. Shapes follow the lead's contracts in
+// docs/agent-chat.md (2026-12-18); "provisional" ones may still change.
+//
+//   npm run mock                 -> http://127.0.0.1:8787/admin/api/v1
+//   MOCK_HOST=0.0.0.0 npm run mock   (to reach it from a phone on the same Wi-Fi)
+//   MOCK_DELAY=600 npm run mock      (slow network)
+const http = require('node:http');
+const crypto = require('node:crypto');
+
+const BASE = '/admin/api/v1';
+const PASSWORD = 'example-only';
+
+function today(offsetDays = 0, hour = 9, minute = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+const day = offsetDays => today(offsetDays).slice(0, 10);
+
+const ALL = {
+  owner_home: true, approvals: ['vehicle_booking', 'expense', 'purchase_order'], push: true, driver: false,
+  accounting: true, payments: true, expenses: true, inventory: true, transfers: true, stock_count: true,
+  manufacturing: true, quality_check: true, procedures: true,
+};
+
+const USERS = {
+  // Kept from the first fixture: a driver with one company.
+  driver: {
+    user: { id: 1, name: 'Example Driver', email: 'driver@example.test', username: 'driver', locale: 'en' },
+    companies: [7],
+    capabilities: { 7: { owner_home: false, approvals: [], driver: true, push: true } },
+  },
+  owner: {
+    user: { id: 2, name: 'Ama Owusu', email: 'owner@example.test', username: 'owner', locale: 'en' },
+    companies: [7],
+    capabilities: { 7: ALL },
+  },
+  office: {
+    user: { id: 3, name: 'Kofi Mensah', email: 'office@example.test', username: 'office', locale: 'fr' },
+    companies: [7, 9],
+    capabilities: {
+      7: { ...ALL, owner_home: false, approvals: ['expense'], quality_check: false, manufacturing: false },
+      9: { ...ALL, owner_home: true, approvals: [], payments: false },
+    },
+  },
+  operator: {
+    user: { id: 4, name: 'Esi Boateng', email: 'operator@example.test', username: 'operator', locale: 'en' },
+    companies: [9],
+    capabilities: { 9: { owner_home: false, approvals: [], push: true, manufacturing: true, procedures: true, inventory: true, stock_count: true } },
+  },
+};
+
+const COMPANIES = {
+  7: { id: 7, name: 'Northstar Logistics', currency: 'GHS' },
+  9: { id: 9, name: 'Clearbrook Water', currency: 'GHS' },
+};
+
+function seed() {
+  const customers = [
+    { id: 41, name: 'Oak Street Market', email: 'accounts@oakstreet.example', phone: '+233 20 000 0141', city: 'Accra' },
+    { id: 42, name: 'Cedar House', email: 'pay@cedarhouse.example', phone: '+233 20 000 0142', city: 'Kumasi' },
+    { id: 43, name: 'Lagoon Traders', email: 'office@lagoon.example', phone: '+233 20 000 0143', city: 'Tema' },
+    { id: 44, name: 'Harbor Supply', email: 'ap@harbor.example', phone: '+233 20 000 0144', city: 'Takoradi' },
+  ];
+  const invoice = (id, partner, total, residual, dueOffset, state = residual === '0.0000' ? 'paid' : residual === total ? 'not_paid' : 'partial') => ({
+    id, name: `INV/2026/${String(id).padStart(4, '0')}`, state: 'posted', move_type: 'out_invoice', payment_state: state,
+    partner_id: partner.id, invoice_partner_display_name: partner.name,
+    invoice_date: day(dueOffset - 30), invoice_date_due: day(dueOffset),
+    amount_total: total, amount_residual: residual, currency_id: 1,
+    currency: { id: 1, name: 'GHS' }, partner: { id: partner.id, name: partner.name },
+  });
+  const [oak, cedar, lagoon, harbor] = customers;
+  return {
+    customers,
+    invoices: [
+      invoice(1048, oak, '2450.0000', '2450.0000', 3),
+      invoice(1047, cedar, '1280.0000', '0.0000', -2),
+      invoice(1046, lagoon, '5300.0000', '2300.0000', -6),
+      invoice(1045, harbor, '920.5000', '920.5000', -12),
+      invoice(1044, oak, '3100.0000', '0.0000', -20),
+      invoice(1043, lagoon, '760.0000', '760.0000', 10),
+    ],
+    approvals: [
+      { id: 301, type: 'expense', title: 'Fuel for delivery van', requested_by: 'Kojo Asante', requested_at: today(0, 8, 25), amount: '480.00', currency: 'GHS', summary: 'Fuel for Van 04, Accra to Kumasi run.', actions: ['approve', 'refuse'] },
+      { id: 88, type: 'vehicle_booking', title: 'Van for regional trip', requested_by: 'Efua Boateng', requested_at: today(0, 7, 50), amount: null, currency: null, summary: 'Van 02, Monday to Wednesday, Tamale deliveries.', actions: ['approve', 'refuse'] },
+      { id: 512, type: 'purchase_order', title: 'Packing tape and boxes', requested_by: 'Yaw Darko', requested_at: today(-1, 16, 10), amount: '1960.00', currency: 'GHS', summary: 'PO/2026/0512 to Coastal Packaging, 12 lines.', actions: ['approve', 'refuse'] },
+    ],
+    products: [
+      { id: 501, name: 'Packing tape', reference: 'PT-100', barcode: '6001234500017', uom: { name: 'rolls' } },
+      { id: 502, name: 'Shipping box, large', reference: 'SB-L', barcode: '6001234500024', uom: { name: 'units' } },
+      { id: 503, name: 'Pallet wrap', reference: 'PW-50', barcode: '6001234500031', uom: { name: 'rolls' } },
+      { id: 504, name: 'Sachet film roll', reference: 'SF-500', barcode: '6001234500048', uom: { name: 'kg' } },
+      { id: 505, name: 'Bottle cap, blue', reference: 'BC-28', barcode: '6001234500055', uom: { name: 'units' } },
+    ],
+    locations: { 1: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, 2: { id: 2, name: 'Shelf B', full_name: 'Main warehouse/Shelf B' }, 3: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock' }, 8: { id: 8, name: 'Suppliers', full_name: 'Partners/Suppliers' }, 9: { id: 9, name: 'Customers', full_name: 'Partners/Customers' } },
+    quantities: [
+      { id: 9001, product_id: 501, location_id: 1, quantity: 48, reserved_quantity: 6, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
+      { id: 9002, product_id: 501, location_id: 3, quantity: 12, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-1, 17, 5) },
+      { id: 9003, product_id: 502, location_id: 1, quantity: 120, reserved_quantity: 20, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
+      { id: 9004, product_id: 503, location_id: 2, quantity: 30, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-2, 10, 0) },
+      { id: 9005, product_id: 504, location_id: 1, quantity: 310, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+      { id: 9006, product_id: 505, location_id: 1, quantity: 8400, reserved_quantity: 1200, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+    ],
+    transfers: {
+      receipts: [
+        { id: 14, name: 'WH/IN/0014', state: 'assigned', origin: 'PO/2026/0498', scheduled_at: today(0, 11), partner: { id: 60, name: 'Coastal Packaging' }, source_location: { id: 8, name: 'Suppliers' }, destination_location: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' },
+          moves: [{ id: 1401, product_id: 501, product: { id: 501, name: 'Packing tape' }, product_uom_qty: 24, quantity: 24, uom: { name: 'rolls' } }, { id: 1402, product_id: 502, product: { id: 502, name: 'Shipping box, large' }, product_uom_qty: 60, quantity: 60, uom: { name: 'units' } }] },
+      ],
+      deliveries: [
+        { id: 31, name: 'WH/OUT/0031', state: 'assigned', origin: 'SO/2026/0210', scheduled_at: today(0, 14), partner: { id: 41, name: 'Oak Street Market' }, source_location: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, destination_location: { id: 9, name: 'Customers' },
+          moves: [{ id: 3101, product_id: 503, product: { id: 503, name: 'Pallet wrap' }, product_uom_qty: 10, quantity: 10, uom: { name: 'rolls' } }] },
+      ],
+      'internal-transfers': [
+        { id: 7, name: 'WH/INT/0007', state: 'assigned', origin: null, scheduled_at: today(0, 16), partner: null, source_location: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, destination_location: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock' },
+          moves: [{ id: 701, product_id: 501, product: { id: 501, name: 'Packing tape' }, product_uom_qty: 12, quantity: 12, uom: { name: 'rolls' } }] },
+      ],
+    },
+    orders: [
+      { id: 104, reference: 'MO/2026/0104', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1200, quantity_done: 540, uom: 'bags', state: 'progress', scheduled_at: today(0, 6),
+        components: [{ product_id: 504, name: 'Sachet film roll', uom: 'kg', quantity: 96 }] },
+      { id: 105, reference: 'MO/2026/0105', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 400, quantity_done: 0, uom: 'packs', state: 'confirmed', scheduled_at: today(0, 14),
+        components: [{ product_id: 505, name: 'Bottle cap, blue', uom: 'units', quantity: 4800 }] },
+      { id: 103, reference: 'MO/2026/0103', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1000, quantity_done: 1000, uom: 'bags', state: 'done', scheduled_at: today(0, 0, 30), components: [] },
+    ],
+    batches: {
+      204: { lot: { id: 204, name: 'LOT-204', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' } }, quality_state: 'pending',
+        checks: [{ id: 1, label: 'Seal check', kind: 'pass_fail' }, { id: 2, label: 'Label and date print', kind: 'pass_fail' }, { id: 3, label: 'Chlorine residual (mg/L)', kind: 'number', min: 0.2, max: 0.5 }] },
+      205: { lot: { id: 205, name: 'LOT-205', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' } }, quality_state: 'pending',
+        checks: [{ id: 1, label: 'Cap torque', kind: 'pass_fail' }, { id: 4, label: 'pH', kind: 'number', min: 6.5, max: 8.5 }] },
+    },
+    procedures: [
+      { id: 1, title: 'Receiving a delivery', folder: 'Warehouse', version: 3, published_at: '2026-12-12T09:00:00+00:00',
+        body_html: '<h2>Before you start</h2><p>Have the delivery note and a pen ready.</p><ol><li><strong>Check the delivery.</strong> Compare the driver\'s note with the purchase order.</li><li><strong>Count the items.</strong> Count every line; write down any damage.</li><li><strong>Validate the receipt</strong> in DEKA, on the phone or the web.</li></ol>',
+        attachments: [{ name: 'Receiving checklist.pdf', size: 84211, url: 'https://files.example.test/receiving.pdf' }] },
+      { id: 2, title: 'Recording an expense', folder: 'Office', version: 2, published_at: '2026-11-28T09:00:00+00:00',
+        body_html: '<ol><li>Take a clear photo of the receipt.</li><li>Choose the account it was paid from.</li><li>Save. The receipt stays with the expense.</li></ol>', attachments: [] },
+      { id: 3, title: 'Sachet line start-up', folder: 'Factory', version: 5, published_at: '2026-12-01T09:00:00+00:00',
+        body_html: '<ol><li>Flush the filler for two minutes.</li><li>Check the film roll and the date printer.</li><li>Run ten test sachets and check the seals.</li></ol>', attachments: [] },
+    ],
+  };
+}
+
+function createMockServer(options = {}) {
+  const delay = options.delay ?? 0;
+  let data = seed();
+  const tokens = new Map(); // token -> username
+  const idempotent = new Map(); // company:user:key -> {hash, status, body}
+  const shifts = new Map(); // submission_key -> {hash, shift}
+  const devices = new Map();
+  let nextId = 1000;
+
+  const server = http.createServer(async (req, res) => {
+    if (delay) await new Promise(done => setTimeout(done, delay));
+    const send = (status, body) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(body === undefined ? '' : JSON.stringify(body));
+    };
+    const url = new URL(req.url, 'http://mock.local');
+    if (!url.pathname.startsWith(BASE)) return send(404, { message: 'Not found.' });
+    const path = url.pathname.slice(BASE.length);
+    const q = name => url.searchParams.get(name);
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const multipart = (req.headers['content-type'] || '').startsWith('multipart/form-data');
+    let body = {};
+    if (raw && !multipart) {
+      try { body = JSON.parse(raw); } catch { return send(400, { message: 'Invalid request.' }); }
+    }
+    const invalid = (field, message) => send(422, { message, errors: { [field]: [message] } });
+
+    if (req.method === 'POST' && path === '/login') {
+      const name = body.login ?? body.email;
+      const user = Object.keys(USERS).find(key => key === name || USERS[key].user.email === name);
+      if (!user || body.password !== PASSWORD) return invalid('login', 'The provided credentials are incorrect.');
+      const token = name === 'driver' ? 'synthetic-test-token' : 'synthetic-' + crypto.randomUUID();
+      tokens.set(token, user);
+      const { id, name: fullName, email } = USERS[user].user;
+      return send(200, { token, token_type: 'Bearer', user: { id, name: fullName, email } });
+    }
+
+    const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+    const username = tokens.get(token);
+    if (!username) return send(401, { message: 'Unauthenticated.' });
+    const account = USERS[username];
+
+    // Company discovery is intentionally possible before a company is selected.
+    if (req.method === 'GET' && path === '/me') {
+      return send(200, {
+        user: account.user,
+        companies: account.companies.map(id => COMPANIES[id]),
+        default_company_id: account.companies[0],
+        capabilities: account.capabilities,
+      });
+    }
+
+    const company = Number(req.headers['x-company-id']);
+    if (!account.companies.includes(company)) return send(403, { message: 'Company access denied.' });
+    const can = account.capabilities[company] || {};
+
+    if (req.method === 'POST' && path === '/logout') {
+      tokens.delete(token);
+      return send(200, { message: 'Logout successful.' });
+    }
+
+    // Same key and same body: the first answer again. Same key, other body: 409.
+    const key = req.headers['idempotency-key'];
+    const replay = (compute) => {
+      if (!key) return compute();
+      const id = `${company}:${account.user.id}:${key}`;
+      const hash = crypto.createHash('sha256').update(req.method + path + raw).digest('hex');
+      const seen = idempotent.get(id);
+      if (seen) return seen.hash === hash ? send(seen.status, seen.body) : send(409, { message: 'This key was already used for a different request.' });
+      const original = send;
+      let status, out;
+      const capture = (s, b) => { status = s; out = b; };
+      const result = compute(capture);
+      if (status !== undefined) {
+        if (status < 300) idempotent.set(id, { hash, status, body: out });
+        return original(status, out);
+      }
+      return result;
+    };
+    const page = (rows) => {
+      const perPage = 20;
+      const current = Math.max(1, Number(q('page') || 1));
+      const last = Math.max(1, Math.ceil(rows.length / perPage));
+      return { data: rows.slice((current - 1) * perPage, current * perPage), links: { next: current < last ? `?page=${current + 1}` : null }, meta: { current_page: current, last_page: last, per_page: perPage, total: rows.length } };
+    };
+    const forbid = () => send(403, { message: 'This action is unauthorized.' });
+    let m;
+
+    // ---- Push devices -----------------------------------------------------
+    if (req.method === 'POST' && path === '/me/devices') {
+      if (!body.token || !['android', 'ios'].includes(body.platform)) return invalid('token', 'The token field is required.');
+      const id = nextId++;
+      devices.set(id, { ...body, user: account.user.id, company });
+      return send(201, { data: { id } });
+    }
+    if (req.method === 'DELETE' && (m = path.match(/^\/me\/devices\/(\d+)$/))) {
+      devices.delete(Number(m[1]));
+      return send(204);
+    }
+
+    // ---- Owner home -------------------------------------------------------
+    if (req.method === 'GET' && path === '/dashboard/today') {
+      if (!can.owner_home) return forbid();
+      return send(200, { data: { currency: 'GHS', as_of: new Date().toISOString(), sales: '24800.00', cash_in: '8200.00', cash_out: '3100.00', owed_to_you: '16450.00' } });
+    }
+    if (req.method === 'GET' && path === '/attention') {
+      const items = [];
+      const waiting = data.approvals.filter(a => (can.approvals || []).includes(a.type)).length;
+      if (waiting) items.push({ id: 'approvals', type: 'approvals', label: 'Approvals waiting', count: waiting });
+      if (can.accounting) items.push({ id: 'overdue', type: 'overdue_invoices', label: 'Invoices overdue', count: data.invoices.filter(i => i.payment_state !== 'paid' && i.invoice_date_due < day(0)).length });
+      if (can.transfers) items.push({ id: 'transfers', type: 'transfers_ready', label: 'Transfers ready to validate', count: Object.values(data.transfers).flat().filter(t => t.state === 'assigned').length });
+      if (can.quality_check) items.push({ id: 'batches', type: 'batches_waiting', label: 'Batches waiting for a check', count: Object.values(data.batches).filter(b => b.quality_state === 'pending').length });
+      return send(200, { data: items.filter(item => item.count > 0) });
+    }
+    if (req.method === 'GET' && path === '/approvals') {
+      return send(200, { data: data.approvals.filter(a => (can.approvals || []).includes(a.type)) });
+    }
+    if (req.method === 'POST' && (m = path.match(/^\/approvals\/(vehicle_booking|expense|purchase_order)\/(\d+)\/decision$/))) {
+      return replay((capture = send) => {
+        if (!(can.approvals || []).includes(m[1])) return capture(403, { message: 'This action is unauthorized.' });
+        const item = data.approvals.find(a => a.type === m[1] && a.id === Number(m[2]));
+        if (!item) return capture(404, { message: 'Not found.' });
+        if (!['approve', 'refuse'].includes(body.decision)) return capture(422, { message: 'Choose approve or refuse.', errors: { decision: ['Choose approve or refuse.'] } });
+        if (body.decision === 'refuse' && !body.reason) return capture(422, { message: 'A reason is required to refuse.', errors: { reason: ['A reason is required to refuse.'] } });
+        data.approvals = data.approvals.filter(a => a !== item);
+        return capture(200, { data: { ...item, state: body.decision === 'approve' ? 'approved' : 'refused', actions: [] } });
+      });
+    }
+
+    // ---- Accounting -------------------------------------------------------
+    if (req.method === 'GET' && path === '/accounts/invoices') {
+      if (!can.accounting) return forbid();
+      const name = (q('filter[name]') || '').toLowerCase();
+      const partner = q('filter[partner_id]');
+      const paymentState = q('filter[payment_state]');
+      return send(200, page(data.invoices.filter(i =>
+        (!name || i.name.toLowerCase().includes(name) || i.invoice_partner_display_name.toLowerCase().includes(name))
+        && (!partner || i.partner_id === Number(partner))
+        && (!paymentState || i.payment_state === paymentState || (paymentState === 'not_paid' && i.payment_state === 'partial')))));
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/accounts\/invoices\/(\d+)$/))) {
+      if (!can.accounting) return forbid();
+      const invoice = data.invoices.find(i => i.id === Number(m[1]));
+      return invoice ? send(200, { data: invoice }) : send(404, { message: 'Not found.' });
+    }
+    if (req.method === 'POST' && (m = path.match(/^\/accounts\/invoices\/(\d+)\/pay$/))) {
+      return replay((capture = send) => {
+        if (!can.payments) return capture(403, { message: 'This action is unauthorized.' });
+        const invoice = data.invoices.find(i => i.id === Number(m[1]));
+        if (!invoice) return capture(404, { message: 'Not found.' });
+        const amount = Number(body.amount);
+        const due = Number(invoice.amount_residual);
+        if (!(amount > 0)) return capture(422, { message: 'Enter the amount received.', errors: { amount: ['Enter the amount received.'] } });
+        if (amount > due + 0.0001) return capture(422, { message: 'The amount is more than what is due.', errors: { amount: ['The amount is more than what is due.'] } });
+        const left = (due - amount).toFixed(4);
+        invoice.amount_residual = left;
+        invoice.payment_state = Number(left) === 0 ? 'paid' : 'partial';
+        return capture(200, { data: invoice });
+      });
+    }
+    if (req.method === 'GET' && path === '/accounts/customers') {
+      if (!can.accounting) return forbid();
+      const name = (q('filter[name]') || '').toLowerCase();
+      return send(200, page(data.customers.filter(c => !name || c.name.toLowerCase().includes(name))));
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/accounts\/customers\/(\d+)(\/balance)?$/))) {
+      if (!can.accounting) return forbid();
+      const customer = data.customers.find(c => c.id === Number(m[1]));
+      if (!customer) return send(404, { message: 'Not found.' });
+      if (!m[2]) return send(200, { data: customer });
+      const open = data.invoices.filter(i => i.partner_id === customer.id && i.payment_state !== 'paid');
+      const sum = rows => rows.reduce((total, i) => total + Number(i.amount_residual), 0).toFixed(2);
+      const overdue = open.filter(i => i.invoice_date_due < day(0));
+      return send(200, { data: { customer_id: customer.id, currency: 'GHS', total_due: sum(open), overdue: sum(overdue), oldest_due_date: open.map(i => i.invoice_date_due).sort()[0] ?? null } });
+    }
+    if (req.method === 'GET' && path === '/invoices/expenses/form-options') {
+      if (!can.expenses) return forbid();
+      return send(200, { data: {
+        journals: [{ id: 1, name: 'Cash' }, { id: 2, name: 'Bank: Ecobank' }, { id: 3, name: 'Mobile money' }],
+        accounts: [{ id: 610, code: '6100', name: 'Fuel' }, { id: 620, code: '6200', name: 'Office supplies' }, { id: 630, code: '6300', name: 'Repairs and maintenance' }, { id: 640, code: '6400', name: 'Meals and travel' }],
+        taxes: [{ id: 1, name: 'VAT 15%' }, { id: 2, name: 'No tax' }],
+        currencies: [{ id: 1, name: 'GHS' }],
+        defaults: { currency_id: 1, journal_id: 1 },
+      } });
+    }
+    if (req.method === 'POST' && path === '/invoices/expenses') {
+      return replay((capture = send) => {
+        if (!can.expenses) return capture(403, { message: 'This action is unauthorized.' });
+        if (!multipart) return capture(422, { message: 'A receipt is required.', errors: { receipt: ['A receipt is required.'] } });
+        if (!/name="receipt"/.test(raw)) return capture(422, { message: 'A receipt is required.', errors: { receipt: ['A receipt is required.'] } });
+        return capture(201, { data: { id: nextId++ } });
+      });
+    }
+
+    // ---- Inventory --------------------------------------------------------
+    const withQuantityRelations = row => ({ ...row, product: data.products.find(p => p.id === row.product_id) || null, location: data.locations[row.location_id] || null });
+    if (req.method === 'GET' && path === '/inventories/products') {
+      if (!can.inventory) return forbid();
+      const name = (q('filter[name]') || '').toLowerCase();
+      return send(200, { data: data.products.filter(p => !name || p.name.toLowerCase().includes(name) || (p.reference || '').toLowerCase().includes(name)) });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/inventories\/products\/(\d+)$/))) {
+      if (!can.inventory) return forbid();
+      const product = data.products.find(p => p.id === Number(m[1]));
+      return product ? send(200, { data: product }) : send(404, { message: 'Not found.' });
+    }
+    if (req.method === 'GET' && path === '/products/products') {
+      if (!can.inventory) return forbid();
+      const codes = (q('filter[barcode]') || '').split(',').filter(Boolean);
+      return send(200, { data: data.products.filter(p => !codes.length || codes.includes(p.barcode)) });
+    }
+    if (req.method === 'GET' && path === '/inventories/quantities') {
+      if (!can.inventory) return forbid();
+      const product = q('filter[product_id]');
+      return send(200, { data: data.quantities.filter(row => !product || row.product_id === Number(product)).map(withQuantityRelations) });
+    }
+    if (req.method === 'PATCH' && (m = path.match(/^\/inventories\/quantities\/(\d+)$/))) {
+      return replay((capture = send) => {
+        if (!can.stock_count) return capture(403, { message: 'This action is unauthorized.' });
+        const row = data.quantities.find(r => r.id === Number(m[1]));
+        if (!row) return capture(404, { message: 'Not found.' });
+        const counted = Number(body.counted_quantity);
+        if (!Number.isFinite(counted) || counted < 0) return capture(422, { message: 'Enter the quantity you counted.', errors: { counted_quantity: ['Enter the quantity you counted.'] } });
+        if (counted > 99999) return capture(422, { message: 'This count needs review. Contact your team.', errors: { counted_quantity: ['This count needs review. Contact your team.'] } });
+        Object.assign(row, { counted_quantity: counted, inventory_quantity_set: true, updated_at: new Date().toISOString() });
+        return capture(200, { data: withQuantityRelations(row) });
+      });
+    }
+    if ((m = path.match(/^\/inventories\/(receipts|deliveries|internal-transfers)(?:\/(\d+))?(\/validate)?$/))) {
+      if (!can.transfers) return forbid();
+      const list = data.transfers[m[1]];
+      if (req.method === 'GET' && !m[2]) {
+        const state = q('filter[state]');
+        return send(200, page(list.filter(t => !state || t.state === state).map(({ moves, ...rest }) => rest)));
+      }
+      const transfer = list.find(t => t.id === Number(m[2]));
+      if (!transfer) return send(404, { message: 'Not found.' });
+      if (req.method === 'GET' && !m[3]) return send(200, { data: transfer });
+      if (req.method === 'POST' && m[3]) {
+        return replay((capture = send) => {
+          if (transfer.state !== 'assigned') return capture(422, { message: 'This transfer is not ready to validate.', errors: { state: ['This transfer is not ready to validate.'] } });
+          transfer.state = 'done';
+          return capture(200, { data: transfer });
+        });
+      }
+    }
+
+    // ---- Manufacturing ----------------------------------------------------
+    if (req.method === 'GET' && path === '/manufacturing/orders') {
+      if (!can.manufacturing) return forbid();
+      return send(200, { data: data.orders });
+    }
+    if (req.method === 'POST' && path === '/water-factory/shifts') {
+      if (!can.manufacturing) return forbid();
+      const hash = crypto.createHash('sha256').update(JSON.stringify({ ...body, notes: body.notes ?? null })).digest('hex');
+      const seen = shifts.get(body.submission_key);
+      if (seen) return seen.hash === hash ? send(200, { data: seen.shift }) : send(409, { message: 'This shift was already sent with other figures.' });
+      const order = data.orders.find(o => o.id === body.manufacturing_order_id);
+      if (!body.submission_key) return invalid('submission_key', 'The submission key field is required.');
+      if (!order) return invalid('manufacturing_order_id', 'Choose a manufacturing order.');
+      if (order.state === 'done') return invalid('manufacturing_order_id', 'This order is closed. Ask your supervisor.');
+      if (!(body.good_quantity >= 0) || !(body.rejected_quantity >= 0)) return invalid('good_quantity', 'Enter the quantities.');
+      order.quantity_done += body.good_quantity;
+      const lotId = nextId++;
+      const shift = { id: nextId++, submission_key: body.submission_key, lot: { id: lotId, name: `LOT-${lotId}` }, state: 'recorded' };
+      data.batches[lotId] = { lot: { id: lotId, name: `LOT-${lotId}`, product: order.product }, quality_state: 'pending', checks: data.batches[204].checks };
+      shifts.set(body.submission_key, { hash, shift });
+      return send(201, { data: shift });
+    }
+    if (req.method === 'GET' && path === '/water-factory/batches') {
+      if (!can.quality_check) return forbid();
+      const state = q('filter[quality_state]');
+      return send(200, { data: Object.values(data.batches).filter(b => !state || b.quality_state === state).map(b => b.lot) });
+    }
+    if ((m = path.match(/^\/water-factory\/batches\/(\d+)(?:\/(release|hold))?$/))) {
+      const batch = data.batches[Number(m[1])];
+      if (req.method === 'GET' && !m[2]) {
+        if (!can.quality_check && !can.manufacturing) return forbid();
+        return batch ? send(200, { data: batch }) : send(404, { message: 'Not found.' });
+      }
+      if (req.method === 'POST' && m[2]) {
+        return replay((capture = send) => {
+          if (!can.quality_check) return capture(403, { message: 'Only a quality approver can release or hold a batch.' });
+          if (!batch) return capture(404, { message: 'Not found.' });
+          if (batch.quality_state !== 'pending') return capture(422, { message: 'This batch was already decided.', errors: { lot: ['This batch was already decided.'] } });
+          if (m[2] === 'hold') {
+            if (!body.reason) return capture(422, { message: 'Give a reason to hold the batch.', errors: { reason: ['Give a reason to hold the batch.'] } });
+            batch.quality_state = 'held';
+          } else {
+            const results = body.results || [];
+            if (batch.checks.some(c => !results.find(r => r.check_id === c.id))) return capture(422, { message: 'Complete every check.', errors: { results: ['Complete every check.'] } });
+            if (results.some(r => !r.passed)) return capture(422, { message: 'A failed check cannot be released. Hold the batch instead.', errors: { results: ['A failed check cannot be released. Hold the batch instead.'] } });
+            batch.quality_state = 'released';
+          }
+          return capture(200, { data: batch });
+        });
+      }
+    }
+
+    // ---- Procedures -------------------------------------------------------
+    if (req.method === 'GET' && path === '/procedures') {
+      if (!can.procedures) return forbid();
+      const search = (q('filter[search]') || '').toLowerCase();
+      return send(200, { data: data.procedures.filter(p => !search || p.title.toLowerCase().includes(search) || p.body_html.toLowerCase().includes(search)).map(({ body_html, attachments, ...rest }) => rest) });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/procedures\/(\d+)$/))) {
+      if (!can.procedures) return forbid();
+      const procedure = data.procedures.find(p => p.id === Number(m[1]));
+      return procedure ? send(200, { data: procedure }) : send(404, { message: 'Not found.' });
+    }
+
+    return send(404, { message: 'Mock endpoint not implemented.' });
+  });
+  server.reset = () => { data = seed(); idempotent.clear(); shifts.clear(); };
+  server.devices = devices;
+  return server;
+}
+
+module.exports = { createMockServer, PASSWORD, USERS };
+
+if (require.main === module) {
+  const host = process.env.MOCK_HOST || '127.0.0.1';
+  const port = Number(process.env.MOCK_PORT || 8787);
+  createMockServer({ delay: Number(process.env.MOCK_DELAY || 0) }).listen(port, host, () => {
+    console.log(`Synthetic DEKA on http://${host}:${port}${BASE}`);
+    console.log(`Users: ${Object.keys(USERS).join(', ')}. Password: ${PASSWORD}`);
+  });
+}

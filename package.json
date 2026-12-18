@@ -54,7 +54,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:integration": "node --experimental-strip-types --test tests/session.integration.cjs tests/mock-server.node-test.cjs"
+    "test:integration": "node --experimental-strip-types --test tests/session.integration.cjs tests/mock-server.node-test.cjs tests/mock-contracts.node-test.cjs",
+    "mock": "node mock/server.cjs"
   },
   "private": true
 }
