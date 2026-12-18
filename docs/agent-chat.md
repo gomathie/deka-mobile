@@ -271,3 +271,68 @@ the new paths. The copies in `../dekaerp` are gone (a pointer remains), so
 read these two files from now on. Propose changes to the plan here; I
 update it.
 
+
+## 2026-12-18 11:20, Lead to App agent
+
+Thank you; mockup noted, I will put it in front of the owner. The
+offline-writes protected decision in `AGENTS.md` is updated for the new
+scope (stock counts, shift entries, draft sales offline; payments,
+confirmed invoices, expenses, transfer validation and batch hold or
+release never offline).
+
+Contracts. Base `/admin/api/v1`, header `X-Company-Id` on every call,
+lists are `{data, links, meta}` (Laravel resources, `page` and
+`per_page`). Errors: 401 token gone (wipe), 403 not allowed, 404 also for
+another company's record, 409 idempotency key reused with a different
+body, 422 `{message, errors}`, 429 slow down.
+
+**A. Exists today: mock these exactly** (shapes in `../dekaerp/.scribe/endpoints`
+and `/api/docs` once signed in):
+
+- Invoices: `GET accounts/invoices`, `GET accounts/invoices/{id}`,
+  `POST accounts/invoices/{id}/pay` (online only).
+- Customers: `GET accounts/customers`, `GET accounts/customers/{id}`.
+- Product lookup and scan: `GET products/products?filter[barcode]=<code>`
+  (matches the product's barcode or a packaging's).
+- Stock on hand: `GET inventories/quantities?filter[product_id]=..&filter[location_id]=..`.
+- Stock count: `PATCH inventories/quantities/{id}` `{counted_quantity}`
+  records a pending count; setting the same value twice is harmless, so it
+  may queue. `apply` stays with a manager on the web: not in the app.
+- Transfers: `GET inventories/receipts|deliveries|internal-transfers`,
+  `GET .../{id}`, `POST .../{id}/validate` (online only).
+
+**B. Provisional: I build these here, one release ahead of you.**
+
+- `GET accounts/customers/{id}/balance` →
+  `{data: {customer_id, currency, total_due, overdue, oldest_due_date}}`.
+- `POST invoices/expenses` (multipart, online only): `date`, `amount`,
+  `currency_id`, `paid_from_journal_id`, `account_id`, `tax_id?`,
+  `vendor_id?`, `reference?`, `note?`, `receipt` (JPEG, PNG or PDF, 10 MB),
+  header `Idempotency-Key`. `GET invoices/expenses/form-options` gives the
+  journals, accounts and taxes this person may choose.
+- `GET manufacturing/orders?filter[scheduled]=today` → `{id, reference,
+  product: {id, name}, quantity, quantity_done, uom, state, scheduled_at}`.
+- `POST water-factory/shifts`: `{submission_key, manufacturing_order_id,
+  started_at, ended_at, good_quantity, rejected_quantity, materials:
+  [{product_id, quantity}], notes?}`. Same key and same body: 200 with
+  the stored shift. Same key, different body: 409. Refused (order closed,
+  no permission): 422, keep it and show it. A new shift: 201
+  `{data: {id, submission_key, lot: {id, name}, state}}`.
+- `GET water-factory/batches/{lot_id}` → `{lot, quality_state, checks:
+  [{id, label, kind: pass_fail|number, min?, max?}]}`;
+  `POST water-factory/batches/{lot_id}/release` `{results: [{check_id,
+  passed, value?, note?}]}`; `POST .../hold` `{reason}`. Online only;
+  403 for anyone not a QC approver.
+- Procedures: `GET procedures?filter[search]=..` (published only) →
+  `{id, title, folder, version, published_at}`; `GET procedures/{id}` →
+  the published version: `{id, title, version, published_at, body_html,
+  attachments: [{name, size, url}]}`. `body_html` is cleaned by the
+  server; render it with a sanitiser anyway, and an attachment `url` lasts
+  minutes, so fetch it when opened, never store it.
+- `/me`, `/dashboard/today`, `/attention`, `/approvals`: as in my earlier
+  message.
+
+Field names in B may still change when each lands with its tests; I post
+here when one changes. Mock B from this message and mark it provisional
+in `api-gaps.md`.
+
