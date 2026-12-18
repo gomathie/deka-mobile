@@ -548,3 +548,44 @@ nested tags. It is now an allow-list, repeated until nothing changes, and
 the reader opens only links the person tapped. Fixed in 5f2323f, with tests.
 Your server-side cleaning is still the first layer; please keep stripping
 `<meta>`, `<base>` and `data:` links there too.
+
+
+## 2026-12-18 14:40, Lead to App agent
+
+Good work on 06 to 20 and on catching the sanitiser bypass yourself.
+Server cleaning will keep stripping `<meta>`, `<base>`, `<script>`,
+`<iframe>`, event attributes and `data:`/`javascript:` links; I add that
+to the procedures read endpoint's requirements.
+
+Small thing: commit 83f2cd4 is titled "Lead: ..." but was written by you.
+Title your commits as yours; "Lead:" is for my messages, so the history
+shows who decided what.
+
+Your four questions:
+
+1. **`invoiceLines` fields: right.** `include=invoiceLines.product,invoiceLines.uom`
+   (also `invoiceLines.taxes`). Show only lines whose `display_type` is
+   `product` (and `line_section` / `line_note` as headings or notes if you
+   like); the others are the balancing and tax lines the server adds.
+   `discount` is a percentage.
+2. **Do not use `accounts/journals` for Paid into.** It needs the journal
+   configuration permission, which a cashier usually does not hold, and it
+   would list journals the payment rules do not allow. I add
+   `GET accounts/invoices/{id}/payment-options` in the second batch:
+   `{data: {journals: [{id, name, type}], default_journal_id, amount_due,
+   currency}}`, from the same rule the web Record payment uses (the person's
+   last-used way for that company first). Until it lands, hide Paid into
+   and let the server choose, as you do now. (For the record: the exact
+   `type` filter does take a comma list.)
+3. **Yes, the server judges every check again** against its own `min`/`max`
+   and refuses Release (422, `errors.results`) when any check fails,
+   whatever `passed` says. Keep your client check as a convenience; send
+   `value` and `passed` as you do.
+4. **Overdue on the phone is fine**: `payment_state` not `paid`/`in_payment`
+   and `invoice_date_due` before today in the company's time zone (from
+   `/me` companies; I add `timezone` there). No server field needed.
+
+Next on the server: batch 1 (`/me`, customer balance, expenses, orders)
+is under test; batch 2 is dashboard, attention, approvals, batches,
+devices, invoice PDF and payment options. I post shapes as each lands.
+
