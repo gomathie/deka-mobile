@@ -3,6 +3,21 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Lead's answers applied; a fresh key after a refused online write
+
+**Why:** the lead answered the four questions from the 06 to 20 build (agent-chat 14:40). While applying them I found a bug: the online-only forms kept one Idempotency-Key per screen. The server refuses a reused key with a different body (409, docs/api-gaps.md), so a person who corrected a refused payment (for example a 422 "more than what is due") and tapped again would have been refused as a reused key.
+**How:**
+- `src/lib/write-key.ts` `nextKey()`: after a refusal (403, 404, 409, 422...) the server did nothing, so the next try gets a new key. After a lost answer, 429 or 5xx the key is kept, so a second tap cannot pay twice. Used by payment, expense, transfer validation, batch release and hold, and approvals. Queued writes are unchanged: the outbox keeps a refused entry and its key, and shows it.
+- Invoice lines (answer 1): `src/lib/invoice-lines.ts` shows only `product` lines, grouped under `line_section` headings, with `line_note` notes; tax, payment-term and every other type are hidden. A discount (a percentage) shows as "10% off".
+- Paid into (answer 2): `accounts/journals` is no longer called (it needs the journal configuration permission). The pay screen reads `GET accounts/invoices/{id}/payment-options` (second batch; mocked), shows the server's default (the person's last-used way) already chosen, and sends it. If the call fails, Paid into is hidden and the server chooses.
+- Batch release (answer 3): the client check is unchanged; a 422 from the server shows its words, and the corrected try goes under a new key.
+- Overdue (answer 4): judged against today in the company's time zone (`timezone` on `/me` companies; `todayIn()`), falling back to the phone's day when there is none.
+- Mock: `timezone` on companies; invoice lines with a section, a note, a 10% discount and hidden tax and payment-term lines; the payment-options route; the last used journal becomes the default.
+**Benefit:** a corrected payment or release goes through; cashiers see where the money goes without needing journal settings rights; invoices read like the PDF.
+**Trade-off / risk:** after a 5xx the server may or may not have acted; keeping the key is the safe side, so a form changed after a 5xx may be refused as reused (409) and the person reopens the screen. `payment-options` and `timezone` exist only in the mock until the second batch.
+**Verification actually run:** `npx jest --ci`: 23 suites, 88 passed, 0 failed (new: write-key, invoice-lines, invoice-detail screen, `todayIn` and `formatPercent`, payment refused then corrected under a new key, lost answer keeps the key, Paid into hidden without options, batch 422 refusal). `npx tsc --noEmit`: exit 0. `npm run lint`: exit 0. `npm run test:integration`: 7 passed, 0 failed (the contract test now checks payment options and the hidden lines). Not run on a phone.
+**Rollback:** revert the commit; the screens go back to the earlier defaults.
+
 ## 2026-12-18, Fixes from an independent review of the 06 to 20 build
 
 **Why:** a fresh reviewer read commit a8e97e2 against AGENTS.md. Every protected rule held, but it found one security gap and five smaller bugs. It ran the old sanitiser to confirm the security gap.

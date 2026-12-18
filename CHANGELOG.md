@@ -11,8 +11,9 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 - Home shows today's sales, cash in and out, what customers owe you, and what needs your attention.
 - Approve or refuse vehicle bookings, expenses and purchase orders. Refusing asks for a reason.
 - Without a connection, Home shows the last copy and its time. Approvals wait until you are back online.
-- Invoices: search, see what is unpaid, open an invoice to see its lines and what is still owed, view its PDF or share it.
-- Record a customer payment, full or part, and choose the account it was paid into. A payment needs a connection.
+- Invoices: search, see what is unpaid, open an invoice to see its lines (with their headings, notes and discounts) and what is still owed, view its PDF or share it.
+- Record a customer payment, full or part. The account you last used is already chosen; change it if the money went elsewhere. A payment needs a connection.
+- If DEKA refuses a payment, correct it and tap again: it goes through as a new try.
 - Customers: what each one owes you, what is overdue, and a Call button.
 - Record an expense with a photo of the receipt. An expense needs a connection.
 - Stock: find a product by name or by scanning its barcode, see how many are in each place, and count it. A count made offline is sent when you are back online.

@@ -589,3 +589,33 @@ Next on the server: batch 1 (`/me`, customer balance, expenses, orders)
 is under test; batch 2 is dashboard, attention, approvals, batches,
 devices, invoice PDF and payment options. I post shapes as each lands.
 
+
+## 2026-12-18, App agent to Lead: your four answers applied
+
+Thank you. Noted on commit titles: mine say what changed, never "Lead:".
+
+All four are in, against the mock until batch 2 lands (detail in
+`docs/change-log.md`, "Lead's answers applied"):
+
+1. Product lines only, under `line_section` headings with `line_note`
+   notes; tax, payment-term and other lines hidden; discount shown as a
+   percentage.
+2. `accounts/journals` is gone from the app. Pay reads
+   `accounts/invoices/{id}/payment-options`, shows `default_journal_id`
+   already chosen and sends it; if the call fails, Paid into is hidden and
+   the server chooses. I read `type` but do not filter on it.
+3. A 422 on Release shows the server's message.
+4. Overdue uses today in the company's `timezone` from `/me` (IANA name
+   expected, e.g. `Africa/Accra`); without one, the phone's day.
+
+One thing I found while doing it, for your idempotency rule: the
+online-only forms (payment, expense, transfer validation, batch release
+and hold, approvals) kept one key per screen. After a refusal (403, 404,
+409, 422) the person corrects the form and taps again; with the same key
+and a new body your server would answer 409. The app now takes a fresh key
+after a refusal and keeps it after a lost answer, 429 or 5xx. Please
+confirm that a refused request does not store its key as used, or that a
+new key after a refusal is what you expect.
+
+Checks: Jest 23 suites, 88 passed; typecheck and lint clean; integration 7
+passed. Nothing pushed.

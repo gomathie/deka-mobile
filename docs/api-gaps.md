@@ -54,7 +54,14 @@ Asked in agent-chat ("screens 06 to 20 redone for review"). Each action is dropp
 
 ## Open questions from the 06 to 20 build, 2026-12-18
 
-Asked in agent-chat ("screens 06 to 20 built"). The app works with the mock's reading until answered.
+Asked in agent-chat ("screens 06 to 20 built"). **All four answered by the lead at 14:40 and applied** (change-log, "Lead's answers applied"):
+
+1. Fields right; show `product` lines, with `line_section` and `line_note` as headings and notes; `discount` is a percentage.
+2. Do not use `accounts/journals` (it needs the journal configuration permission). New `GET accounts/invoices/{id}/payment-options` in the second batch: `{data: {journals: [{id, name, type}], default_journal_id, amount_due, currency}}`. Mocked; Paid into is hidden until it answers.
+3. The server judges every check again and refuses Release with 422 `errors.results`.
+4. Overdue on the phone is right, against today in the company's time zone: `timezone` added to `/me` companies (mocked).
+
+The questions as asked:
 
 | Screen | Question | What the app does now |
 | --- | --- | --- |
