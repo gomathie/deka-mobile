@@ -27,7 +27,8 @@ export const fr: Strings = {
     title: 'Bon retour',
     subtitle: 'Connectez-vous pour continuer.',
     login: "E-mail ou nom d'utilisateur",
-    loginPlaceholder: "Saisissez votre e-mail ou nom d'utilisateur",
+    // Why short: the long form wrapped to two lines in a 340 px field (mockup length check, 2026-12-18).
+    loginPlaceholder: 'Votre e-mail ou identifiant',
     password: 'Mot de passe',
     passwordPlaceholder: 'Saisissez votre mot de passe',
     showPassword: 'Afficher le mot de passe',

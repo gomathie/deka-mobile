@@ -5,3 +5,9 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 -->
 
 ## Unreleased
+
+- Sign in with your email or username, in English or French.
+- If you work for more than one company, choose it after signing in; switch it from Home.
+- Home shows today's sales, cash in and out, what customers owe you, and what needs your attention.
+- Approve or refuse vehicle bookings, expenses and purchase orders. Refusing asks for a reason.
+- Without a connection, Home shows the last copy and its time. Approvals wait until you are back online.

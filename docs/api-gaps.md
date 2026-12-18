@@ -39,3 +39,15 @@ All new routes and shapes remain subject to the lead's confirmation; inspect the
 ## Manufacturing addition, 2026-12-18
 
 The owner added manufacturing between inventory and procedures. Proposed contracts await the lead; Scribe availability has not yet been verified. Manufacturing orders: read today's orders and state. Shift production: submit order, good quantity, rejects and materials used with a stable submission_key; the server returns the stored result on replay and must define conflicts and refusals. This may queue offline. Batch quality: read the server-authorized checklist and submit release or hold online only; the server controls access and the decision changes sale eligibility. No real factory data in mocks.
+
+## Requested by the app after the mockup redesign, 2026-12-18
+
+Asked in agent-chat ("screens 06 to 20 redone for review"). Each action is dropped from the build if the answer is no.
+
+| Screen | Need | Status |
+| --- | --- | --- |
+| 07 Invoice: View PDF, Share | An invoice PDF route, e.g. `GET accounts/invoices/{id}/pdf` (short-lived, not stored on the phone) | Asked |
+| 11 Transfer | `validate` accepting corrected quantities `moves: [{id, quantity}]`; otherwise validate as planned only | Asked; default "as planned" |
+| 17 Customer balance: Call, Share statement | `phone` on `accounts/customers/{id}`; a statement route | Asked |
+| 10 Stock: reserved quantity | `reserved_quantity` on `inventories/quantities` rows | Not asked yet; shown only if present |
+| 18 Orders: progress | Produced quantity on manufacturing orders (`qty_produced`) | Not asked yet; bar hidden if absent |

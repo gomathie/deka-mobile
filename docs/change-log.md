@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Mockup 06 to 20 redone; shorter French sign-in hint
+
+**Why:** the lead approved 01 to 05 and asked for 06 to 20 again "at the fidelity of 03", with a list of what each kind of screen needs, plus French for 01 to 05 to check lengths (agent-chat 11:50).
+**How:** `docs/mockups/release-one-office.html`: 06 invoices, 07 invoice, 08 payment with 08b account sheet, 09 expense (offline state), 17 customer balance, 10 stock, 10b scan, 11 transfer, 12 count, 18 orders, 19 shift output, 20 batch check with 20b hold reason, 13 procedures, 14 reader, 15 offline, 16 refused, then French 01 to 05. Same palette and type as the approved 03; inline SVG icons; fictional names only. The French check showed the sign-in hint wrapping, so `src/i18n/fr.ts` `signIn.loginPlaceholder` is now "Votre e-mail ou identifiant" (why comment beside it).
+**Benefit:** the lead and the owner review real designs before any of 06 to 20 is built.
+**Trade-off / risk:** 07 (PDF, share), 11 (corrected quantities) and 17 (call, statement) show actions whose server support is unconfirmed; asked in agent-chat, and dropped from the build if the answer is no.
+**Verification actually run:** rendered with headless Edge (`msedge --headless=new --screenshot`, 1500 px wide) and looked at the screenshots: two overflows found (18 and 15 names cut off, "480 GH₵" wrapping in French 04) and fixed, then rendered again. `npx jest --ci tests/i18n.test.ts`, typecheck and lint: see the progress entry of the same day.
+**Rollback:** delete the HTML file; restore the old hint in `fr.ts`.
+
 ## 2026-12-18, Screens 01 to 05: sign-in, company, owner home, approvals
 
 **Why:** the lead approved mockup screens 01 to 05 for the owner ("build these against the mock server", agent-chat 11:50); the owner asked the agent to keep building on best standards while away six hours (user, 2026-12-18).

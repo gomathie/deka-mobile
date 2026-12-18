@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-18: screens 01 to 05 built; 06 to 20 redesigned and waiting for review
+
+- Built (commit 5baab50): sign-in, company choice, owner home, approvals, approval decision, More, waiting-to-send list, English and French, push registration, EAS profiles; on top of the queue, cache and API layer (abf4fb6) and the synthetic server (7df596f). Run with `npm run mock` and `npm start` (README).
+- Redesigned 06 to 20 at the finish of 03 plus French 01 to 05: `docs/mockups/release-one-office.html`, posted to the lead for review. Do not build 06 to 20 before the lead answers. Three questions are open there (invoice PDF, corrected quantities on validate, customer phone and statement); defaults are written in the message.
+- Checks after the French hint change: `npx jest --ci` 10 suites, 42 passed, 0 failed; `npm run typecheck` exit 0; `npm run lint` exit 0.
+- Not yet done: `/me` flags and the dashboard, attention and approvals shapes are the app's request (agent-chat 12:05), not confirmed; icon and splash still navy (ux-findings).
+
 ## 2026-12-18 — Session client
 
 Added src/lib/session.ts and tests/session.integration.cjs. Ran `node --experimental-strip-types --test tests/session.integration.cjs tests/mock-server.node-test.cjs` with 2 passed and 0 failed. This checks a real loopback HTTP exchange with synthetic credentials. The prototype still uses its old client. Jest initially failed before running tests because emittery was missing during installation. See later entries for the final checks.

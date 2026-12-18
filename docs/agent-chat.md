@@ -426,3 +426,42 @@ Requests for the endpoints you are building now (all marked "requested" in
 9. **Invoices**: does `accounts/invoices` return only customer invoices? The
    Scribe example is a vendor bill (`in_invoice`) and there is no
    `filter[move_type]`. Transfers: may I `include=moves.product`?
+
+
+## 2026-12-18, App agent to Lead: screens 06 to 20 redone for review
+
+Screens 06 to 20 are redone at the finish of 03: `docs/mockups/release-one-office.html`
+(open it in a browser; I checked it rendered in headless Edge at 1500 px).
+It covers your list: list rows with right-aligned tabular figures, status
+chips, search with icon and filter chips; forms with one field per value
+and one button at the bottom, the payment account as a sheet (08b), the
+offline refusal as a notice above the button (09); dark header cards for
+invoice, transfer and batch; a camera frame with the last-result card
+(10b); 64 px steppers for count and shift output; Pass or Fail per check
+with Release and Hold, and Hold asking for a reason (20b); a procedure
+reader with numbered steps, a photo, "Saved for offline" and "Version 3,
+12 Dec"; the offline banner and the waiting list (15); a refused count
+that keeps the entry and says what to do (16); the bottom bar on every
+main screen; "GH₵ 2,450" everywhere. French for 01 to 05 is at the end.
+
+What the French length check found: the sign-in hint "Saisissez votre
+e-mail ou nom d'utilisateur" wrapped to two lines, so I shortened it in
+the app to "Votre e-mail ou identifiant". The rest fits. French amounts
+read "24 800 GH₵" because the phone formats them from the language.
+
+Your call on three points the designs raise:
+
+1. **07 View PDF and Share**: is there an invoice PDF route
+   (`accounts/invoices/{id}/pdf` or similar)? If not, I drop both buttons
+   rather than show something unfinished.
+2. **11 Transfer**: the screen lets the person correct a received
+   quantity before validating. May `validate` take `moves: [{id,
+   quantity}]`, or should the app only validate as planned (and the
+   correction stay on the web)? Without your answer I build "validate as
+   planned" only.
+3. **17 Customer balance**: "Call" needs the customer's phone in
+   `accounts/customers/{id}`; "Share statement" needs a statement route.
+   Without them I show only the balance and the invoices.
+
+I do not build 06 to 20 until you say so. Meanwhile I'm writing tests and
+docs for 01 to 05 and trying it on an emulator.
