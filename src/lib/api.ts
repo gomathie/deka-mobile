@@ -1,0 +1,204 @@
+// Every server call the app makes, in one place. Shapes follow the lead's
+// contracts in docs/agent-chat.md (2026-12-18); those marked "provisional"
+// in docs/api-gaps.md may still change when the server endpoint lands.
+// Amounts arrive as the server computed them (often decimal strings) and are
+// only displayed, never added up here.
+import type { Session } from './session';
+
+export type Page<T> = {
+  data: T[];
+  links?: { next: string | null };
+  meta?: { current_page: number; last_page: number; total?: number };
+};
+export type One<T> = { data: T };
+
+// ---- Owner home ---------------------------------------------------------
+
+/** Provisional. A figure the person may not see is left out by the server. */
+export type TodayFigures = {
+  currency: string;
+  as_of: string;
+  sales?: string | null;
+  cash_in?: string | null;
+  cash_out?: string | null;
+  owed_to_you?: string | null;
+};
+
+export type AttentionItem = { id: string; type: string; label: string; count: number };
+
+export type ApprovalType = 'vehicle_booking' | 'expense' | 'purchase_order';
+export type Approval = {
+  id: number;
+  type: ApprovalType;
+  title: string;
+  requested_by: string;
+  requested_at: string;
+  amount?: string | null;
+  currency?: string | null;
+  summary?: string | null;
+  actions: ('approve' | 'refuse')[];
+};
+
+// ---- Accounting ----------------------------------------------------------
+
+export type Invoice = {
+  id: number;
+  name: string;
+  state: string;
+  payment_state: string;
+  invoice_partner_display_name: string | null;
+  partner_id: number | null;
+  invoice_date: string | null;
+  invoice_date_due: string | null;
+  amount_total: string;
+  amount_residual: string;
+  currency?: { id: number; name: string } | null;
+  partner?: { id: number; name: string } | null;
+};
+
+export type Customer = { id: number; name: string; email?: string | null; phone?: string | null; city?: string | null };
+export type CustomerBalance = { customer_id: number; currency: string; total_due: string; overdue: string; oldest_due_date: string | null };
+
+export type Option = { id: number; name: string; code?: string | null };
+export type ExpenseFormOptions = {
+  journals: Option[];
+  accounts: Option[];
+  taxes: Option[];
+  currencies: Option[];
+  defaults?: { currency_id?: number; journal_id?: number; account_id?: number };
+};
+
+// ---- Inventory -----------------------------------------------------------
+
+export type Product = { id: number; name: string; reference?: string | null; barcode?: string | null; uom?: { name: string } | null };
+export type StockQuantity = {
+  id: number;
+  quantity: number;
+  reserved_quantity: number;
+  counted_quantity: number;
+  inventory_quantity_set: boolean;
+  updated_at: string;
+  product?: { id: number; name: string } | null;
+  location?: { id: number; name: string; full_name?: string | null } | null;
+};
+
+export type TransferKind = 'receipts' | 'deliveries' | 'internal-transfers';
+export const TRANSFER_KINDS: TransferKind[] = ['receipts', 'deliveries', 'internal-transfers'];
+export type TransferMove = { id: number; product_id: number; product?: { id: number; name: string } | null; product_uom_qty: number; quantity: number; uom?: { name: string } | null };
+export type Transfer = {
+  id: number;
+  name: string;
+  state: string;
+  origin: string | null;
+  scheduled_at: string | null;
+  partner?: { id: number; name: string } | null;
+  source_location?: { id: number; name: string; full_name?: string | null } | null;
+  destination_location?: { id: number; name: string; full_name?: string | null } | null;
+  moves?: TransferMove[];
+};
+
+// ---- Manufacturing -------------------------------------------------------
+
+export type ManufacturingOrder = {
+  id: number;
+  reference: string;
+  product: { id: number; name: string };
+  quantity: number;
+  quantity_done: number;
+  uom: string;
+  state: string;
+  scheduled_at: string;
+  /** Requested from the lead: the materials the order plans to use. */
+  components?: { product_id: number; name: string; uom: string; quantity: number }[];
+};
+
+export type ShiftInput = {
+  submission_key: string;
+  manufacturing_order_id: number;
+  started_at: string;
+  ended_at: string;
+  good_quantity: number;
+  rejected_quantity: number;
+  materials: { product_id: number; quantity: number }[];
+  notes?: string;
+};
+
+export type BatchCheck = { id: number; label: string; kind: 'pass_fail' | 'number'; min?: number | null; max?: number | null };
+export type Batch = {
+  lot: { id: number; name: string; product?: { id: number; name: string } | null };
+  quality_state: string;
+  checks: BatchCheck[];
+};
+export type CheckResult = { check_id: number; passed: boolean; value?: number; note?: string };
+
+// ---- Procedures ----------------------------------------------------------
+
+export type ProcedureSummary = { id: number; title: string; folder: string | null; version: string | number; published_at: string };
+export type Attachment = { name: string; size: number; url?: string };
+export type Procedure = ProcedureSummary & { body_html: string; attachments: Attachment[] };
+
+// ---- Calls ---------------------------------------------------------------
+
+function query(params: Record<string, string | number | undefined | null>) {
+  const parts = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key).replace(/%5B/g, '[').replace(/%5D/g, ']')}=${encodeURIComponent(String(value))}`);
+  return parts.length ? '?' + parts.join('&') : '';
+}
+
+export function createApi(session: Session) {
+  const get = <T>(path: string) => session.request<T>(path);
+  return {
+    today: () => get<One<TodayFigures>>('/dashboard/today'),
+    attention: () => get<{ data: AttentionItem[] }>('/attention'),
+    approvals: () => get<{ data: Approval[] }>('/approvals'),
+    decide: (type: ApprovalType, id: number, decision: 'approve' | 'refuse', reason: string, key: string) =>
+      session.request<One<Approval>>(`/approvals/${type}/${id}/decision`, { body: { decision, reason: reason || undefined }, key }),
+
+    invoices: (search: string, page = 1) =>
+      get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[name]': search, include: 'partner,currency', sort: '-invoice_date', page })),
+    customerInvoices: (customerId: number) =>
+      get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[partner_id]': customerId, 'filter[payment_state]': 'not_paid', include: 'currency' })),
+    invoice: (id: number) => get<One<Invoice>>(`/accounts/invoices/${id}` + query({ include: 'partner,currency' })),
+    // Money is never queued: this call is made only online, from the form.
+    pay: (id: number, input: { amount: string; payment_date: string; communication?: string }, key: string) =>
+      session.request<One<Invoice>>(`/accounts/invoices/${id}/pay`, { body: input, key }),
+    customers: (search: string, page = 1) => get<Page<Customer>>('/accounts/customers' + query({ 'filter[name]': search, page })),
+    customer: (id: number) => get<One<Customer>>(`/accounts/customers/${id}`),
+    balance: (id: number) => get<One<CustomerBalance>>(`/accounts/customers/${id}/balance`),
+    expenseOptions: () => get<One<ExpenseFormOptions>>('/invoices/expenses/form-options'),
+    createExpense: (form: FormData, key: string) => session.request<One<{ id: number }>>('/invoices/expenses', { body: form, key }),
+
+    searchProducts: (name: string) => get<{ data: Product[] }>('/inventories/products' + query({ 'filter[name]': name, include: 'uom' })),
+    productByBarcode: (code: string) => get<{ data: Product[] }>('/products/products' + query({ 'filter[barcode]': code })),
+    product: (id: number) => get<One<Product>>(`/inventories/products/${id}` + query({ include: 'uom' })),
+    quantities: (productId: number) =>
+      get<{ data: StockQuantity[] }>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location' })),
+    countPath: (quantityId: number) => `/inventories/quantities/${quantityId}`,
+
+    transfers: (kind: TransferKind) =>
+      get<Page<Transfer>>(`/inventories/${kind}` + query({ 'filter[state]': 'assigned', include: 'partner,sourceLocation,destinationLocation', sort: 'scheduled_at' })),
+    transfer: (kind: TransferKind, id: number) =>
+      get<One<Transfer>>(`/inventories/${kind}/${id}` + query({ include: 'partner,sourceLocation,destinationLocation,moves' })),
+    validate: (kind: TransferKind, id: number, key: string) =>
+      session.request<One<Transfer>>(`/inventories/${kind}/${id}/validate`, { body: {}, key }),
+
+    orders: () => get<{ data: ManufacturingOrder[] }>('/manufacturing/orders' + query({ 'filter[scheduled]': 'today' })),
+    shiftPath: '/water-factory/shifts',
+    batches: () => get<{ data: Batch['lot'][] }>('/water-factory/batches' + query({ 'filter[quality_state]': 'pending' })),
+    batch: (lotId: number) => get<One<Batch>>(`/water-factory/batches/${lotId}`),
+    release: (lotId: number, results: CheckResult[], key: string) =>
+      session.request<One<Batch>>(`/water-factory/batches/${lotId}/release`, { body: { results }, key }),
+    hold: (lotId: number, reason: string, key: string) =>
+      session.request<One<Batch>>(`/water-factory/batches/${lotId}/hold`, { body: { reason }, key }),
+
+    procedures: (search: string) => get<{ data: ProcedureSummary[] }>('/procedures' + query({ 'filter[search]': search })),
+    procedure: (id: number) => get<One<Procedure>>(`/procedures/${id}`),
+
+    registerDevice: (platform: string, token: string) =>
+      session.device<One<{ id: number }>>({ body: { platform, token } }),
+    removeDevice: (id: number) => session.device({ method: 'DELETE', id }),
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

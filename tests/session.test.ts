@@ -7,7 +7,7 @@ function fixture(ids = [7]) {
   const client = createSession('https://example.test', {
     read: async () => token, save: async value => { token = value; }, wipe,
   }, signedOut);
-  const http = jest.spyOn(global, 'fetch');
+  const http = jest.spyOn(globalThis, 'fetch');
   function reply(status: number, data: unknown) {
     http.mockResolvedValueOnce({ status, ok: status === 200, json: async () => data } as Response);
   }
@@ -24,7 +24,7 @@ afterEach(() => { jest.restoreAllMocks(); });
 it('discovers companies without a company header and selects the only company', async () => {
   const { client, login, http, reply } = fixture();
   await login();
-  expect(http.mock.calls[1][1]?.headers).toEqual({ Accept: 'application/json', Authorization: 'Bearer fixture' });
+  expect(http.mock.calls[1][1]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'en', Authorization: 'Bearer fixture' });
   expect(client.access?.owner_home).toBe(true);
   reply(200, []);
   await client.request('/attention');

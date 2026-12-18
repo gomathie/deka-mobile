@@ -1,8 +1,31 @@
-export type Profile = {
-  user: { id: number; locale: string; name: string };
-  companies: { id: number; name: string; currency: string }[];
-  capabilities: Record<string, { owner_home: boolean; approvals: string[]; push: boolean; driver?: boolean }>;
+export type Capabilities = {
+  owner_home?: boolean;
+  approvals?: string[];
+  push?: boolean;
+  driver?: boolean;
+  // Requested from the lead 2026-12-18 (agent-chat): one flag per work area.
+  // A missing flag hides the area; the server refuses regardless.
+  accounting?: boolean;
+  payments?: boolean;
+  expenses?: boolean;
+  inventory?: boolean;
+  transfers?: boolean;
+  stock_count?: boolean;
+  manufacturing?: boolean;
+  quality_check?: boolean;
+  procedures?: boolean;
 };
+
+export type Profile = {
+  user: { id: number; locale: string; name: string; email?: string; username?: string };
+  companies: { id: number; name: string; currency: string }[];
+  default_company_id?: number;
+  capabilities: Record<string, Capabilities>;
+};
+
+export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+export type RequestInit = { method?: Method; body?: unknown; key?: string };
 
 type Storage = {
   read(): Promise<string | null>;
@@ -12,17 +35,26 @@ type Storage = {
 
 export class RequestError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly errors?: Record<string, string[]>;
+  constructor(status: number, message: string, errors?: Record<string, string[]>) {
     super(message);
     this.status = status;
+    this.errors = errors;
   }
 }
 
-export function createSession(base: string, storage: Storage, signedOut: () => void) {
+export function createSession(
+  base: string,
+  storage: Storage,
+  signedOut: () => void,
+  language: () => string = () => 'en',
+) {
   let profile: Profile | undefined;
   let company: number | undefined;
   let generation = 0;
   let clearing: Promise<void> | undefined;
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach(listener => listener());
 
   function clear() {
     if (clearing) return clearing;
@@ -32,13 +64,17 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
     clearing = storage.wipe().finally(() => {
       clearing = undefined;
       signedOut();
+      changed();
     });
     return clearing;
   }
 
-  async function send<T>(path: string, body?: unknown, key?: string): Promise<T> {
+  async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const { body, key } = init;
+    const method = init.method ?? (body === undefined ? 'GET' : 'POST');
     const current = generation;
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    // Accept-Language: record data (statuses, names) comes translated by the server.
+    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language() };
     if (path !== '/login') {
       // Only bootstrap can run before the server supplies the allowed companies.
       if (path !== '/me') {
@@ -50,14 +86,15 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
       headers.Authorization = 'Bearer ' + token;
     }
     if (key) headers['Idempotency-Key'] = key;
-    const multipart = body instanceof FormData;
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), multipart ? 60000 : 15000);
     try {
       const result = await fetch(base + path, {
-        method: body === undefined ? 'GET' : 'POST', headers,
-        body: multipart ? body : JSON.stringify(body), signal: controller.signal,
+        method, headers,
+        body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body),
+        signal: controller.signal,
       });
       // A late response must never expire or populate a newer session.
       if (current !== generation) throw new RequestError(401, 'session');
@@ -67,7 +104,9 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
       }
       const data = result.status === 204 ? undefined : await result.json().catch(() => null);
       if (current !== generation) throw new RequestError(401, 'session');
-      if (!result.ok) throw new RequestError(result.status, data?.errors?.login?.[0] ?? data?.message ?? 'request');
+      if (!result.ok) {
+        throw new RequestError(result.status, data?.errors?.login?.[0] ?? data?.message ?? 'request', data?.errors);
+      }
       if (data === null) throw new RequestError(502, 'response');
       return data as T;
     } finally {
@@ -79,6 +118,7 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
     const me = await send<Profile>('/me');
     profile = me;
     company = me.companies.length === 1 ? me.companies[0].id : undefined;
+    changed();
     return me;
   }
 
@@ -89,7 +129,7 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
       busy = true;
       try {
         const result = await send<{ token: string }>('/login', {
-          login: login.trim(), password, abilities: ['read', 'write'],
+          body: { login: login.trim(), password, abilities: ['read', 'write'] },
         });
         if (!result.token) throw new RequestError(502, 'response');
         await storage.save(result.token);
@@ -106,20 +146,33 @@ export function createSession(base: string, storage: Storage, signedOut: () => v
     choose(id: number) {
       if (company || !profile?.companies.some(c => c.id === id)) throw new RequestError(403, 'company');
       company = id;
+      changed();
     },
+    get profile() { return profile; },
     get company() { return company; },
-    get access() { return company ? profile?.capabilities[company] : undefined; },
-    request<T>(path: string, body?: unknown, key?: string) {
-      if (!company || !/^\/[a-z][a-z0-9/-]*(\?[^#]*)?$/.test(path) || /^\/(login|logout|me)(\?|$)/.test(path))
+    get access(): Capabilities | undefined { return company ? profile?.capabilities[company] : undefined; },
+    request<T>(path: string, init?: RequestInit) {
+      if (!company || !/^\/[a-z][a-z0-9/_-]*(\?[^#]*)?$/.test(path) || /^\/(login|logout|me)(\?|$)/.test(path))
         throw new RequestError(403, 'scope');
-      return send<T>(path, body, key);
+      return send<T>(path, init);
+    },
+    // Push device registration lives under /me but is company-scoped (lead, 2026-12-18).
+    device<T>(init: RequestInit & { id?: number }) {
+      if (!company) throw new RequestError(403, 'scope');
+      return send<T>(init.id ? '/me/devices/' + init.id : '/me/devices', init);
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
     },
     async logout() {
       try {
-        if (company) await send('/logout', {});
+        if (company) await send('/logout', { body: {} });
       } finally {
         if (profile) await clear();
       }
     },
   };
 }
+
+export type Session = ReturnType<typeof createSession>;

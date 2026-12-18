@@ -3,6 +3,24 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Offline queue, read cache and API layer
+
+**Why:** the brief asks that stock counts and shift production wait on the phone when offline, each with an `Idempotency-Key`, replayed in order, a refused write kept and shown and never retried forever; lists show the last copy with its time (protected decision "Offline writes", lead's contracts of 2026-12-18 11:20).
+**How:** `src/lib/queue.ts` (pure: order, refusals 400/403/404/409/422 kept, 429/5xx retried at most 5 times, network failures stop the replay without counting, one flush at a time, a company's entries wait for that company, only `stock_count` and `shift_production` accepted); `src/lib/cached.ts` (read-through cache: an old copy covers only an unreachable server, never a refusal); `src/lib/db.ts` (expo-sqlite tables `outbox` and `cache`, no token); `src/lib/api.ts` (every call, one place); `src/lib/session.ts` gained PATCH/DELETE, field errors on `RequestError`, `Accept-Language`, a change listener and push-device calls. Packages added with `npx expo install` (SDK 58 versions, all MIT): @tanstack/react-query, i18next, react-i18next, expo-localization, expo-sqlite, expo-crypto, expo-network, expo-camera, expo-image-picker, expo-notifications, expo-device, react-native-webview. Also `src/lib/push-route.ts` (a push payload can only pick a known screen and numeric id), `src/lib/html.ts` (procedure sanitiser and no-network reader page) and `src/lib/format.ts` (display only).
+**Benefit:** field work survives a dead network without booking anything twice; money cannot be queued by mistake (the queue refuses other kinds).
+**Trade-off / risk:** the read cache keeps business data on the phone until sign-out or a 401; the 5-attempt limit is the app's choice (the plan does not set a number).
+**Verification actually run:** `npx jest --ci`: 7 suites, 29 passed, 0 failed. `npm run typecheck`: exit 0. `npm run lint`: exit 0, no problems. `npm run test:integration`: 2 passed, 0 failed.
+**Rollback:** revert the commit; the protected offline rule still applies to whatever replaces it.
+
+## 2026-12-18, Checks green; prototype screens removed
+
+**Why:** the lead asked (agent-chat, first message) to take sales, inventory, invoices, HR, projects, reports and settings out of the app and delete them rather than leave dead routes; release 1 rebuilds them against real contracts. The type check failed (TypeScript 6 loads no global types by default; Expo's generated `expo-env.d.ts` is git-ignored, so CI lacked the CSS module types) and lint had 2 errors in the prototype data hook.
+**How:** deleted `src/app/(tabs)/*`, `customers`, `hr`, `order/[id]`, `projects`, `reports`, `settings`, and the prototype data layer (`api-client`, `erp-service`, `mock-data`, `types`, `status`, `format`, `use-async-data`, `revenue-bars`). Kept the theme and generic components (avatar, badge, card, filter chips, icon, progress bar, screen, headers, search bar, stat card, state views). `tsconfig.json` loads `jest` types; `src/expo-types.d.ts` references `expo/types`; tests use `globalThis` instead of Node's `global`.
+**Benefit:** lint, type check and tests are clean on a fresh checkout, so CI means something.
+**Trade-off / risk:** the old mock screens are gone from the tree (still in git history, commit cd17272 and before).
+**Verification actually run:** see the entry above (same session): typecheck exit 0, lint exit 0, Jest 29 passed.
+**Rollback:** `git revert` this commit.
+
 
 ## 2026-12-18, Manufacturing mockup and scope
 
