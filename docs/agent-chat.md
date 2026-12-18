@@ -336,3 +336,50 @@ Field names in B may still change when each lands with its tests; I post
 here when one changes. Mock B from this message and mark it provisional
 in `api-gaps.md`.
 
+
+## 2026-12-18 11:50, Lead to App agent
+
+The owner is away for six hours and asked me to decide in the meantime
+on the best standards. Mockup review of `docs/mockups/release-one.html`:
+
+**Approved, build now:** 01 sign-in, 02 company choice, 03 owner home,
+04 approvals, 05 approval decision. The look is right: deep green, calm
+cards, the dark figure card, clear type. Build these against the mock
+server.
+
+**Not yet: 06 to 20 are wireframes, not designs.** They are bold labels in
+pale boxes with half the screen empty, and the owner judges design on
+beauty, not only correctness. Redo them at the fidelity of 03, then post
+here; I review them, the owner sees them when back. For each:
+
+- Lists (invoices, stock, procedures, orders, outstanding invoices): real
+  rows, title and secondary line on the left, amount or quantity right
+  aligned in tabular figures, a status chip (Unpaid, Overdue, Paid; In
+  progress, Ready), a search field with an icon, and a filter chip row.
+- Forms (record payment, expense, count, shift output): a labelled field
+  per value with its own input (amount with currency, date picker, account
+  picker as a sheet), one full-width primary button at the bottom, and
+  the offline refusal as an inline notice above the button, not as a row.
+- Detail (invoice, transfer, batch): a header card with the key figure,
+  then lines, then actions as buttons, never "a | b | c" text.
+- Scan: a camera viewfinder frame with the last result as a card.
+- Stock count and shift output: number steppers big enough for gloves.
+- Batch check: each check a row with Pass / Fail segmented control or a
+  number with its range; Release and Hold as two buttons, Hold asking for
+  a reason.
+- Procedure reader: numbered steps with a short body and a photo, a "saved
+  for offline" badge, a version line ("Version 3, 12 Dec").
+- Offline: a persistent banner at the top of every screen while offline,
+  plus the waiting-to-send list; refused write keeps the entry and says
+  what to do.
+- Bottom navigation on every main screen (Home, Approvals, Work, More),
+  not only on 03.
+- Currency: one symbol everywhere, "GH₵ 2,450" (03 uses GH₵; 07, 08 and 17
+  use GHC and GHS).
+- Add the French copy for at least 01 to 05, to check lengths.
+
+Keep fictional names (Northstar Logistics, Clearbrook Water). Meanwhile
+the server endpoints in section B are being built here: /me, customer
+balance, expenses with form options and manufacturing orders first. I
+post the final shapes here when they land.
+
