@@ -1,0 +1,87 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import Count from '@/app/(app)/count/[id]';
+import TransferDetail from '@/app/(app)/transfer/[kind]/[id]';
+import { setupI18n } from '@/i18n';
+import type { StockQuantity, Transfer } from '@/lib/api';
+
+// Protected decision "Offline writes": a stock count waits on the phone with
+// its key; transfer validation is never kept for later.
+
+const mockAdd = jest.fn(async () => {});
+const mockFlush = jest.fn(async () => {});
+const mockValidate = jest.fn();
+const mockBack = jest.fn();
+let mockOnline = true;
+let mockParams: Record<string, string> = {};
+const mockQuantity = {
+  id: 55, quantity: 40, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z',
+  product: { id: 501, name: 'Packing tape' }, location: { id: 8, name: 'Shelf A', full_name: 'WH/Stock/Shelf A' },
+} as unknown as StockQuantity;
+const mockTransfer: Transfer = {
+  id: 14, name: 'WH/IN/0014', state: 'assigned', origin: 'PO0042', scheduled_at: '2026-12-18T09:00:00Z',
+  partner: { id: 3, name: 'Harbor Supply' }, source_location: { id: 1, name: 'Vendors' }, destination_location: { id: 8, name: 'Stock' }, moves: [],
+};
+
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('expo-router', () => ({
+  router: { back: () => mockBack(), push: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn(async () => {}) }) }));
+jest.mock('@/state/app', () => ({
+  useApp: () => ({
+    api: { quantities: jest.fn(), countPath: (id: number) => `/inventories/quantities/${id}`, transfer: jest.fn(), validate: mockValidate },
+    queue: { add: mockAdd, flush: mockFlush }, online: mockOnline, newKey: () => 'write-key',
+  }),
+  useServerQuery: (key: string[]) => key[0] === 'quantities'
+    ? { isPending: false, error: null, data: { data: { data: [mockQuantity] }, fromCache: false } }
+    : { isPending: false, error: null, data: { data: { data: mockTransfer }, fromCache: false } },
+}));
+
+beforeAll(() => { setupI18n('en'); });
+beforeEach(() => { jest.clearAllMocks(); mockOnline = true; });
+
+describe('stock count', () => {
+  beforeEach(() => { mockParams = { id: '55', product: '501', uom: 'rolls' }; });
+
+  it('offline: the count is queued with its key and nothing is sent', async () => {
+    mockOnline = false;
+    await render(<Count />);
+    await fireEvent.changeText(screen.getByLabelText('Counted quantity'), '38');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save count' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockAdd).toHaveBeenCalledWith('stock_count', expect.objectContaining({
+      method: 'PATCH', path: '/inventories/quantities/55', body: { counted_quantity: 38 }, key: 'write-key',
+    }));
+    expect(mockFlush).not.toHaveBeenCalled();
+  });
+
+  it('online: the same queued count is sent at once', async () => {
+    await render(<Count />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save count' }));
+    await waitFor(() => expect(mockFlush).toHaveBeenCalledTimes(1));
+    expect(mockAdd).toHaveBeenCalledWith('stock_count', expect.objectContaining({ body: { counted_quantity: 40 } }));
+  });
+});
+
+describe('transfer validation', () => {
+  beforeEach(() => { mockParams = { kind: 'receipts', id: '14' }; });
+
+  it('refuses cleanly offline: nothing is sent and nothing is queued', async () => {
+    mockOnline = false;
+    await render(<TransferDetail />);
+    expect(screen.getByText('A connection is needed to validate.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Validate' }));
+    expect(mockValidate).not.toHaveBeenCalled();
+    expect(mockAdd).not.toHaveBeenCalled();
+  });
+
+  it('online: validates once with its key', async () => {
+    mockValidate.mockResolvedValueOnce({ data: mockTransfer });
+    await render(<TransferDetail />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Validate' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockValidate).toHaveBeenCalledWith('receipts', 14, 'write-key');
+  });
+});
