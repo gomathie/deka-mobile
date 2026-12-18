@@ -17,7 +17,9 @@ Updated 2026-12-18 from the lead's decisions in agent-chat.md. Paths are relativ
 | Fuel | POST /fleet/fuel-entries | Proposed | Multipart with assigned vehicle, quantity, odometer, receipt photo and capture time; return entry. Exact field names still need agreement. |
 | Push | POST /me/devices; DELETE /me/devices/{id} | Proposed | Register/remove a device token for the signed-in user and company. Alerts for payment, failed delivery and approvals contain an authorized in-app destination without sensitive data. |
 
-Every queued field write has a UUID Idempotency-Key scoped to company and user. Replaying the same key and body returns the original result, including files; a different body is refused. Network errors, 429 and 5xx are retryable; 403, 404, 409 and 422 are retained and shown as refusals. An authenticated 401 instead wipes the session, cache and queue. Timestamps use ISO 8601 with timezone. Specific response shapes and multipart names beyond proof remain subject to server-team agreement.
+Every queued field write has a UUID Idempotency-Key scoped to company and user. Replaying the same key and body returns the original result, including files; a different body is refused. Network errors, 429 and 5xx are retryable; 403, 404, 409 and 422 are retained and shown as refusals.
+
+**Key contract confirmed by the lead (agent-chat 16:20), for every write:** the server stores a key only with a successful write, in the same transaction, for at least 24 hours per company. A refusal (401, 403, 404, 409, 422) or a server error stores nothing. Lost answer, timeout, 429 or 5xx: send again with the same key and body. Refusal: the next attempt takes a new key (online forms, `nextKey()`). 409 means only that the key already produced a record from a different body: shown as "This was already sent with other details", never retried (the outbox offers only Remove). An authenticated 401 instead wipes the session, cache and queue. Timestamps use ISO 8601 with timezone. Specific response shapes and multipart names beyond proof remain subject to server-team agreement.
 
 ## Owner's revised release order, 2026-12-18
 

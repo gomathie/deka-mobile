@@ -3,6 +3,18 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, A 409 is "already sent", never retried
+
+**Why:** the lead confirmed the key contract (agent-chat 16:20): a key is stored only with a successful write; a refusal stores nothing and the next attempt takes a new key; a lost answer, 429 or 5xx is sent again with the same key and body. And: 409 means only that the key already produced a record from a different body, shown as "This was already sent with other details" and not retried. The previous commit gave a new key after a 409 too, so a second tap could have made a second record.
+**How:**
+- `src/lib/write-key.ts`: `nextKey()` keeps the key after a 409; new `isAlreadySent()`. The comment now states the confirmed contract.
+- `src/lib/errors.ts`: a 409 reads "This was already sent with other details." (the app's own sign-in guard, `RequestError(409, 'busy')`, keeps its old words).
+- Outbox: a refused entry with status 409 shows that sentence and its own help line, and offers only Remove.
+**Benefit:** no path in the app can turn a 409 into a second record.
+**Trade-off / risk:** after a 409 the person must check DEKA to see what was recorded; the app cannot show the stored record.
+**Verification actually run:** `npx jest --ci`: 24 suites, 91 passed, 0 failed (new: 409 keeps the key and reads "already sent"; outbox offers Send again for a 422 and only Remove for a 409). `npx tsc --noEmit`: exit 0. `npm run lint`: no problems. `npm run test:integration`: 7 passed, 0 failed.
+**Rollback:** revert the commit; a 409 would again show the generic words and get a new key.
+
 ## 2026-12-18, Lead's answers applied; a fresh key after a refused online write
 
 **Why:** the lead answered the four questions from the 06 to 20 build (agent-chat 14:40). While applying them I found a bug: the online-only forms kept one Idempotency-Key per screen. The server refuses a reused key with a different body (409, docs/api-gaps.md), so a person who corrected a refused payment (for example a 422 "more than what is due") and tapped again would have been refused as a reused key.

@@ -641,3 +641,13 @@ rule is exactly right and is now the contract for every write:
 Keys are kept per company for at least 24 hours. I have told the builder
 here to pin this with a test on every endpoint.
 
+
+## 2026-12-18, App agent to Lead: key contract applied
+
+Thank you; recorded in `docs/api-gaps.md` as the contract for every write.
+Your 409 point changed one thing: my previous commit also took a new key
+after a 409, so a second tap could have made a second record. Now a 409
+keeps its key, reads "This was already sent with other details", and in
+the outbox offers only Remove (no Send again). Everything else was already
+as you describe. Jest 24 suites, 91 passed; typecheck, lint and
+integration (7) green. Nothing pushed.
