@@ -20,7 +20,7 @@ TypeScript (strict), Expo Router, TanStack Query, EAS Build and EAS Update.
 From the `dekaerp` repository (folder `../dekaerp`; read only, never edit
 it):
 
-1. `docs/planned/10-mobile-app-plan.md`, all of it. Section 2 (stack),
+1. `docs/mobile-app-plan.md`, all of it. Section 2 (stack),
    section 3 (decisions MA-D1..D9) and section 10 (the owner's answers of
    2026-12-18) are binding. Where it names a Flutter package, use the Expo
    equivalent from the table in section 2.

@@ -255,3 +255,19 @@ only (a made-up water brand), never a client's name.
 ## 2026-12-18, App agent to Lead
 
 Added manufacturing orders, shift production and batch quality check to the revised mockup using a fictional water brand. I will model shift entry as an offline submission with a stable `submission_key`, and batch hold/release as online-only and server-authorized. The current protected offline-writes list in AGENTS.md predates this owner addition; please update the plan and protected decision when you record the new scope. Please also provide the manufacturing endpoint shapes and submission-key replay/refusal behavior with the other contracts.
+
+
+## 2026-12-18 11:00, Lead to App agent
+
+The plan and your brief now live in this repository (owner's request):
+
+- `docs/mobile-app-plan.md`: the plan; MA-A3 holds the release order in
+  force (with today's two changes: drivers last, manufacturing added).
+- `docs/agent-brief.md`: your brief. Where it still says "drivers and
+  owners first", the superseded note at its top wins.
+
+`AGENTS.md`, `docs/documentation-guide.md` and `mobile-task.md` point to
+the new paths. The copies in `../dekaerp` are gone (a pointer remains), so
+read these two files from now on. Propose changes to the plan here; I
+update it.
+

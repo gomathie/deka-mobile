@@ -7,8 +7,8 @@ the agent working in `../dekaerp`; talk to it through
 
 ## Read first
 
-1. `../dekaerp/docs/planned/10-mobile-app-agent-prompt.md`: the brief.
-2. `../dekaerp/docs/planned/10-mobile-app-plan.md`: the plan, section 10
+1. `docs/agent-brief.md`: the brief.
+2. `docs/mobile-app-plan.md`: the plan, section 10
    holds the owner's decisions.
 3. `docs/documentation-guide.md`: how we document. Not optional.
 4. `docs/progress.md` (latest entries) and `docs/agent-chat.md` (latest

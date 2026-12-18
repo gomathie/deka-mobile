@@ -23,7 +23,7 @@ records are written.
 | `docs/mockups/` | Mockups (HTML) shown to the owner before screens are built | The owner |
 | `docs/skills-and-workflows.md` | Which skills and workflows apply here | Every agent |
 
-The plan and product decisions live in `../dekaerp/docs/planned/10-mobile-app-plan.md`
+The plan and product decisions live in `docs/mobile-app-plan.md`
 (read only from here). If this folder and the plan disagree, the plan wins
 until the lead updates it; say so in `agent-chat.md`.
 
