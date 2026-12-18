@@ -21,6 +21,8 @@ Why each change was made, newest first. Format and rules:
 **Verification actually run:** `npx jest --ci`: 10 suites, 42 passed. `npm run typecheck`: exit 0. `npm run lint`: exit 0. `npm run test:integration`: 6 passed. `npx expo export --platform android` (with a mock address): exit 0, one Hermes bundle of 3.6 MB. No device or emulator run yet.
 **Rollback:** revert the commit; the placeholder home returns.
 
+*Added later the same day:* `tests/screens/home.test.tsx` (3 tests) pins that Home shows only the figures the server sent and labels a saved copy with its time. `npx jest --ci tests/screens/home.test.tsx`: 3 passed.
+
 ## 2026-12-18, Synthetic server for every release-one contract
 
 **Why:** the brief asks each screen to be built against a mock that follows the contract, so it switches to the real endpoint when it lands; the first fixture only covered sign-in.
