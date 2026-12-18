@@ -14,7 +14,7 @@ Why each change was made, newest first. Format and rules:
 **Benefit:** signing in opens the app; faults that exist only in compiled code now fail a test.
 **Trade-off / risk:** values that change outside React must be read through a subscription, never plainly during render. The greeting on Home still changes only when Home redraws.
 **Verification actually run:** the new sign-in test failed before the fix (status stayed "signed-out"), and failed again under the compiler when the app redrew but read the session plainly; it passes with the fix. `npx jest --ci --maxWorkers=2`: 27 suites, 107 passed, 0 failed. `npx tsc --noEmit`: exit 0. `npm run lint`: no problems. `npm run test:integration`: 7 passed, 0 failed. The iOS development bundle was built and contains the fix. Not yet confirmed on the phone.
-**Rollback:** revert the commit; sign-in on a phone breaks again.
+**Rollback:** the code is in commit 940c4ea (made by the Forge tool under an unrelated title, together with a line in `docs/skills-and-workflows.md`), these notes in 6f29c98; revert the code files there, and sign-in on a phone breaks again.
 
 ## 2026-12-18, Five more languages: Spanish, Portuguese, Arabic, Russian, Swahili
 
