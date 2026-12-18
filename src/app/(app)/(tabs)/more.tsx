@@ -2,23 +2,23 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, I18nManager, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Ionicons } from '@/components/icon';
+import { LanguageField } from '@/components/language-picker';
 import { Screen } from '@/components/screen';
-import { Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { LANGUAGES } from '@/i18n';
 import { unregisterPush } from '@/lib/push';
 import { useApp } from '@/state/app';
 
 export default function More() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { profile, company, outbox, language, setLanguage, signOut, api } = useApp();
+  const { profile, company, outbox, signOut, api } = useApp();
   const [leaving, setLeaving] = useState(false);
   const several = (profile?.companies.length ?? 0) > 1;
   const pending = outbox.length;
@@ -67,24 +67,7 @@ export default function More() {
         />
       </View>
 
-      <View style={styles.group}>
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('more.language')}</Text>
-        <View style={[styles.segment, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="radiogroup">
-          {LANGUAGES.map(code => {
-            const selected = code === language;
-            return (
-              <Pressable
-                key={code}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setLanguage(code)}
-                style={[styles.segmentItem, selected && { backgroundColor: colors.surface }]}>
-                <Text style={[styles.segmentText, { color: selected ? colors.primary : colors.textSecondary }]}>{t(`languages.${code}`)}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <LanguageField />
 
       <Button label={t('more.signOut')} variant="danger" icon="log-out-outline" onPress={confirmSignOut} loading={leaving} />
       <Text style={[styles.version, { color: colors.textMuted }]}>{t('more.version', { version: Constants.expoConfig?.version ?? '' })}</Text>
@@ -115,9 +98,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: TouchTarget + 8, paddingVertical: Spacing.md },
   rowLabel: { fontSize: 15, fontWeight: '700' },
   rowValue: { flex: 1, textAlign: 'right', fontSize: 14 },
-  segment: { flexDirection: 'row', borderRadius: Radius.md, padding: 4, gap: 4 },
-  segmentItem: { flex: 1, minHeight: TouchTarget - 4, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontSize: 14, fontWeight: '800' },
   version: { fontSize: 12, textAlign: 'center' },
   flip: { transform: [{ scaleX: -1 }] },
 });

@@ -7,11 +7,11 @@ import { Brand } from '@/components/brand';
 import { Button } from '@/components/button';
 import { Eyebrow } from '@/components/eyebrow';
 import { Ionicons } from '@/components/icon';
+import { LanguageLink } from '@/components/language-picker';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
 import { HeroGradient, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { LANGUAGES } from '@/i18n';
 import { errorText } from '@/lib/errors';
 import { RequestError } from '@/lib/session';
 import { useApp } from '@/state/app';
@@ -19,7 +19,7 @@ import { useApp } from '@/state/app';
 export default function SignIn() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { signIn, hasServer, language, setLanguage } = useApp();
+  const { signIn, hasServer } = useApp();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [hidden, setHidden] = useState(true);
@@ -104,22 +104,7 @@ export default function SignIn() {
             <Button label={t('signIn.submit')} icon="arrow-forward" onPress={submit} loading={busy} disabled={!hasServer} />
           </View>
 
-          <View style={styles.languages} accessibilityRole="radiogroup">
-            {LANGUAGES.map((code, i) => (
-              <View key={code} style={styles.languageRow}>
-                {i > 0 ? <Text style={{ color: colors.textMuted }}>·</Text> : null}
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: language === code }}
-                  hitSlop={10}
-                  onPress={() => setLanguage(code)}>
-                  <Text style={[styles.language, { color: language === code ? colors.primary : colors.textSecondary }]}>
-                    {t(`languages.${code}`)}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
+          <LanguageLink />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -143,7 +128,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.8 },
   subtitle: { fontSize: 14 },
   form: { gap: Spacing.lg },
-  languages: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
-  languageRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  language: { fontSize: 14, fontWeight: '700' },
 });

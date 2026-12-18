@@ -67,25 +67,35 @@ export function PickerField({ label, title, subtitle, icon, options, value, plac
       </Pressable>
       {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
       <Sheet visible={open} onClose={() => setOpen(false)} title={title ?? label} subtitle={subtitle}>
-        {options.map(option => {
-          const selected = option.value === value;
-          return (
-            <Pressable
-              key={option.value}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              onPress={() => { onChange(option.value); setOpen(false); }}
-              style={({ pressed }) => [styles.option, { borderTopColor: colors.border }, pressed && styles.pressed]}>
-              <View style={styles.optionText}>
-                <Text style={[styles.optionLabel, { color: colors.text }]}>{option.label}</Text>
-                {option.note ? <Text style={[styles.optionNote, { color: colors.textSecondary }]}>{option.note}</Text> : null}
-              </View>
-              <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border, borderWidth: selected ? 7 : 2 }]} />
-            </Pressable>
-          );
-        })}
+        <SheetOptions options={options} value={value} onChoose={choice => { onChange(choice); setOpen(false); }} />
       </Sheet>
     </View>
+  );
+}
+
+/** The choices inside a sheet, one radio row each. */
+export function SheetOptions({ options, value, onChoose }: { options: PickerOption[]; value: string | undefined; onChoose: (value: string) => void }) {
+  const { colors } = useTheme();
+  return (
+    <>
+      {options.map(option => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => onChoose(option.value)}
+            style={({ pressed }) => [styles.option, { borderTopColor: colors.border }, pressed && styles.pressed]}>
+            <View style={styles.optionText}>
+              <Text style={[styles.optionLabel, { color: colors.text }]}>{option.label}</Text>
+              {option.note ? <Text style={[styles.optionNote, { color: colors.textSecondary }]}>{option.note}</Text> : null}
+            </View>
+            <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border, borderWidth: selected ? 7 : 2 }]} />
+          </Pressable>
+        );
+      })}
+    </>
   );
 }
 

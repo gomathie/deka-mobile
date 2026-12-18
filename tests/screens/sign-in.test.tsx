@@ -8,6 +8,7 @@ const mockSignIn = jest.fn();
 const mockSetLanguage = jest.fn();
 let mockHasServer = true;
 
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/state/app', () => ({
   useApp: () => ({ signIn: mockSignIn, hasServer: mockHasServer, language: 'en', setLanguage: mockSetLanguage, online: true, outbox: [], status: 'signed-out' }),
 }));

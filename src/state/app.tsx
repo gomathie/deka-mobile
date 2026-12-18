@@ -5,7 +5,7 @@ import { useNetworkState } from 'expo-network';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { i18n, pickLanguage, setupI18n, type Language } from '@/i18n';
+import { applyDirection, i18n, pickLanguage, setupI18n, type Language } from '@/i18n';
 import { createApi, type Page } from '@/lib/api';
 import { isUnreachable, readThrough } from '@/lib/cached';
 import { getPref, setPref, sqliteCache, sqliteQueueStore } from '@/lib/db';
@@ -71,7 +71,8 @@ type AppValue = {
   queue: typeof queue;
   session: typeof session;
   hasServer: boolean;
-  setLanguage(language: Language): Promise<void>;
+  /** Resolves true when DEKA must be reopened to change reading direction (Arabic). */
+  setLanguage(language: Language): Promise<boolean>;
   signIn(login: string, password: string): Promise<void>;
   chooseCompany(id: number): void;
   signOut(): Promise<void>;
@@ -154,6 +155,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       explicitLanguage.current = Boolean(saved);
       const lang = pickLanguage([saved, ...getLocales().map(locale => locale.languageCode)]);
       await i18n.changeLanguage(lang);
+      // Takes effect from the next start (React Native reads it at launch).
+      applyDirection(lang);
       if (!cancelled) setLanguageState(lang);
       try {
         await session.restore();
@@ -184,7 +187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile || explicitLanguage.current) return;
     const lang = pickLanguage([profile.user.locale]);
-    if (lang !== i18n.language) void i18n.changeLanguage(lang).then(() => setLanguageState(lang));
+    if (lang !== i18n.language) void i18n.changeLanguage(lang).then(() => { applyDirection(lang); setLanguageState(lang); });
   }, [profile]);
 
   const ready = started && Boolean(profile) && Boolean(companyId);
@@ -207,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setPref('language', lang).catch(() => {});
     // Server texts (statuses, names) come in the chosen language on the next read.
     void queryClient.invalidateQueries();
+    return applyDirection(lang);
   }, []);
 
   const value = useMemo<AppValue>(() => ({

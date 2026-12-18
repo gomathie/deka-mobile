@@ -3,6 +3,8 @@
 export const en = {
   common: {
     appName: 'DEKA',
+    reopenTitle: 'Reopen DEKA',
+    reopenBody: 'Close DEKA and open it again to show this language in its own reading direction.',
     retry: 'Try again',
     cancel: 'Cancel',
     back: 'Back',
@@ -353,11 +355,15 @@ export const en = {
     opensOnline: 'Opens when online',
     empty: 'No procedure found',
   },
-  languages: {
-    en: 'English',
-    fr: 'Français',
-  },
 };
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 export type Strings = Shape<typeof en>;
+
+/**
+ * Another language's text: every English key, plus the extra plural forms
+ * some languages need (Arabic zero, two, few, many; Russian few, many).
+ * The i18n test checks that extra keys are only such plural forms.
+ */
+type Loose<T> = { [K in keyof T]: T[K] extends string ? string : Loose<T[K]> } & { [plural: string]: unknown };
+export type Translation = Loose<typeof en>;

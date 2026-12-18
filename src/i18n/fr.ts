@@ -1,9 +1,11 @@
-import type { Strings } from './en';
+import type { Translation } from './en';
 
 // Texte français. Mots simples, ceux que le personnel emploie déjà.
-export const fr: Strings = {
+export const fr: Translation = {
   common: {
     appName: 'DEKA',
+    reopenTitle: 'Rouvrir DEKA',
+    reopenBody: 'Fermez DEKA puis rouvrez-le pour afficher cette langue dans son sens de lecture.',
     retry: 'Réessayer',
     cancel: 'Annuler',
     back: 'Retour',
@@ -354,9 +356,5 @@ export const fr: Strings = {
     attachments: 'Pièces jointes',
     opensOnline: "S'ouvre avec une connexion",
     empty: 'Aucune procédure trouvée',
-  },
-  languages: {
-    en: 'English',
-    fr: 'Français',
   },
 };
