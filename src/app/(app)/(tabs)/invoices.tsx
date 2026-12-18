@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { useDebounced } from '@/hooks/use-debounced';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import type { Invoice, PaymentFilter } from '@/lib/api';
 import { errorText } from '@/lib/errors';
@@ -24,9 +25,13 @@ const FILTERS: PaymentFilter[] = ['all', 'not_paid', 'paid'];
 export default function Invoices() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('invoices');
   const { api, company } = useApp();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<PaymentFilter>('all');
+  // The filter lives in the address, so "New, Record a payment" can open the
+  // unpaid ones even when this screen is already open.
+  const asked = useLocalSearchParams<{ filter?: string }>().filter;
+  const filter = FILTERS.find(value => value === asked) ?? 'all';
   const [pages, setPages] = useState(1);
   const term = useDebounced(search.trim());
   const list = useServerPages(['invoices', filter, term], page => api.invoices(term, filter, page), pages);
@@ -37,12 +42,12 @@ export default function Invoices() {
 
   return (
     <Screen onRefresh={list.refetch} refreshing={list.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('invoices.title')} subtitle={t('invoices.subtitle')} />
+      <PageTitle back={back} title={t('invoices.title')} subtitle={t('invoices.subtitle')} />
       <SearchBar value={search} onChangeText={value => change(() => setSearch(value))} placeholder={t('invoices.search')} />
       <FilterChips
         options={FILTERS.map(value => ({ value, label: t(`invoices.filters.${value}`) }))}
         value={filter}
-        onChange={value => change(() => setFilter(value as PaymentFilter))}
+        onChange={value => change(() => router.setParams({ filter: value }))}
       />
       {list.isPending ? (
         <LoadingView />

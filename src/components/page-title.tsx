@@ -23,7 +23,7 @@ export function PageTitle({ title, subtitle, back }: PageTitleProps) {
       {back !== undefined ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t('common.back')}: ${back}`}
+          accessibilityLabel={back === t('common.back') ? back : `${t('common.back')}: ${back}`}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           hitSlop={8}
           style={styles.backRow}>

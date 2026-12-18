@@ -10,7 +10,7 @@ it('opens the invoice from a payment alert', () => {
 
 it('never follows a link or an unknown screen from a push payload', () => {
   expect(routeForPush({ type: 'approval_waiting', approval_type: '../settings', id: 1 })).toBe('/approvals');
-  expect(routeForPush({ type: 'payment_received', id: 'https://evil.example' })).toBe('/work/invoices');
+  expect(routeForPush({ type: 'payment_received', id: 'https://evil.example' })).toBe('/invoices');
   expect(routeForPush({ type: 'open_url', id: 1 })).toBe('/');
   expect(routeForPush(undefined)).toBe('/');
 });

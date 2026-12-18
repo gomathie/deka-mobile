@@ -6,6 +6,9 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- The bar at the bottom now has five menus: Home, Invoices, New, Work and More. Production staff see Production in place of Invoices.
+- Tap New from any main screen to record a payment, an expense, production or a stock count. It shows only what you are allowed to record.
+- Work still shows everything you can do, now with Approvals too.
 - Fixed: signing in now opens the app. Before, it could stay on the sign-in screen and say "Something went wrong".
 - Fixed: overdue invoices are judged by today's date even if the app was left open overnight.
 - The app now speaks seven languages: English, French, Spanish, Portuguese, Arabic, Russian and Swahili, with the same words as DEKA on the web. Choose yours on the sign-in screen or in More. Arabic reads right to left after you reopen the app.

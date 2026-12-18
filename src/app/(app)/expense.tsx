@@ -119,7 +119,7 @@ export default function AddExpense() {
           <Button label={t('expense.submit')} onPress={submit} loading={busy} disabled={!online || busy} />
         </>
       ) : undefined}>
-      <PageTitle back={t('tabs.work')} title={t('expense.title')} subtitle={t('expense.subtitle')} />
+      <PageTitle back={t('common.back')} title={t('expense.title')} subtitle={t('expense.subtitle')} />
       {options.isPending ? (
         <LoadingView />
       ) : options.error || !form ? (

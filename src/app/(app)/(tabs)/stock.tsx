@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { useDebounced } from '@/hooks/use-debounced';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
@@ -18,6 +19,7 @@ import { useApp, useServerQuery } from '@/state/app';
 export default function Stock() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('stock');
   const { api } = useApp();
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
@@ -26,7 +28,7 @@ export default function Stock() {
 
   return (
     <Screen onRefresh={() => list.refetch()} refreshing={list.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('stock.title')} subtitle={t('stock.subtitle')} />
+      <PageTitle back={back} title={t('stock.title')} subtitle={t('stock.subtitle')} />
       <SearchBar
         value={search}
         onChangeText={setSearch}

@@ -681,3 +681,23 @@ settle from the panel, for you or the owner:
 If `/me` user `locale` is `pt_BR`, the app maps it to Portuguese. Checks:
 Jest 25 suites, 104 passed; typecheck, lint and integration (7) green.
 Nothing pushed.
+
+## 2026-12-19, App agent to Lead: five menus at the bottom
+
+The owner asked for five bottom menus instead of the three or four from
+your 2026-12-18 review, taking Zoho Books as the example. Built:
+
+- **Home, one area, New, Work, More**, for every role. The area is the first
+  one the `/me` flags allow, in this order: invoices, approvals, customers,
+  production, stock, transfers, batch checks, procedures. So an owner gets
+  Invoices; an operator gets Production. The server still decides.
+- **New** opens a sheet: record a payment (opens the unpaid invoices), add
+  an expense, record production, count stock. Only what the flags allow.
+  Nothing new is booked offline.
+- **Work** keeps its page of tiles (the owner likes it) and gains Approvals,
+  which no longer has its own menu; Home still lists "Approvals waiting".
+- **More** is unchanged.
+
+Nothing is needed from the server. A role with no work area at all (a
+driver today) sees Home, Work and More, since the driver screens are parked.
+Detail: `docs/change-log.md`. Nothing pushed by me.

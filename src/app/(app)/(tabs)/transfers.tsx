@@ -9,6 +9,7 @@ import { List, ListRow } from '@/components/list';
 import { PageTitle } from '@/components/page-title';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { TRANSFER_KINDS, type TransferKind } from '@/lib/api';
 import { errorText } from '@/lib/errors';
@@ -19,6 +20,7 @@ import { useApp, useServerPages } from '@/state/app';
 export default function Transfers() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('transfers');
   const { api } = useApp();
   const [kind, setKind] = useState<TransferKind>('receipts');
   const [pages, setPages] = useState(1);
@@ -28,7 +30,7 @@ export default function Transfers() {
 
   return (
     <Screen onRefresh={list.refetch} refreshing={list.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('transfers.title')} subtitle={t('transfers.subtitle')} />
+      <PageTitle back={back} title={t('transfers.title')} subtitle={t('transfers.subtitle')} />
       <FilterChips
         options={TRANSFER_KINDS.map(value => ({ value, label: t(`transfers.kinds.${value}`) }))}
         value={kind}

@@ -13,6 +13,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Radius, Spacing } from '@/constants/theme';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import type { ManufacturingOrder } from '@/lib/api';
 import { errorText } from '@/lib/errors';
@@ -26,6 +27,7 @@ type Filter = 'all' | 'progress' | 'confirmed' | 'done';
 export default function Orders() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('orders');
   const { api, access, company } = useApp();
   const today = useToday(company?.timezone);
   const query = useServerQuery(['orders'], api.orders);
@@ -41,7 +43,7 @@ export default function Orders() {
 
   return (
     <Screen onRefresh={() => query.refetch()} refreshing={query.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('manufacturing.title')} subtitle={formatDate(`${today}T12:00:00`, lang)} />
+      <PageTitle back={back} title={t('manufacturing.title')} subtitle={formatDate(`${today}T12:00:00`, lang)} />
       <FilterChips
         options={(['all', 'progress', 'confirmed', 'done'] as Filter[]).map(value => ({ value, label: value === 'all' ? t('manufacturing.all') : stateLabel(value) }))}
         value={filter}

@@ -6,6 +6,7 @@ import { List, ListRow } from '@/components/list';
 import { PageTitle } from '@/components/page-title';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
@@ -14,13 +15,14 @@ import { useApp, useServerQuery } from '@/state/app';
 export default function Batches() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('batches');
   const { api } = useApp();
   const query = useServerQuery(['batches'], api.batches);
   const rows = query.data?.data.data ?? [];
 
   return (
     <Screen onRefresh={() => query.refetch()} refreshing={query.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('batches.title')} subtitle={t('batches.subtitle')} />
+      <PageTitle back={back} title={t('batches.title')} subtitle={t('batches.subtitle')} />
       {query.isPending ? (
         <LoadingView />
       ) : query.error ? (

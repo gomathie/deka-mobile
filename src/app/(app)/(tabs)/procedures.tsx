@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { useDebounced } from '@/hooks/use-debounced';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { sqliteCache } from '@/lib/db';
 import { errorText } from '@/lib/errors';
@@ -20,6 +21,7 @@ import { useApp, useServerQuery } from '@/state/app';
 export default function Procedures() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('procedures');
   const { api, company } = useApp();
   const [search, setSearch] = useState('');
   const [folder, setFolder] = useState('all');
@@ -46,7 +48,7 @@ export default function Procedures() {
 
   return (
     <Screen onRefresh={() => list.refetch()} refreshing={list.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('procedures.title')} subtitle={t('procedures.subtitle')} />
+      <PageTitle back={back} title={t('procedures.title')} subtitle={t('procedures.subtitle')} />
       <SearchBar value={search} onChangeText={setSearch} placeholder={t('procedures.search')} />
       {folders.length > 1 ? (
         <FilterChips

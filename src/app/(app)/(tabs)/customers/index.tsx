@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { useDebounced } from '@/hooks/use-debounced';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
@@ -18,6 +19,7 @@ import { useApp, useServerPages } from '@/state/app';
 export default function Customers() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const back = useListBack('customers');
   const { api } = useApp();
   const [search, setSearch] = useState('');
   const [pages, setPages] = useState(1);
@@ -26,7 +28,7 @@ export default function Customers() {
 
   return (
     <Screen onRefresh={list.refetch} refreshing={list.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('customers.title')} subtitle={t('customers.subtitle')} />
+      <PageTitle back={back} title={t('customers.title')} subtitle={t('customers.subtitle')} />
       <SearchBar value={search} onChangeText={value => { setSearch(value); setPages(1); }} placeholder={t('customers.search')} />
       {list.isPending ? (
         <LoadingView />
@@ -43,7 +45,7 @@ export default function Customers() {
                 icon="person-outline"
                 title={customer.name}
                 subtitle={[customer.city, customer.email].filter(Boolean).join(' · ') || undefined}
-                onPress={() => router.push(`/work/customers/${customer.id}`)}
+                onPress={() => router.push(`/customers/${customer.id}`)}
               />
             ))}
           </List>
