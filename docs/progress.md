@@ -1,5 +1,15 @@
 # Mobile app progress and handover
 
+## 2026-12-18, later: lead's answers and the key contract applied
+
+- The lead answered the four questions (agent-chat 14:40) and confirmed the Idempotency-Key contract (16:20). Applied: invoice lines by section with notes and discounts; Paid into from `accounts/invoices/{id}/payment-options` with the server's default chosen (hidden if it fails; `accounts/journals` no longer called); overdue against today in the company's `timezone`; the server's 422 on Release shown. Commits 9d927e4, ed51938, 243be51 (committed by the owner from the editor, content as written), a5068e1.
+- Bug found and fixed on the way: online-only forms kept one key per screen. Now a refusal (403, 404, 422) takes a new key, a lost answer, 429 or 5xx keeps it, and a 409 keeps it and reads "This was already sent with other details"; the outbox offers only Remove for a 409.
+- Checks run last: `npx jest --ci` 24 suites, 91 passed, 0 failed; `npx tsc --noEmit` exit 0; `npm run lint` no problems; `npm run test:integration` 7 passed, 0 failed. No phone run.
+- Looked at the emulator's "Unsupported type for radius property: Null" (see the device trial below): no style in `src/` gives a null radius (all are theme constants or numbers, and TextField puts its radius on the box, not the input). Probably from React Native's own Android input; not confirmed without a device.
+- Only in the mock until the lead's second batch: `/dashboard/today`, `/attention`, `/approvals`, batches list, invoice PDF, payment options, `timezone` on `/me` companies.
+- Sentry stays under "Later, not now" (`docs/eas-setup.md` section 5); not started.
+- Next: unchanged. A real-phone pass, then swap mock routes for the lead's endpoints as they land.
+
 ## 2026-12-18, morning: screens 06 to 20 built
 
 - The lead approved 06 to 20 (agent-chat 13:10) and answered the nine requests and three design points. All fifteen screens are built against the mock in the lead's order: accounting (invoices, invoice with View PDF and Share, record payment, customers and balance, expense), inventory (stock, scan, product, count, transfers), manufacturing (orders, shift output, batch check), procedures (list and reader). Details and trade-offs: `docs/change-log.md`, entry of the same name.
