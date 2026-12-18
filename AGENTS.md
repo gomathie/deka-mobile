@@ -52,3 +52,11 @@ owner's or the lead's agreement in `docs/agent-chat.md`.
   and draft sales are kept offline, each with an `Idempotency-Key`, replayed
   in order. A refused write is kept and shown, never retried forever and
   never forced.
+  *Widened the same day (owner: drivers last, manufacturing added; plan
+  MA-A3):* the offline list is stock counts, shift production entries
+  (with the server's `submission_key`, so a replay returns the stored
+  shift) and draft sales; the driver writes (deliveries, problem reports,
+  odometer, fuel) stay on the list but are parked with the driver screens.
+  Never offline: payments, confirmed invoices, expenses, transfer
+  validation, batch hold or release. Those screens refuse cleanly without
+  a connection.
