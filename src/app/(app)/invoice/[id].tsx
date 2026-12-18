@@ -16,7 +16,8 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { sharePdf, viewPdf } from '@/lib/invoice-pdf';
-import { formatDate, formatMoney, formatPercent, formatQuantity, formatTime, todayIn } from '@/lib/format';
+import { formatDate, formatMoney, formatPercent, formatQuantity, formatTime } from '@/lib/format';
+import { useToday } from '@/lib/use-today';
 import { lineDiscount, lineGroups } from '@/lib/invoice-lines';
 import { RequestError } from '@/lib/session';
 import { invoiceChip, stillOwed } from '@/lib/status';
@@ -30,6 +31,7 @@ export default function InvoiceDetail() {
   const query = useServerQuery(['invoice', id], () => api.invoice(id), { enabled: id > 0 });
   const invoice = query.data?.data.data;
   const lang = i18n.language;
+  const today = useToday(company?.timezone);
   const currency = invoice?.currency?.name ?? company?.currency ?? '';
   const money = (value: string | number | null | undefined) => formatMoney(value, currency, lang);
   const [pdfBusy, setPdfBusy] = useState<'view' | 'share'>();
@@ -46,7 +48,7 @@ export default function InvoiceDetail() {
     );
   }
 
-  const chip = invoiceChip(invoice, todayIn(company?.timezone));
+  const chip = invoiceChip(invoice, today);
   const owed = stillOwed(invoice);
   const groups = lineGroups(invoice.invoice_lines);
 

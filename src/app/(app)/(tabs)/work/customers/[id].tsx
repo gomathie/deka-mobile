@@ -11,7 +11,8 @@ import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
-import { formatDate, formatMoney, formatTime, todayIn } from '@/lib/format';
+import { formatDate, formatMoney, formatTime } from '@/lib/format';
+import { useToday } from '@/lib/use-today';
 import { invoiceChip } from '@/lib/status';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -27,7 +28,7 @@ export default function CustomerBalance() {
   const person = customer.data?.data.data;
   const figures = balance.data?.data.data;
   const currency = figures?.currency ?? company?.currency ?? '';
-  const today = todayIn(company?.timezone);
+  const today = useToday(company?.timezone);
   // Call uses the mobile, else the phone, and hides when both are empty (lead, 13:10).
   const number = person?.mobile?.trim() || person?.phone?.trim();
   const refresh = () => Promise.all([customer.refetch(), balance.refetch(), invoices.refetch()]);

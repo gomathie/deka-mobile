@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useQueries, useQuery } from '@tanstac
 import * as Crypto from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { useNetworkState } from 'expo-network';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { applyDirection, i18n, pickLanguage, setupI18n, type Language } from '@/i18n';
@@ -55,6 +55,9 @@ const queue = createQueue(sqliteQueueStore, {
 });
 
 const api = createApi(session);
+
+const readProfile = () => session.profile;
+const readCompany = () => session.company;
 
 type Saved = { profile: Profile; company?: number };
 type Status = 'starting' | 'signed-out' | 'choose-company' | 'ready';
@@ -133,7 +136,6 @@ export function useServerPages<T>(key: (string | number)[], fetchPage: (page: nu
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [started, setStarted] = useState(false);
-  const [, setTick] = useState(0);
   const [outbox, setOutbox] = useState<QueueItem[]>([]);
   const [language, setLanguageState] = useState<Language>('en');
   const network = useNetworkState();
@@ -142,7 +144,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     notify = () => {
-      setTick(n => n + 1);
       void queue.items().then(setOutbox).catch(() => {});
     };
     return () => { notify = () => {}; };
@@ -175,8 +176,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, []);
 
-  const profile = session.profile;
-  const companyId = session.company;
+  // The session lives outside React, so it must be subscribed to. Read plainly
+  // during render, a sign-in that worked never reached the screen, and the
+  // React Compiler (on in app.json) keeps the first, empty values for good:
+  // the person stayed on sign-in and a second try said "Something went wrong"
+  // (found on the owner's phone, 2026-12-19). Test: tests/screens/app-state.
+  const profile = useSyncExternalStore(session.subscribe, readProfile);
+  const companyId = useSyncExternalStore(session.subscribe, readCompany);
 
   // Remember who was signed in, for an offline start. Wiped with the cache.
   useEffect(() => {
@@ -218,7 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     online,
     profile,
     company: profile?.companies.find(c => c.id === companyId),
-    access: session.access ?? {},
+    access: (companyId ? profile?.capabilities[companyId] : undefined) ?? {},
     outbox,
     language,
     api,

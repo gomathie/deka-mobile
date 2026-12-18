@@ -17,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { ManufacturingOrder } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { formatDate, formatQuantity, formatTime } from '@/lib/format';
+import { useToday } from '@/lib/use-today';
 import { useApp, useServerQuery } from '@/state/app';
 
 const TONE: Record<string, BadgeTone> = { progress: 'warning', confirmed: 'info', done: 'success', to_close: 'info', draft: 'neutral', cancel: 'neutral' };
@@ -25,7 +26,8 @@ type Filter = 'all' | 'progress' | 'confirmed' | 'done';
 export default function Orders() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
-  const { api, access } = useApp();
+  const { api, access, company } = useApp();
+  const today = useToday(company?.timezone);
   const query = useServerQuery(['orders'], api.orders);
   const [filter, setFilter] = useState<Filter>('all');
   const lang = i18n.language;
@@ -39,7 +41,7 @@ export default function Orders() {
 
   return (
     <Screen onRefresh={() => query.refetch()} refreshing={query.isRefetching}>
-      <PageTitle back={t('tabs.work')} title={t('manufacturing.title')} subtitle={formatDate(new Date().toISOString(), lang)} />
+      <PageTitle back={t('tabs.work')} title={t('manufacturing.title')} subtitle={formatDate(`${today}T12:00:00`, lang)} />
       <FilterChips
         options={(['all', 'progress', 'confirmed', 'done'] as Filter[]).map(value => ({ value, label: value === 'all' ? t('manufacturing.all') : stateLabel(value) }))}
         value={filter}
