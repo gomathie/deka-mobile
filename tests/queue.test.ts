@@ -108,8 +108,26 @@ it('runs one replay at a time', async () => {
   send.mockReturnValueOnce(new Promise(done => { release = () => done({}); }));
   const a = queue.flush();
   const b = queue.flush();
-  expect(a).toBe(b);
+  const c = queue.flush();
+  expect(b).toBe(c);
   release();
-  await a;
+  await Promise.all([a, b, c]);
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+// Review finding: a count saved online while a replay ran waited for the next trigger.
+it('sends an entry added while a replay runs, in the pass that follows it', async () => {
+  const { queue, send, count } = fixture();
+  await count('first');
+  let release!: () => void;
+  send.mockReturnValueOnce(new Promise(done => { release = () => done({}); }));
+  const running = queue.flush();
+  await Promise.resolve();
+  await count('second');
+  const next = queue.flush();
+  release();
+  await running;
+  expect(await next).toEqual({ sent: 1, refused: 0, stopped: false });
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(await queue.items()).toEqual([]);
 });

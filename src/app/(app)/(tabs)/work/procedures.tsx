@@ -27,7 +27,10 @@ export default function Procedures() {
   const list = useServerQuery(['procedures', term], () => api.procedures(term));
   const all = list.data?.data.data ?? [];
   const folders = [...new Set(all.map(p => p.folder).filter((f): f is string => Boolean(f)))];
-  const rows = folder === 'all' ? all : all.filter(p => p.folder === folder);
+  // A search can leave the chosen folder with no match and its chip hidden;
+  // then the filter falls back to All, so nothing is hidden without a control.
+  const active = folders.includes(folder) ? folder : 'all';
+  const rows = active === 'all' ? all : all.filter(p => p.folder === active);
   const ids = all.map(p => p.id);
 
   // "Saved" marks the procedures this phone can open offline: the reader
@@ -47,7 +50,7 @@ export default function Procedures() {
       <SearchBar value={search} onChangeText={setSearch} placeholder={t('procedures.search')} />
       {folders.length > 1 ? (
         <FilterChips
-          value={folder}
+          value={active}
           onChange={setFolder}
           options={[{ value: 'all', label: t('procedures.all') }, ...folders.map(f => ({ value: f, label: f }))]}
         />

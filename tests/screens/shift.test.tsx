@@ -19,6 +19,8 @@ jest.mock('expo-router', () => ({
   router: { back: () => mockBack(), push: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: '104' }),
 }));
+const mockInvalidate = jest.fn(async () => {});
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: mockInvalidate }) }));
 jest.mock('@/state/app', () => ({
   useApp: () => ({ api: { orders: jest.fn(), shiftPath: '/water-factory/shifts' }, queue: { add: mockAdd, flush: mockFlush }, online: mockOnline, newKey: () => 'shift-key' }),
   useServerQuery: () => ({ isPending: false, error: null, data: { data: { data: [mockOrder] }, fromCache: false } }),
@@ -55,4 +57,22 @@ it('a finished order cannot take another shift', async () => {
   expect(screen.getByText('This order is done. Choose another one.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Save shift' }));
   expect(mockAdd).not.toHaveBeenCalled();
+});
+
+// Review of 2026-12-18: an emptied field was sent as 0 good, and lists kept old progress.
+it('asks for the good quantity when the field is empty', async () => {
+  await render(<ShiftOutput />);
+  await fireEvent.changeText(screen.getByLabelText('Good bags'), '');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save shift' }));
+  expect(screen.getByText('Enter how many good bags were made, or 0.')).toBeTruthy();
+  expect(mockAdd).not.toHaveBeenCalled();
+});
+
+it('online: sends at once and refreshes orders, batches and attention', async () => {
+  await render(<ShiftOutput />);
+  await fireEvent.changeText(screen.getByLabelText('Good bags'), '120');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save shift' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(mockFlush).toHaveBeenCalledTimes(1);
+  expect(mockInvalidate).toHaveBeenCalledTimes(1);
 });

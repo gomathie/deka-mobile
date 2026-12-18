@@ -105,6 +105,23 @@ export function createQueue(store: QueueStore, options: {
     return result;
   }
 
+  let again: Promise<FlushResult> | undefined;
+
+  // Only one flush runs at a time. A flush asked for while one runs may be
+  // for an entry added after that flush read the outbox (a count saved
+  // online), so one more pass follows it; any number of such asks share it.
+  function flush(): Promise<FlushResult> {
+    if (!flushing) {
+      flushing = flushOnce().finally(() => { flushing = undefined; });
+      return flushing;
+    }
+    again ??= flushing.then(() => undefined, () => undefined).then(() => {
+      again = undefined;
+      return flush();
+    });
+    return again;
+  }
+
   return {
     /**
      * `key` lets a write carry its own idempotency key in the body too (the
@@ -124,10 +141,7 @@ export function createQueue(store: QueueStore, options: {
       return item;
     },
     /** Sends waiting entries in order. Only one flush runs at a time. */
-    flush() {
-      flushing ??= flushOnce().finally(() => { flushing = undefined; });
-      return flushing;
-    },
+    flush,
     items: () => store.all(),
     /** The person chose to send a refused entry again, with the same key. */
     async retry(key: string) {

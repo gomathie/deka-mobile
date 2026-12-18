@@ -51,6 +51,9 @@ export default function Scan() {
       setResult({ code, product: found, places });
     } catch (error) {
       setResult({ code, error });
+      // A failed lookup (no connection, server trouble) may be tried again
+      // by pointing at the same code; a found or unknown code is not re-asked.
+      lastCode.current = undefined;
     } finally {
       busy.current = false;
     }

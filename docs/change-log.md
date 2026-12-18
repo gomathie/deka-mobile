@@ -3,6 +3,21 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Fixes from an independent review of the 06 to 20 build
+
+**Why:** a fresh reviewer read commit a8e97e2 against AGENTS.md. Every protected rule held, but it found one security gap and five smaller bugs. It ran the old sanitiser to confirm the security gap.
+**How:**
+- `src/lib/html.ts`: the procedure sanitiser was one pass of "remove what is bad", so `<scr<iframe>ipt>` rebuilt `<script>`, `<me<iframe>ta http-equiv="refresh">` rebuilt a refresh, and `<a/href="data:…">` kept its link. It is now an allow-list (kept tags; per tag, a few attributes; https or `#` links; only embedded PNG or JPEG pictures), repeated until nothing changes, and a stray `<` becomes text.
+- New `readerNavigation()`: the reader loads only its own document. It opens a web link only when the person tapped it. iOS reports how a navigation started; Android always says "other", where only a tap can navigate. `data:` pages are refused.
+- `src/lib/queue.ts`: a flush asked for while one runs now gets one more pass after it. A count saved online had waited for the next trigger, because the running flush had read the outbox before it.
+- Shift output: an emptied "good" field asks for a number instead of sending 0. After sending online, orders, batches and attention refresh.
+- Scan: after a failed lookup, the same code can be scanned again.
+- Procedures: if a search leaves the chosen folder with no match, the filter falls back to All, so no hidden filter can empty the list.
+**Benefit:** server HTML can no longer open a page or load content in the reader; field data reaches DEKA and shows at once.
+**Trade-off / risk:** the allow-list drops formatting outside its list (colours, fonts, embedded video); procedures are text and steps. Pictures from a web address do not show, as before.
+**Verification actually run:** `npx jest --ci`: 20 suites, 75 passed, 0 failed (new: sanitiser tricks and formatting, reader navigation on iOS and Android, flush follow-up, shift empty field and refresh). `npm run typecheck`: exit 0. `npm run lint`: exit 0. `npm run test:integration`: 7 passed.
+**Rollback:** revert the commit; the protected rules do not depend on it, but the reader would again trust a single pass.
+
 ## 2026-12-18, Screens 06 to 20 built: accounting, inventory, manufacturing, procedures
 
 **Why:** the lead approved mockup 06 to 20 and asked for them to be built against the mock server in the release order accounting, inventory, manufacturing, procedures, with styles kept in the theme (agent-chat 13:10). The same message answered the nine contract requests and the three design points (PDF yes, validate as planned only, Call yes and no statement).

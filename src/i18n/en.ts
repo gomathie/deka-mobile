@@ -306,6 +306,7 @@ export const en = {
     saved: 'Shift saved.',
     waiting: 'Shift saved on this phone. It is sent when you are back online.',
     closed: 'This order is done. Choose another one.',
+    goodMissing: 'Enter how many good {{uom}} were made, or 0.',
     label: '{{order}} · {{quantity}} {{uom}}',
   },
   batches: {

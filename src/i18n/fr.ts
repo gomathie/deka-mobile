@@ -308,6 +308,7 @@ export const fr: Strings = {
     saved: 'Production enregistrée.',
     waiting: 'Production gardée sur ce téléphone. Elle part dès le retour du réseau.',
     closed: 'Cet ordre est terminé. Choisissez-en un autre.',
+    goodMissing: 'Saisissez le nombre de {{uom}} bons, ou 0.',
     label: '{{order}} · {{quantity}} {{uom}}',
   },
   batches: {

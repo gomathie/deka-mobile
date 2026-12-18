@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ export default function ShiftOutput() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const { api, queue, online, newKey } = useApp();
+  const queryClient = useQueryClient();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const orders = useServerQuery(['orders'], api.orders);
   const order = orders.data?.data.data.find(o => o.id === id);
@@ -39,6 +41,7 @@ export default function ShiftOutput() {
   const [note, setNote] = useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [goodMissing, setGoodMissing] = useState(false);
   const [error, setError] = useState<unknown>();
   const submissionKey = useRef(newKey());
 
@@ -55,6 +58,11 @@ export default function ShiftOutput() {
 
   async function save() {
     if (!order) return;
+    // An empty field is not "nothing made": ask, as the count screen does.
+    if (good.trim() === '' || !Number.isFinite(Number(good))) {
+      setGoodMissing(true);
+      return;
+    }
     setBusy(true);
     setError(undefined);
     const input: ShiftInput = {
@@ -76,7 +84,11 @@ export default function ShiftOutput() {
         label: t('shift.label', { order: order.reference, quantity: formatQuantity(input.good_quantity, lang), uom: order.uom }),
         key: submissionKey.current,
       });
-      if (online) await queue.flush();
+      if (online) {
+        await queue.flush();
+        // Progress, the new lot waiting for its check, and Home's list change.
+        await queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['orders', 'batches', 'attention'].includes(String(part))) });
+      }
       router.back();
     } catch (failure) {
       setError(failure);
@@ -107,7 +119,8 @@ export default function ShiftOutput() {
       />
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.text }]}>{t('shift.good', { uom: order.uom })}</Text>
-        <Stepper label={t('shift.good', { uom: order.uom })} value={good} onChange={setGood} />
+        <Stepper label={t('shift.good', { uom: order.uom })} value={good} onChange={text => { setGood(text); setGoodMissing(false); }} />
+        {goodMissing ? <Text style={[styles.missing, { color: colors.danger }]} accessibilityLiveRegion="polite">{t('shift.goodMissing', { uom: order.uom })}</Text> : null}
       </View>
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.text }]}>{t('shift.rejected', { uom: order.uom })}</Text>
@@ -150,6 +163,7 @@ export default function ShiftOutput() {
 const styles = StyleSheet.create({
   field: { gap: Spacing.sm },
   label: { fontSize: 13, fontWeight: '800' },
+  missing: { fontSize: 12.5 },
   material: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   flex: { flex: 1 },
   materialName: { fontSize: 14, fontWeight: '800' },

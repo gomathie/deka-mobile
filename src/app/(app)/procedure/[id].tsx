@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Linking, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 
 import { Badge } from '@/components/badge';
@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { procedureWithoutLinks } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { formatDate, formatTime } from '@/lib/format';
-import { readerDocument } from '@/lib/html';
+import { readerDocument, readerNavigation } from '@/lib/html';
 import { RequestError } from '@/lib/session';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -68,12 +68,11 @@ export default function ProcedureReader() {
     }
   }
 
-  // Only the document itself loads in the reader. A link to a web page opens
-  // in the phone's browser; anything else is refused.
+  // See readerNavigation: the reader loads only its own document.
   function allow(request: WebViewNavigation) {
-    if (request.url === 'about:blank' || request.url.startsWith('data:')) return true;
-    if (request.url.startsWith('https://')) void Linking.openURL(request.url);
-    return false;
+    const action = readerNavigation(request, Platform.OS);
+    if (action === 'open') void Linking.openURL(request.url);
+    return action === 'load';
   }
 
   return (
@@ -92,7 +91,7 @@ export default function ProcedureReader() {
       </View>
       <View style={[styles.reader, { borderColor: colors.border }]}>
         <WebView
-          originWhitelist={['about:*', 'data:*']}
+          originWhitelist={['about:*']}
           source={{ html }}
           javaScriptEnabled={false}
           domStorageEnabled={false}
