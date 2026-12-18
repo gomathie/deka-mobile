@@ -15,7 +15,10 @@ export function errorText(t: TFunction, error: unknown): string {
       return serverWords && error.message !== 'This action is unauthorized.' ? error.message : t('common.notAllowed');
     case 404:
       return t('common.notFound');
+    // 409 means only one thing on the server: this key already made a record
+    // with other details (lead, 16:20). 'busy' is the app's own sign-in guard.
     case 409:
+      return error.message === 'busy' ? t('common.somethingWrong') : t('common.alreadySent');
     case 422:
       return serverWords ? error.message : t('common.somethingWrong');
     case 429:

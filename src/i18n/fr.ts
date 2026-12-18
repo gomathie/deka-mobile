@@ -16,6 +16,7 @@ export const fr: Strings = {
     notFound: "Cet élément n'existe plus.",
     tooMany: 'Trop de tentatives. Attendez une minute, puis réessayez.',
     somethingWrong: "Un problème est survenu. Réessayez.",
+    alreadySent: "Ceci a déjà été envoyé avec d'autres détails.",
     couldNotLoad: 'Impossible de charger',
     nothingHere: "Rien pour l'instant",
     search: 'Rechercher',
@@ -137,6 +138,7 @@ export const fr: Strings = {
     sendNow: 'Envoyer maintenant',
     empty: 'Tout a été envoyé.',
     serverGaveUp: "DEKA n'a pas pu l'accepter après plusieurs essais.",
+    alreadySentHelp: "DEKA a déjà cette saisie avec d'autres détails. Vérifiez-la dans DEKA, puis supprimez-la de ce téléphone.",
     kinds: {
       stock_count: 'Comptage de stock',
       shift_production: 'Production de poste',

@@ -52,7 +52,10 @@ function OutboxRow({ item }: { item: QueueItem }) {
   const { colors } = useTheme();
   const { queue, online } = useApp();
   const refused = item.state === 'refused';
-  const reason = item.error === 'server' ? t('outbox.serverGaveUp') : item.error;
+  // 409: DEKA already made a record from this key with other details; sending
+  // again cannot help, so only Remove is offered (lead, 16:20).
+  const alreadySent = item.status === 409;
+  const reason = alreadySent ? t('common.alreadySent') : item.error === 'server' ? t('outbox.serverGaveUp') : item.error;
   return (
     <Card style={styles.card}>
       <View style={styles.top}>
@@ -66,11 +69,13 @@ function OutboxRow({ item }: { item: QueueItem }) {
       {refused ? (
         <>
           {reason ? <Text style={[styles.reason, { color: colors.danger }]}>{reason}</Text> : null}
-          <Text style={[styles.help, { color: colors.textSecondary }]}>{t('outbox.refusedHelp')}</Text>
+          <Text style={[styles.help, { color: colors.textSecondary }]}>{t(alreadySent ? 'outbox.alreadySentHelp' : 'outbox.refusedHelp')}</Text>
           <View style={styles.actions}>
-            <View style={styles.flex}>
-              <Button label={t('outbox.sendAgain')} variant="outline" onPress={async () => { await queue.retry(item.key); if (online) await queue.flush().catch(() => {}); }} />
-            </View>
+            {alreadySent ? null : (
+              <View style={styles.flex}>
+                <Button label={t('outbox.sendAgain')} variant="outline" onPress={async () => { await queue.retry(item.key); if (online) await queue.flush().catch(() => {}); }} />
+              </View>
+            )}
             <View style={styles.flex}>
               <Button label={t('outbox.remove')} variant="danger" onPress={() => queue.discard(item.key)} />
             </View>

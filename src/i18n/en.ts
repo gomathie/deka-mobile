@@ -15,6 +15,7 @@ export const en = {
     notFound: 'This item no longer exists.',
     tooMany: 'Too many tries. Wait a minute, then try again.',
     somethingWrong: 'Something went wrong. Try again.',
+    alreadySent: 'This was already sent with other details.',
     couldNotLoad: 'Could not load this',
     nothingHere: 'Nothing here yet',
     search: 'Search',
@@ -135,6 +136,7 @@ export const en = {
     sendNow: 'Send now',
     empty: 'Everything has been sent.',
     serverGaveUp: 'DEKA could not take this after several tries.',
+    alreadySentHelp: 'DEKA already has this entry with other details. Check it in DEKA, then remove it from this phone.',
     kinds: {
       stock_count: 'Stock count',
       shift_production: 'Shift output',
