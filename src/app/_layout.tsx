@@ -37,15 +37,8 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="customers" />
-          <Stack.Screen name="hr" />
-          <Stack.Screen name="projects" />
-          <Stack.Screen name="reports" />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="order/[id]" />
-        </Stack>
+          }}
+        />
       </ThemeProvider>
     </SafeAreaProvider>
   );

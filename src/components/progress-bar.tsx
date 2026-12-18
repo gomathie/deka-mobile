@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 interface ProgressBarProps {

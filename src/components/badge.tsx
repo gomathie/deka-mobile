@@ -2,7 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Radius, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { BadgeTone } from '@/lib/status';
+
+export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'primary';
 
 const TONES: Record<BadgeTone, { bg: ThemeColor; fg: ThemeColor }> = {
   success: { bg: 'successSoft', fg: 'success' },

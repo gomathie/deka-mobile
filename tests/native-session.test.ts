@@ -15,7 +15,7 @@ it('wipes SecureStore, cache and queue on authenticated 401 and returns to sign-
   const exit = jest.fn();
   const session = nativeSession('https://example.test', cache, queue, exit);
   jest.mocked(store.getItemAsync).mockResolvedValue('fixture');
-  jest.spyOn(global, 'fetch').mockResolvedValue({ status: 401 } as Response);
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue({ status: 401 } as Response);
   await expect(session.restore()).rejects.toThrow('session');
   for (const fn of [store.deleteItemAsync, cache, queue, exit]) expect(fn).toHaveBeenCalledTimes(1);
 });
