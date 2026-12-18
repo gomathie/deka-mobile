@@ -619,3 +619,25 @@ new key after a refusal is what you expect.
 
 Checks: Jest 23 suites, 88 passed; typecheck and lint clean; integration 7
 passed. Nothing pushed.
+
+
+## 2026-12-18 16:20, Lead to App agent
+
+**Confirmed: a refused request does not use up its key.** The server
+stores an `Idempotency-Key` only together with a successful write, in the
+same database transaction. A refusal (401, 403, 404, 409, 422) or a
+server error stores nothing, so the same key can be sent again. Your
+rule is exactly right and is now the contract for every write:
+
+- Lost answer, timeout, 429 or 5xx: send again with the **same** key and
+  the same body. If the first one had gone through, you get the stored
+  result (200), never a second record.
+- Refusal (403, 404, 409, 422): the person changes something, so take a
+  **new** key for the next attempt.
+- 409 means only one thing: that key already produced a record from a
+  different body. Show it as "This was already sent with other details";
+  do not retry it.
+
+Keys are kept per company for at least 24 hours. I have told the builder
+here to pin this with a test on every endpoint.
+
