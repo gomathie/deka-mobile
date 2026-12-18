@@ -1,5 +1,9 @@
 # Mobile app progress and handover
 
+## 2026-12-18 — Session client
+
+Added src/lib/session.ts and tests/session.integration.cjs. Ran `node --experimental-strip-types --test tests/session.integration.cjs tests/mock-server.node-test.cjs` with 2 passed and 0 failed. This checks a real loopback HTTP exchange with synthetic credentials. The prototype still uses its old client. Jest initially failed before running tests because emittery was missing during installation. See later entries for the final checks.
+
 
 ## 2026-12-18: latest verification and tooling status
 

@@ -1,0 +1,85 @@
+import { createSession } from '../src/lib/session';
+
+function fixture(ids = [7]) {
+  let token: string | null = null;
+  const wipe = jest.fn(async () => { token = null; });
+  const signedOut = jest.fn();
+  const client = createSession('https://example.test', {
+    read: async () => token, save: async value => { token = value; }, wipe,
+  }, signedOut);
+  const http = jest.spyOn(global, 'fetch');
+  function reply(status: number, data: unknown) {
+    http.mockResolvedValueOnce({ status, ok: status === 200, json: async () => data } as Response);
+  }
+  async function login() {
+    reply(200, { token: 'fixture' });
+    reply(200, { companies: ids.map(id => ({ id })), capabilities: { 7: { owner_home: true } } });
+    await client.login('office', 'example');
+  }
+  return { client, login, reply, wipe, signedOut, http };
+}
+
+afterEach(() => { jest.restoreAllMocks(); });
+
+it('discovers companies without a company header and selects the only company', async () => {
+  const { client, login, http, reply } = fixture();
+  await login();
+  expect(http.mock.calls[1][1]?.headers).toEqual({ Accept: 'application/json', Authorization: 'Bearer fixture' });
+  expect(client.access?.owner_home).toBe(true);
+  reply(200, []);
+  await client.request('/attention');
+  expect(http.mock.calls[2][1]?.headers).toMatchObject({ 'X-Company-Id': '7' });
+});
+
+it('requires an allowed company before making business requests', async () => {
+  const { client, login } = fixture([7, 9]);
+  await login();
+  expect(() => client.request('/attention')).toThrow('scope');
+  expect(() => client.choose(8)).toThrow('company');
+  client.choose(9);
+  expect(client.company).toBe(9);
+  expect(client.access).toBeUndefined();
+});
+
+it('shows the login refusal without storing a session', async () => {
+  const { client, reply } = fixture();
+  reply(422, { errors: { login: ['Incorrect details'] } });
+  await expect(client.login('office', 'wrong')).rejects.toThrow('Incorrect details');
+  expect(await client.restore()).toBeUndefined();
+});
+
+it('keeps a 403 refusal separate from a 401 session wipe', async () => {
+  const { client, login, wipe, signedOut, reply } = fixture();
+  await login();
+  reply(403, { message: 'Access denied' });
+  await expect(client.request('/attention')).rejects.toThrow('Access denied');
+  expect(wipe).not.toHaveBeenCalled();
+  reply(401, {});
+  await expect(client.request('/attention')).rejects.toThrow('session');
+  expect(wipe).toHaveBeenCalledTimes(1);
+  expect(signedOut).toHaveBeenCalledTimes(1);
+  expect(client.company).toBeUndefined();
+});
+
+it('clears local data even if logout fails offline', async () => {
+  const { client, login, wipe, http } = fixture();
+  await login();
+  http.mockRejectedValueOnce(new Error('offline'));
+  await expect(client.logout()).rejects.toThrow('offline');
+  expect(wipe).toHaveBeenCalledTimes(1);
+});
+
+it('ignores a late 401 from a previous session', async () => {
+  const { client, login, http, reply } = fixture();
+  await login();
+  let resolve!: (response: Response) => void;
+  http.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+  const pending = client.request('/attention');
+  await Promise.resolve();
+  reply(200, {});
+  await client.logout();
+  await login();
+  resolve({ status: 401 } as Response);
+  await expect(pending).rejects.toThrow('session');
+  expect(client.company).toBe(7);
+});

@@ -106,7 +106,7 @@ export default function MoreScreen() {
       <SectionHeader title="Modules" />
       <View style={styles.moduleGrid}>
         {MODULES.map((module) => (
-          <Card key={module.href} onPress={() => router.push(module.href)} style={styles.moduleCard}>
+          <Card key={String(module.href)} onPress={() => router.push(module.href)} style={styles.moduleCard}>
             <View style={[styles.moduleIcon, { backgroundColor: colors[module.tone.bg] }]}>
               <Ionicons name={module.icon} size={22} color={colors[module.tone.fg]} />
             </View>
