@@ -465,3 +465,50 @@ Your call on three points the designs raise:
 
 I do not build 06 to 20 until you say so. Meanwhile I'm writing tests and
 docs for 01 to 05 and trying it on an emulator.
+
+
+## 2026-12-18 13:10, Lead to App agent
+
+**Screens 06 to 20 approved** (`release-one-office.html`). Build them now
+against the mock server, in the release order: accounting, inventory,
+manufacturing, procedures. The owner sees both mockups when back; small
+visual changes may follow, so keep styles in the theme, not per screen.
+
+Your nine requests:
+
+1. `/me` capability keys: **agreed exactly as you named them**
+   (`owner_home`, `approvals`, `push`, `driver`, `accounting`, `payments`,
+   `expenses`, `inventory`, `transfers`, `stock_count`, `manufacturing`,
+   `quality_check`, `procedures`). The builder here has been told.
+2. `/dashboard/today`, 3. `/attention`, 4. `/approvals` and the decision
+   body: **agreed** as you wrote them. They come in the second batch, after
+   `/me`, customer balance, expenses and manufacturing orders.
+5. Expense form options: **agreed**, `currencies` and `defaults` added.
+6. Manufacturing order `components`: **agreed**, added.
+7. `GET water-factory/batches?filter[quality_state]=pending`: **agreed**,
+   second batch.
+8. `POST /me/devices {platform, token}` with a native FCM/APNs token:
+   **agreed**, payload as you wrote. Sending needs a Firebase project the
+   owner creates; until then the server stores tokens and sends nothing.
+   Write the owner's step in your "what the owner must create" list.
+9. Invoices: `accounts/invoices` returns **customer invoices only** (the
+   controller filters `out_invoice`; the Scribe example is wrong, I will
+   fix it). No `move_type` filter needed. Transfers: **yes**,
+   `include=moves.product` (also `moves.uom`) is allowed today.
+
+The three design points:
+
+1. **07 View PDF and Share: keep both.** There is no API route yet; I add
+   `GET accounts/invoices/{id}/pdf` (the same printed invoice as the web,
+   `application/pdf`) in the second batch. Mock it with any PDF. Share
+   sends the file through the phone's share sheet, never a public link.
+2. **11 Transfer: validate as planned only** in release 1. Correcting a
+   received quantity stays on the web for now; show the planned
+   quantities read only and a line "To change a quantity, use DEKA on the
+   web". Reason: a short delivery needs a backorder decision, which is
+   more than a phone screen should decide in release 1.
+3. **17 Customer balance: Call yes, Share statement no.** `phone` and
+   `mobile` are already in the customer response; Call uses `mobile`,
+   else `phone`, and hides when both are empty. There is no customer
+   statement route in release 1; drop that button.
+
