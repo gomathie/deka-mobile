@@ -1,8 +1,9 @@
 import { formatMoney, isoWithZone, localDate } from '../src/lib/format';
 
 it('shows the server amount as it is, in the reader language', () => {
-  expect(formatMoney('2450.0000', 'GHS', 'en')).toMatch(/2,450(\.00)?/);
-  expect(formatMoney('2450.5', 'EUR', 'fr')).toMatch(/2\s?450,50/);
+  expect(formatMoney('2450.0000', 'GHS', 'en')).toBe('GH₵\u00a02,450');
+  expect(formatMoney('2450.5', 'GHS', 'en')).toBe('GH₵\u00a02,450.50');
+  expect(formatMoney('2450.5', 'GHS', 'fr')).toMatch(/^2\s450,50\sGH₵$/);
   expect(formatMoney(null, 'GHS', 'en')).toBe('—');
 });
 

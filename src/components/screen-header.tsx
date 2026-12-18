@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { Spacing } from '@/constants/theme';
@@ -16,13 +17,14 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, onBack, right }: ScreenHeaderProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View style={styles.row}>
       {onBack ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           onPress={onBack ?? (() => router.back())}
           hitSlop={10}
           style={({ pressed }) => [
@@ -30,7 +32,7 @@ export function ScreenHeader({ title, subtitle, onBack, right }: ScreenHeaderPro
             { backgroundColor: colors.surface, borderColor: colors.border },
             pressed && styles.pressed,
           ]}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={22} color={colors.text} style={I18nManager.isRTL ? styles.flip : undefined} />
         </Pressable>
       ) : null}
       <View style={styles.textContainer}>
@@ -76,6 +78,7 @@ const styles = StyleSheet.create({
   right: {
     alignItems: 'flex-end',
   },
+  flip: { transform: [{ scaleX: -1 }] },
   pressed: {
     opacity: 0.7,
   },

@@ -143,8 +143,21 @@ export function createSession(
     async restore() {
       if (await storage.read()) return bootstrap();
     },
+    /**
+     * Opening the app with no connection: use the last profile seen with the
+     * saved token so offline work can go on. The server still checks the token
+     * on the next call, and a 401 then wipes everything as usual.
+     */
+    resume(saved: { profile: Profile; company?: number }) {
+      if (profile || clearing) return;
+      profile = saved.profile;
+      const allowed = saved.profile.companies.some(c => c.id === saved.company);
+      company = allowed ? saved.company : saved.profile.companies.length === 1 ? saved.profile.companies[0].id : undefined;
+      changed();
+    },
+    /** Only a company the server listed for this person can be opened (plan MA-D3). */
     choose(id: number) {
-      if (company || !profile?.companies.some(c => c.id === id)) throw new RequestError(403, 'company');
+      if (!profile?.companies.some(c => c.id === id)) throw new RequestError(403, 'company');
       company = id;
       changed();
     },

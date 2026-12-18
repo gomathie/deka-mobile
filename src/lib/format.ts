@@ -1,14 +1,23 @@
 // Display only. Every figure comes from the server as it is (plan: the app
 // never computes a figure); this file only writes it the way the reader's
 // language expects.
+// One currency style everywhere (lead's review, 2026-12-18): "GH₵ 2,450",
+// the local symbol, a space after a leading symbol, cents only when present.
 export function formatMoney(amount: string | number | null | undefined, currency: string, locale: string) {
   if (amount === null || amount === undefined || amount === '') return '—';
   const value = typeof amount === 'number' ? amount : Number(amount);
   if (!Number.isFinite(value)) return String(amount);
+  const whole = Number.isInteger(value);
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+    const parts = new Intl.NumberFormat(locale, {
+      style: 'currency', currency, currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2,
+    }).formatToParts(value);
+    return parts.map((part, i) =>
+      part.type === 'currency' && i < parts.length - 1 && parts[i + 1].type !== 'literal' ? part.value + '\u00a0' : part.value,
+    ).join('');
   } catch {
-    return `${currency} ${value.toFixed(2)}`;
+    return `${currency} ${whole ? value : value.toFixed(2)}`;
   }
 }
 

@@ -12,6 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { OfflineBanner } from './offline-banner';
+
 interface ScreenProps {
   children: ReactNode;
   scroll?: boolean;
@@ -32,6 +34,7 @@ export function Screen({
   if (!scroll) {
     return (
       <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
+        <OfflineBanner />
         <View style={[styles.staticContent, contentContainerStyle]}>{children}</View>
       </SafeAreaView>
     );
@@ -39,6 +42,7 @@ export function Screen({
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
+      <OfflineBanner />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentContainerStyle]}

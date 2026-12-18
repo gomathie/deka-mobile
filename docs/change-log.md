@@ -3,6 +3,24 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-18, Screens 01 to 05: sign-in, company, owner home, approvals
+
+**Why:** the lead approved mockup screens 01 to 05 for the owner ("build these against the mock server", agent-chat 11:50); the owner asked the agent to keep building on best standards while away six hours (user, 2026-12-18).
+**How:** `src/state/app.tsx` holds the session, outbox, read cache, connectivity (`expo-network`) and language in one provider; `useServerQuery` reads through the SQLite cache. `src/app/_layout.tsx` guards routes with `Stack.Protected` (signed out: sign-in only; several companies: the picker first). Screens: `sign-in`, `choose-company`, `(app)/(tabs)/index` (home), `approvals`, `work`, `more`, `(app)/approvals/[type]/[id]` (decision), `(app)/outbox`. Components: button, text field, notice, offline banner (inside `Screen`, so on every screen), brand, eyebrow, approval card. Palette moved to the mockup's deep green (`src/constants/theme.ts`); the hero card uses React Native's own `backgroundImage` gradient, no package. Money shows as "GH₵ 2,450" everywhere (lead's review). English and French in `src/i18n` (French typed against English, so a missing text fails the type check). Push: `src/lib/push.ts` registers the phone per company and unregisters before sign-out; a tapped alert opens only a known screen of the open company.
+**Benefit:** a person can sign in, pick a company, see today's figures and what needs attention, and approve or refuse with a reason, against the synthetic server.
+**Trade-off / risk:** Work lists areas marked "Coming next" until screens 06 to 20 are redesigned and reviewed. The `/me` work-area flags, `/dashboard/today`, `/attention` and `/approvals` shapes are the app's request, posted to the lead (agent-chat 12:05), not yet confirmed. Opening the app offline reuses the last profile (wiped with the cache); the server still checks the token on the next call.
+**Verification actually run:** `npx jest --ci`: 10 suites, 42 passed. `npm run typecheck`: exit 0. `npm run lint`: exit 0. `npm run test:integration`: 6 passed. `npx expo export --platform android` (with a mock address): exit 0, one Hermes bundle of 3.6 MB. No device or emulator run yet.
+**Rollback:** revert the commit; the placeholder home returns.
+
+## 2026-12-18, Synthetic server for every release-one contract
+
+**Why:** the brief asks each screen to be built against a mock that follows the contract, so it switches to the real endpoint when it lands; the first fixture only covered sign-in.
+**How:** `mock/server.cjs` (fictional companies Northstar Logistics and Clearbrook Water; users owner, office, operator, driver; password `example-only`): `/me`, devices, dashboard, attention, approvals and decisions, invoices and payment, customers and balance, expense form options and multipart expense, product search and barcode, quantities and count, receipts, deliveries and internal transfers with validate, manufacturing orders, shifts with `submission_key`, batches with release and hold, procedures. Idempotency: same key and body returns the first answer, a different body 409. `npm run mock` serves it on loopback (`MOCK_HOST`, `MOCK_PORT`, `MOCK_DELAY`). `tests/mock-contracts.node-test.cjs` pins idempotency, shift replay, QC-only release and company refusal.
+**Benefit:** every screen can be tried end to end without DEKA and without real data.
+**Trade-off / risk:** the mock is the app team's reading of provisional contracts; when the lead's endpoints land, compare and update it.
+**Verification actually run:** `npm run test:integration`: 6 passed, 0 failed.
+**Rollback:** delete `mock/` and point `tests/mock-server.cjs` back to the old fixture (git history).
+
 ## 2026-12-18, Offline queue, read cache and API layer
 
 **Why:** the brief asks that stock counts and shift production wait on the phone when offline, each with an `Idempotency-Key`, replayed in order, a refused write kept and shown and never retried forever; lists show the last copy with its time (protected decision "Offline writes", lead's contracts of 2026-12-18 11:20).

@@ -6,6 +6,7 @@ export function nativeSession(
   clearCache: () => Promise<void>,
   clearQueue: () => Promise<void>,
   signedOut: () => void,
+  language?: () => string,
 ) {
   // Switching between the local server and a mock must never forward a saved token.
   const key = 'deka.' + Array.from(base, c => c.charCodeAt(0).toString(16)).join('.');
@@ -19,5 +20,5 @@ export function nativeSession(
       ]);
       if (results.some(result => result.status === 'rejected')) throw new Error('cleanup');
     },
-  }, signedOut);
+  }, signedOut, language);
 }

@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 import type { CacheStore } from './cached';
 import type { QueueItem, QueueStore } from './queue';
 
-// One database for the outbox and the read cache. It never holds the token
+// One database for the outbox, the read cache and phone preferences. It never holds the token
 // (protected decision "Session token": SecureStore only), and both tables are
 // emptied on sign-out and on a 401.
 let opening: Promise<SQLite.SQLiteDatabase> | undefined;
@@ -16,6 +16,10 @@ function db() {
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
         key TEXT NOT NULL UNIQUE,
         item TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS prefs (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS cache (
         key TEXT PRIMARY KEY NOT NULL,
@@ -65,3 +69,16 @@ export const sqliteCache: CacheStore = {
     await (await db()).runAsync('DELETE FROM cache');
   },
 };
+
+// Preferences of this phone (the language), kept across sign-outs. Never
+// anything about a person or a company.
+export async function getPref(key: 'language') {
+  const row = await (await db()).getFirstAsync<{ value: string }>('SELECT value FROM prefs WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setPref(key: 'language', value: string) {
+  await (await db()).runAsync(
+    'INSERT INTO prefs (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value,
+  );
+}

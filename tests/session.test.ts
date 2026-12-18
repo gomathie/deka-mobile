@@ -16,7 +16,8 @@ function fixture(ids = [7]) {
     reply(200, { companies: ids.map(id => ({ id })), capabilities: { 7: { owner_home: true } } });
     await client.login('office', 'example');
   }
-  return { client, login, reply, wipe, signedOut, http };
+  const saveToken = (value: string) => { token = value; };
+  return { client, login, reply, wipe, signedOut, http, saveToken };
 }
 
 afterEach(() => { jest.restoreAllMocks(); });
@@ -82,4 +83,25 @@ it('ignores a late 401 from a previous session', async () => {
   resolve({ status: 401 } as Response);
   await expect(pending).rejects.toThrow('session');
   expect(client.company).toBe(7);
+});
+
+it('resumes offline from the last profile, and a 401 on the next call still wipes it', async () => {
+  const { client, wipe, signedOut, reply, saveToken } = fixture();
+  saveToken('fixture');
+  client.resume({ profile: { user: { id: 1, locale: 'en', name: 'A' }, companies: [{ id: 7, name: 'N', currency: 'GHS' }], capabilities: {} }, company: 7 });
+  expect(client.company).toBe(7);
+  reply(401, {});
+  await expect(client.request('/attention')).rejects.toThrow('session');
+  expect(wipe).toHaveBeenCalledTimes(1);
+  expect(signedOut).toHaveBeenCalledTimes(1);
+  expect(client.company).toBeUndefined();
+});
+
+it('switches only to a company the server listed', async () => {
+  const { client, login } = fixture([7, 9]);
+  await login();
+  client.choose(7);
+  client.choose(9);
+  expect(client.company).toBe(9);
+  expect(() => client.choose(8)).toThrow('company');
 });
