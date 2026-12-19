@@ -1,16 +1,15 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { Brand } from '@/components/brand';
 import { Button } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { Ionicons } from '@/components/icon';
 import { LanguageLink } from '@/components/language-picker';
 import { Notice } from '@/components/notice';
+import { Screen } from '@/components/screen';
+import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { HeroGradient, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { RequestError } from '@/lib/session';
@@ -47,85 +46,68 @@ export default function SignIn() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Screen
+      gap={14}
+      header={
+        <>
           <Brand />
-          <View style={[styles.hero, { backgroundImage: HeroGradient }]}>
-            <Eyebrow color="#B7D8CD">{t('signIn.eyebrow')}</Eyebrow>
-            <Text style={styles.heroTitle}>{t('signIn.heroTitle')}</Text>
-            <Text style={styles.heroBody}>{t('signIn.heroBody')}</Text>
+          <View style={styles.hero}>
+            <Text size={42} weight={600} face="title" color="onHeader" style={styles.heroTitle}>{t('signIn.heroTitle')}</Text>
+            <Text size={16} color="onHeaderSoft">{t('signIn.heroBody')}</Text>
           </View>
-
-          <View style={styles.heading}>
-            <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{t('signIn.title')}</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('signIn.subtitle')}</Text>
-          </View>
-
-          <View style={styles.form}>
-            <TextField
-              label={t('signIn.login')}
-              placeholder={t('signIn.loginPlaceholder')}
-              value={login}
-              onChangeText={setLogin}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="username"
-              textContentType="username"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              editable={!busy}
-            />
-            <TextField
-              ref={passwordRef}
-              label={t('signIn.password')}
-              placeholder={t('signIn.passwordPlaceholder')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={hidden}
-              autoCapitalize="none"
-              autoComplete="current-password"
-              textContentType="password"
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              editable={!busy}
-              trailing={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={hidden ? t('signIn.showPassword') : t('signIn.hidePassword')}
-                  hitSlop={12}
-                  onPress={() => setHidden(value => !value)}>
-                  <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
-                </Pressable>
-              }
-            />
-            {!hasServer ? <Notice tone="warning" message={t('signIn.noServer')} /> : null}
-            {error ? <Notice tone="danger" message={error} /> : null}
-            <Button label={t('signIn.submit')} icon="arrow-forward" onPress={submit} loading={busy} disabled={!hasServer} />
-          </View>
-
-          <LanguageLink />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </>
+      }>
+      <View style={styles.heading}>
+        <Text size={24} weight={600} face="title" accessibilityRole="header">{t('signIn.title')}</Text>
+        <Text color="textSecondary">{t('signIn.subtitle')}</Text>
+      </View>
+      <TextField
+        label={t('signIn.login')}
+        placeholder={t('signIn.loginPlaceholder')}
+        value={login}
+        onChangeText={setLogin}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username"
+        textContentType="username"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        editable={!busy}
+      />
+      <TextField
+        ref={passwordRef}
+        label={t('signIn.password')}
+        placeholder={t('signIn.passwordPlaceholder')}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry={hidden}
+        autoCapitalize="none"
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={submit}
+        editable={!busy}
+        trailing={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? t('signIn.showPassword') : t('signIn.hidePassword')}
+            onPress={() => setHidden(value => !value)}
+            style={styles.eye}>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.textSecondary} />
+          </Pressable>
+        }
+      />
+      {!hasServer ? <Notice tone="waiting" message={t('signIn.noServer')} /> : null}
+      {error ? <Notice tone="problem" message={error} /> : null}
+      <Button label={t('signIn.submit')} onPress={submit} loading={busy} disabled={!hasServer} />
+      <LanguageLink />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.xl,
-    paddingTop: Spacing.lg,
-    gap: Spacing.lg,
-  },
-  hero: { borderRadius: Radius.lg + 4, padding: Spacing.xl, gap: Spacing.sm, backgroundColor: '#197A69' },
-  heroTitle: { color: '#FFFFFF', fontSize: 28, lineHeight: 32, fontWeight: '800', letterSpacing: -1 },
-  heroBody: { color: '#B7D8CD', fontSize: 14, lineHeight: 20 },
-  heading: { gap: 4, marginTop: Spacing.sm },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.8 },
-  subtitle: { fontSize: 14 },
-  form: { gap: Spacing.lg },
+  hero: { gap: 12, marginTop: 24, marginBottom: 8 },
+  heroTitle: { lineHeight: 46 },
+  heading: { marginHorizontal: 6, marginTop: 8, gap: 2 },
+  eye: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
 });

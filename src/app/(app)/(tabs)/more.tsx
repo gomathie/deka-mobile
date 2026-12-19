@@ -2,22 +2,21 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, I18nManager, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { Ionicons } from '@/components/icon';
-import { LanguageField } from '@/components/language-picker';
+import { Hint } from '@/components/card';
+import { Header } from '@/components/header';
+import { LanguageRow } from '@/components/language-picker';
+import { List, ListRow } from '@/components/list';
 import { Screen } from '@/components/screen';
-import { Spacing, TouchTarget } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Text } from '@/components/text';
 import { unregisterPush } from '@/lib/push';
 import { useApp } from '@/state/app';
 
 export default function More() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const { profile, company, outbox, signOut, api } = useApp();
   const [leaving, setLeaving] = useState(false);
   const several = (profile?.companies.length ?? 0) > 1;
@@ -41,63 +40,35 @@ export default function More() {
   }
 
   return (
-    <Screen>
-      <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{t('more.title')}</Text>
-
-      <Card style={styles.person}>
-        <Avatar initials={(profile?.user.name ?? '').split(' ').map(p => p[0]).slice(0, 2).join('')} size={46} />
-        <View style={styles.flex}>
-          <Text style={[styles.name, { color: colors.text }]}>{profile?.user.name}</Text>
-          <Text style={[styles.meta, { color: colors.textSecondary }]}>{profile?.user.email ?? profile?.user.username}</Text>
-        </View>
-      </Card>
-
-      <View style={styles.group}>
-        <Row
-          icon="business-outline"
-          label={t('more.company')}
-          value={company?.name}
-          onPress={several ? () => router.push('/choose-company') : undefined}
-        />
-        <Row
+    <Screen
+      header={
+        <Header title={t('more.title')}>
+          <View style={styles.person}>
+            <Avatar name={profile?.user.name ?? ''} size={56} />
+            <View style={styles.flex}>
+              <Text size={18} weight={600} color="onHeader">{profile?.user.name}</Text>
+              <Text size={14} color="onHeaderSoft">{profile?.user.email ?? profile?.user.username}</Text>
+            </View>
+          </View>
+        </Header>
+      }>
+      <List>
+        <ListRow icon="business-outline" title={t('more.company')} subtitle={company?.name} onPress={several ? () => router.push('/choose-company') : undefined} />
+        <ListRow
           icon="cloud-upload-outline"
-          label={t('more.outbox')}
-          value={pending ? t('more.outboxCount', { count: pending }) : t('more.outboxNone')}
+          title={t('more.outbox')}
+          subtitle={pending ? t('more.outboxCount', { count: pending }) : t('more.outboxNone')}
           onPress={() => router.push('/outbox')}
         />
-      </View>
-
-      <LanguageField />
-
-      <Button label={t('more.signOut')} variant="danger" icon="log-out-outline" onPress={confirmSignOut} loading={leaving} />
-      <Text style={[styles.version, { color: colors.textMuted }]}>{t('more.version', { version: Constants.expoConfig?.version ?? '' })}</Text>
+        <LanguageRow />
+      </List>
+      <Button label={t('more.signOut')} variant="danger" icon="log-out-outline" onPress={confirmSignOut} disabled={leaving} />
+      <Hint>{t('more.version', { version: Constants.expoConfig?.version ?? '' })}</Hint>
     </Screen>
   );
 }
 
-function Row({ icon, label, value, onPress }: { icon: 'business-outline' | 'cloud-upload-outline'; label: string; value?: string; onPress?: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Card onPress={onPress} style={styles.row}>
-      <Ionicons name={icon} size={20} color={colors.primary} />
-      <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.rowValue, { color: colors.textSecondary }]} numberOfLines={1}>{value}</Text>
-      {onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={I18nManager.isRTL ? styles.flip : undefined} /> : null}
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -1 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   flex: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '800' },
-  meta: { fontSize: 13, marginTop: 2 },
-  group: { gap: Spacing.sm },
-  groupLabel: { fontSize: 13, fontWeight: '800' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: TouchTarget + 8, paddingVertical: Spacing.md },
-  rowLabel: { fontSize: 15, fontWeight: '700' },
-  rowValue: { flex: 1, textAlign: 'right', fontSize: 14 },
-  version: { fontSize: 12, textAlign: 'center' },
-  flip: { transform: [{ scaleX: -1 }] },
 });

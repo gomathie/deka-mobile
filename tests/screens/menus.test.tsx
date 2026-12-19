@@ -33,8 +33,8 @@ jest.mock('@/state/app', () => ({
   },
 }));
 
-const OWNER: Capabilities = { accounting: true, payments: true, expenses: true, approvals: ['expense'], manufacturing: true, inventory: true, stock_count: true, transfers: true, procedures: true, quality_check: true };
-const OPERATOR: Capabilities = { approvals: [], manufacturing: true, inventory: true, stock_count: true, procedures: true };
+const OWNER: Capabilities = { accounting: true, payments: true, expenses: true, approvals: true, manufacturing: true, inventory: true, stock_count: true, transfers: true, procedures: true, quality_check: true };
+const OPERATOR: Capabilities = { approvals: false, manufacturing: true, inventory: true, stock_count: true, procedures: true };
 
 const page = (name: string) => function Page() { return <Text>{name}</Text>; };
 const open = (access: Capabilities) => {

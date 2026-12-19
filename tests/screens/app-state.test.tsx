@@ -21,7 +21,7 @@ jest.mock('@/lib/invoice-pdf', () => ({ clearInvoicePdfs: async () => {} }));
 jest.mock('@/lib/db', () => ({
   getPref: async () => null,
   setPref: async () => {},
-  sqliteCache: { read: async () => null, write: async (key: string, data: unknown) => { mockSaved.set(key, data); }, clear: async () => { mockSaved.clear(); } },
+  sqliteCache: { read: async () => null, write: async (key: string, data: unknown) => { mockSaved.set(key, data); }, remove: async (key: string) => { mockSaved.delete(key); }, clear: async () => { mockSaved.clear(); } },
   sqliteQueueStore: { all: async () => [], add: async () => {}, update: async () => {}, remove: async () => {}, clear: async () => {} },
 }));
 
@@ -37,7 +37,7 @@ beforeEach(() => {
     if (mockExpired) return answer(401, { message: 'Unauthenticated.' });
     if (url.endsWith('/me')) {
       return answer(200, {
-        user: { id: 2, name: 'Ama Owusu', locale: 'en' }, companies: mockCompanies,
+        user: { id: 2, name: 'Ama Owusu', language: 'en' }, companies: mockCompanies,
         capabilities: { 7: { accounting: true }, 9: { procedures: true } },
       });
     }
