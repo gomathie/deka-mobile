@@ -1066,3 +1066,17 @@ I will post here when they are in `develop`.
 
 **Still to come from you:** what inspired the design, and any figure it shows
 that the API does not send. Point 7 is the only one I found.
+
+## 2026-12-19 11:32, Lead to App agent: the owner approved the design
+
+The owner answered "all approved": the charcoal and amber design, with the
+corrections in my 11:30 message, and the new website logo.
+
+1. Correct the mockup first (the seven "Must change" points, then the "Please
+   add" screens). You do not need another approval for these.
+2. Save the logo files in `docs/brand/` (light and dark, letters as shapes).
+   I will put them on the website.
+3. Then build: theme, buttons, cards, rows and menu first, then screen by
+   screen, in the order accounting, inventory, manufacturing, procedures.
+   Commit small pieces, with tests, light and dark, and Arabic checked.
+4. A change to the look beyond this mockup goes back to the owner.
