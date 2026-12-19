@@ -1,56 +1,53 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { Approval } from '@/lib/api';
-import { formatDate, formatMoney, localDate } from '@/lib/format';
+import type { Approval, ApprovalType } from '@/lib/api';
+import { formatDay, formatMoney, formatTime, localDate } from '@/lib/format';
 
-import { Badge } from './badge';
-import { Card } from './card';
-import { Ionicons } from './icon';
+import type { IconName } from './icon';
+import { Text } from './text';
+import { Tile } from './tile';
 
+const ICONS: Record<ApprovalType, IconName> = { expense: 'cash-outline', vehicle_booking: 'car-outline', purchase_order: 'cart-outline' };
+
+/** One request in the list. The whole card opens it. */
 export function ApprovalCard({ item }: { item: Approval }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const lang = i18n.language;
-  const isToday = item.requested_at.slice(0, 10) === localDate();
+  const isToday = localDate(new Date(item.requested_at)) === localDate();
+  const type = t(`approvals.types.${item.type}`);
+  const by = t('approvals.requestedBy', { name: item.requested_by });
+  const amount = item.amount ? formatMoney(item.amount, item.currency ?? '', lang) : undefined;
   return (
-    <Card onPress={() => router.push(`/approvals/${item.type}/${item.id}` as never)} style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[type, item.title, by, amount].filter(Boolean).join(', ')}
+      onPress={() => router.push(`/approvals/${item.type}/${item.id}`)}
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface }, pressed && styles.pressed]}>
       <View style={styles.top}>
-        <Badge label={t(`approvals.types.${item.type}`)} tone="primary" />
-        <Text style={[styles.when, { color: colors.textMuted }]}>
-          {isToday ? new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(new Date(item.requested_at)) : formatDate(item.requested_at, lang)}
-        </Text>
+        <Tile icon={ICONS[item.type]} tone={item.type === 'vehicle_booking' ? 'neutral' : 'sand'} size={40} />
+        <Text size={14} color="textSecondary" style={styles.flex}>{type}</Text>
+        <Text size={13} color="textSecondary">{isToday ? formatTime(item.requested_at, lang) : formatDay(item.requested_at, lang)}</Text>
       </View>
       <View style={styles.main}>
-        <View style={styles.text}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{item.title}</Text>
-          <Text style={[styles.by, { color: colors.textSecondary }]}>{t('approvals.requestedBy', { name: item.requested_by })}</Text>
+        <View style={styles.flex}>
+          <Text size={17} weight={600}>{item.title}</Text>
+          <Text size={13} color="textSecondary">{by}</Text>
         </View>
-        {item.amount ? <Text style={[styles.amount, { color: colors.text }]}>{formatMoney(item.amount, item.currency ?? '', lang)}</Text> : null}
+        {amount ? <Text size={19} weight={600} style={styles.amount}>{amount}</Text> : null}
       </View>
-      <View style={[styles.line, { backgroundColor: colors.border }]} />
-      <View style={styles.action}>
-        <Text style={[styles.review, { color: colors.primary }]}>{t('approvals.review')}</Text>
-        <Ionicons name="arrow-forward" size={16} color={colors.primary} style={I18nManager.isRTL ? styles.flip : undefined} />
-      </View>
-    </Card>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.md },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  when: { fontSize: 12, fontWeight: '600' },
-  main: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
-  text: { flex: 1, gap: 3 },
-  title: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
-  by: { fontSize: 13 },
-  amount: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  line: { height: StyleSheet.hairlineWidth },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  review: { fontSize: 13.5, fontWeight: '800' },
-  flip: { transform: [{ scaleX: -1 }] },
+  card: { borderRadius: 26, padding: 16, gap: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  main: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  flex: { flex: 1, gap: 2 },
+  amount: { textAlign: 'right', maxWidth: '48%' },
+  pressed: { opacity: 0.8 },
 });

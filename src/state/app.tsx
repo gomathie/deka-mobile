@@ -106,7 +106,7 @@ export function useServerQuery<T>(key: (string | number)[], fetcher: () => Promi
  * at once offline, "Show more" asks for the next page. Rows keep the server's
  * order; nothing is counted or summed here.
  */
-export function useServerPages<T>(key: (string | number)[], fetchPage: (page: number) => Promise<Page<T>>, pages: number) {
+export function useServerPages<T>(key: (string | number)[], fetchPage: (page: number) => Promise<Page<T>>, pages: number, options: { enabled?: boolean } = {}) {
   const { status, company } = useApp();
   const results = useQueries({
     queries: Array.from({ length: Math.max(1, pages) }, (_, i) => {
@@ -114,7 +114,7 @@ export function useServerPages<T>(key: (string | number)[], fetchPage: (page: nu
       return {
         queryKey: [company?.id ?? 0, ...key, 'page', page],
         queryFn: () => readThrough(sqliteCache, [company?.id ?? 0, ...key, 'page', page].join(':'), () => fetchPage(page)),
-        enabled: status === 'ready',
+        enabled: status === 'ready' && (options.enabled ?? true),
       };
     }),
   });
@@ -122,6 +122,8 @@ export function useServerPages<T>(key: (string | number)[], fetchPage: (page: nu
   const last = results[results.length - 1];
   return {
     rows: results.flatMap(result => result.data?.data.data ?? []),
+    /** How many there are in all, as the server says. */
+    total: first.data?.data.meta?.total,
     isPending: first.isPending,
     error: first.error,
     moreError: results.length > 1 ? last.error : null,
@@ -192,7 +194,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // The person's own language from the server, unless chosen on this phone.
   useEffect(() => {
     if (!profile || explicitLanguage.current) return;
-    const lang = pickLanguage([profile.user.locale]);
+    const lang = pickLanguage([profile.user.language]);
     if (lang !== i18n.language) void i18n.changeLanguage(lang).then(() => { applyDirection(lang); setLanguageState(lang); });
   }, [profile]);
 

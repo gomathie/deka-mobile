@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import type { IconName } from '@/components/icon';
 
 import type { Capabilities } from './session';
@@ -14,12 +16,15 @@ export type Area = Shown & {
   reads: string[];
 };
 
+export type AnyArea = Area | (Shown & { key: 'expenses' });
+
 // Order matters: the first one a person may use has its own menu in the
 // bottom bar (owner, 2026-12-19: five menus, one of them Work).
-export const AREAS: Area[] = [
+const ALL: AnyArea[] = [
   { key: 'invoices', icon: 'receipt-outline', active: 'receipt', shown: a => a.accounting === true, reads: ['invoices'] },
-  { key: 'approvals', icon: 'checkmark-done-circle-outline', active: 'checkmark-done-circle', shown: a => Boolean(a.approvals?.length), reads: ['approvals'] },
+  { key: 'approvals', icon: 'checkmark-done-circle-outline', active: 'checkmark-done-circle', shown: a => a.approvals === true, reads: ['approvals'] },
   { key: 'customers', icon: 'people-outline', active: 'people', shown: a => a.accounting === true, reads: ['customers', 'customer', 'balance', 'customer-invoices'] },
+  { key: 'expenses', icon: 'camera-outline', shown: a => a.expenses === true },
   { key: 'orders', icon: 'water-outline', active: 'water', shown: a => a.manufacturing === true, reads: ['orders'] },
   { key: 'stock', icon: 'barcode-outline', active: 'barcode', shown: a => a.inventory === true, reads: ['products'] },
   { key: 'transfers', icon: 'swap-horizontal-outline', active: 'swap-horizontal', shown: a => a.transfers === true, reads: ['transfers'] },
@@ -27,25 +32,28 @@ export const AREAS: Area[] = [
   { key: 'procedures', icon: 'book-outline', active: 'book', shown: a => a.procedures === true, reads: ['procedures'] },
 ];
 
-// Not a list but a form, so it is a tile in Work and never a menu.
-const EXPENSE: Shown & { key: 'expenses' } = { key: 'expenses', icon: 'camera-outline', shown: a => a.expenses === true };
+/** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */
+const isList = (area: AnyArea): area is Area => area.key !== 'expenses';
+export const AREAS = ALL.filter(isList);
+
+export const areaHref = (area: AnyArea): Href => (area.key === 'expenses' ? '/expense' : `/${area.key}`);
 
 /** What this person may open: every tile of Work, and the one area with its own menu. The server still decides. */
 export function splitAreas(access: Capabilities) {
   return {
     bar: AREAS.find(area => area.shown(access)),
-    areas: [...AREAS, EXPENSE].filter(area => area.shown(access)),
+    areas: ALL.filter(area => area.shown(access)),
   };
 }
 
-export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/orders' | '/stock' };
+export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/shift' | '/stock' };
 
 const NEW_ACTIONS: (NewAction & { shown: (access: Capabilities) => boolean })[] = [
-  // A payment, a count and a shift each belong to a record, so these open the
-  // list to choose it from; the form itself is one tap further.
+  // A payment and a count belong to a record, so these open the list to choose
+  // it from. A shift does not: the server makes its own order (lead, 10:58).
   { key: 'payment', icon: 'cash-outline', href: '/invoices?filter=not_paid', shown: a => a.accounting === true && a.payments === true },
   { key: 'expense', icon: 'camera-outline', href: '/expense', shown: a => a.expenses === true },
-  { key: 'production', icon: 'water-outline', href: '/orders', shown: a => a.manufacturing === true },
+  { key: 'production', icon: 'water-outline', href: '/shift', shown: a => a.manufacturing === true },
   { key: 'count', icon: 'clipboard-outline', href: '/stock', shown: a => a.inventory === true && a.stock_count === true },
 ];
 

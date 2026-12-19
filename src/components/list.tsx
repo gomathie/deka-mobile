@@ -1,18 +1,20 @@
 import { Children, isValidElement, type ReactNode } from 'react';
-import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { Badge, type BadgeTone } from './badge';
-import { Ionicons, type IconName } from './icon';
+import { Badge, type Tone } from './badge';
+import { DirectionIcon, type IconName } from './icon';
+import { Text } from './text';
+import { Tile } from './tile';
 
-/** A white card holding rows separated by thin lines (mockup lists 06, 10, 13, 17, 18). */
+/** One quiet white card with thin lines, for long lists people read down (customers, products). */
 export function List({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.list, { backgroundColor: colors.surface }]}>
       {rows.map((row, i) => (
         <View key={row.key ?? i} style={i > 0 ? [styles.divider, { borderTopColor: colors.border }] : undefined}>
           {row}
@@ -22,69 +24,97 @@ export function List({ children }: { children: ReactNode }) {
   );
 }
 
-interface ListRowProps {
+interface RowProps {
   title: string;
   subtitle?: string;
-  /** A figure or quantity, right aligned in tabular digits. */
+  /** A figure or quantity, at the end of the row. */
   value?: string;
   valueNote?: string;
-  chip?: { label: string; tone: BadgeTone };
+  chip?: { label: string; tone: Tone };
   icon?: IconName;
-  iconTone?: 'primary' | 'warning' | 'info';
+  initials?: string;
+  tone?: Tone;
   onPress?: () => void;
   trailing?: ReactNode;
   accessibilityLabel?: string;
 }
 
-export function ListRow({ title, subtitle, value, valueNote, chip, icon, iconTone = 'primary', onPress, trailing, accessibilityLabel }: ListRowProps) {
+function read({ title, subtitle, value, valueNote, chip }: RowProps) {
+  return [title, subtitle, value, valueNote, chip?.label].filter(Boolean).join(', ');
+}
+
+// Names and document numbers are never cut: they go on to the next line.
+// Two customers can share their first twenty letters, and half a number is no number.
+function Words({ title, subtitle, weight }: { title: string; subtitle?: string; weight: 500 | 600 }) {
+  return (
+    <View style={styles.main}>
+      <Text weight={weight}>{title}</Text>
+      {subtitle ? <Text size={13} color="textSecondary">{subtitle}</Text> : null}
+    </View>
+  );
+}
+
+/** A row inside a List. */
+export function ListRow(props: RowProps) {
+  const { title, subtitle, value, valueNote, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
   const { colors } = useTheme();
-  const tint = { primary: [colors.surfaceAlt, colors.primary], warning: [colors.warningSoft, colors.warning], info: [colors.infoSoft, colors.info] }[iconTone];
   const body = (
     <>
-      {icon ? (
-        <View style={[styles.icon, { backgroundColor: tint[0] }]}>
-          <Ionicons name={icon} size={18} color={tint[1]} />
-        </View>
-      ) : null}
-      <View style={styles.main}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{title}</Text>
-        {subtitle ? <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>{subtitle}</Text> : null}
-      </View>
-      {value !== undefined || chip || valueNote ? (
-        <View style={styles.right}>
-          {value !== undefined ? <Text style={[styles.value, { color: colors.text }]} numberOfLines={1}>{value}</Text> : null}
-          {valueNote ? <Text style={[styles.note, { color: colors.textMuted }]}>{valueNote}</Text> : null}
+      {icon || initials ? <Tile icon={icon} initials={initials} tone={tone} size={40} /> : null}
+      <Words title={title} subtitle={subtitle} weight={500} />
+      {value !== undefined || valueNote || chip ? (
+        <View style={styles.end}>
+          {value !== undefined ? <Text weight={600} style={styles.endText}>{value}</Text> : null}
+          {valueNote ? <Text size={13} color="textSecondary" style={styles.endText}>{valueNote}</Text> : null}
           {chip ? <Badge label={chip.label} tone={chip.tone} /> : null}
         </View>
       ) : null}
       {trailing}
-      {onPress && !trailing ? (
-        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} style={I18nManager.isRTL ? styles.flip : undefined} />
-      ) : null}
+      {onPress && !trailing ? <DirectionIcon name="chevron-forward" color={colors.textSecondary} /> : null}
     </>
   );
   if (!onPress) return <View style={styles.row}>{body}</View>;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? [title, subtitle, value, chip?.label].filter(Boolean).join(', ')}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceAlt }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? read(props)} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      {body}
+    </Pressable>
+  );
+}
+
+/** A card of its own, for each thing that has a state: an invoice, a transfer, a batch. */
+export function ItemCard(props: RowProps) {
+  const { title, subtitle, value, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
+  const { colors } = useTheme();
+  const body = (
+    <>
+      {icon || initials ? <Tile icon={icon} initials={initials} tone={tone} /> : null}
+      <Words title={title} subtitle={subtitle} weight={600} />
+      {value !== undefined || chip ? (
+        <View style={[styles.end, styles.gap]}>
+          {value !== undefined ? <Text weight={600} style={styles.endText}>{value}</Text> : null}
+          {chip ? <Badge label={chip.label} tone={chip.tone} /> : null}
+        </View>
+      ) : null}
+      {trailing}
+    </>
+  );
+  const look = [styles.item, { backgroundColor: colors.surface }];
+  if (!onPress) return <View style={look}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? read(props)} onPress={onPress} style={({ pressed }) => [look, pressed && styles.pressed]}>
       {body}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: 13, minHeight: 64 },
-  icon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  list: { borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 2 },
+  divider: { borderTopWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14 },
   main: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: 14.5, fontWeight: '800' },
-  subtitle: { fontSize: 12.5 },
-  right: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },
-  value: { fontSize: 14.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  note: { fontSize: 11.5 },
-  flip: { transform: [{ scaleX: -1 }] },
+  end: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '48%' },
+  endText: { textAlign: 'right' },
+  gap: { gap: 5 },
+  pressed: { opacity: 0.7 },
 });

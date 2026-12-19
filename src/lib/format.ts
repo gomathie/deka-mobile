@@ -4,20 +4,44 @@
 // One currency style everywhere (lead's review, 2026-12-18): "GH₵ 2,450",
 // the local symbol, a space after a leading symbol, cents only when present.
 export function formatMoney(amount: string | number | null | undefined, currency: string, locale: string) {
-  if (amount === null || amount === undefined || amount === '') return '—';
+  return moneyParts(amount, currency, locale).map(part => part.text).join('');
+}
+
+/**
+ * "GH₵" inside Arabic text is turned around to "₵GH": the sign has no
+ * direction of its own and follows the line. The invisible left-to-right mark
+ * after it keeps the symbol in one piece (seen on the Arabic screens, 2026-12-19).
+ */
+const keepSymbol = (symbol: string, locale: string) => (/^(ar|fa|he|ur)/.test(locale) ? `\u200e${symbol}\u200e` : symbol);
+
+/**
+ * The same text in pieces, so a large figure can write its currency smaller.
+ * The order stays the language's own: "GH₵ 2,450" but "2 450 GH₵" in French.
+ */
+export function moneyParts(amount: string | number | null | undefined, currency: string, locale: string): { text: string; symbol?: boolean }[] {
+  if (amount === null || amount === undefined || amount === '') return [{ text: '—' }];
   const value = typeof amount === 'number' ? amount : Number(amount);
-  if (!Number.isFinite(value)) return String(amount);
+  if (!Number.isFinite(value)) return [{ text: String(amount) }];
   const whole = Number.isInteger(value);
   try {
     const parts = new Intl.NumberFormat(locale, {
       style: 'currency', currency, currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2,
     }).formatToParts(value);
-    return parts.map((part, i) =>
-      part.type === 'currency' && i < parts.length - 1 && parts[i + 1].type !== 'literal' ? part.value + '\u00a0' : part.value,
-    ).join('');
+    const out: { text: string; symbol?: boolean }[] = [];
+    parts.forEach((part, i) => {
+      if (part.type === 'currency') {
+        const tight = i < parts.length - 1 && parts[i + 1].type !== 'literal';
+        out.push({ text: keepSymbol(part.value, locale) + (tight ? '\u00a0' : ''), symbol: true });
+        return;
+      }
+      const last = out[out.length - 1];
+      if (last && !last.symbol) last.text += part.value;
+      else out.push({ text: part.value });
+    });
+    return out;
   } catch {
-    return `${currency} ${whole ? value : value.toFixed(2)}`;
+    return [{ text: `${currency} `, symbol: true }, { text: String(whole ? value : value.toFixed(2)) }];
   }
 }
 
@@ -27,11 +51,25 @@ export function formatQuantity(value: string | number | null | undefined, locale
   return Number.isFinite(n) ? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(n) : String(value);
 }
 
+/** A date alone ("2026-12-12") is that day everywhere; read as midnight UTC it would be the day before in the Americas. */
+function dateOf(iso: string) {
+  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
+}
+
 export function formatDate(iso: string | null | undefined, locale: string) {
   if (!iso) return '—';
-  const date = new Date(iso);
+  const date = dateOf(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+}
+
+/** "12 Dec" this year, "12 Dec 2025" for another: a list of due dates reads faster without the year. */
+export function formatDay(iso: string | null | undefined, locale: string, now = new Date()) {
+  if (!iso) return '—';
+  const date = dateOf(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  if (date.getFullYear() !== now.getFullYear()) return formatDate(iso, locale);
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(date);
 }
 
 export function formatTime(iso: string | null | undefined, locale: string) {
@@ -85,7 +123,7 @@ export function currencySymbol(currency: string, locale: string) {
     const part = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
       .formatToParts(0)
       .find(p => p.type === 'currency');
-    return part?.value ?? currency;
+    return keepSymbol(part?.value ?? currency, locale);
   } catch {
     return currency;
   }

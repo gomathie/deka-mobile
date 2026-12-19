@@ -1,67 +1,60 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { Ionicons } from './icon';
+import { Ionicons, type IconName } from './icon';
+import { useFont } from './text';
 
 interface SearchBarProps {
   value: string;
   onChangeText: (value: string) => void;
-  placeholder?: string;
-  /** e.g. the scan button of the stock lookup (mockup 10). */
-  trailing?: ReactNode;
+  placeholder: string;
+  /** The scan button of the stock search. */
+  action?: { icon: IconName; label: string; onPress: () => void };
 }
 
-export function SearchBar({ value, onChangeText, placeholder, trailing }: SearchBarProps) {
+/** The search box in a list's charcoal header. */
+export function SearchBar({ value, onChangeText, placeholder, action }: SearchBarProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-
+  const font = useFont(400);
   return (
-    <View
-      style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder ?? t('common.search')}
-        accessibilityLabel={placeholder ?? t('common.search')}
-        placeholderTextColor={colors.textSecondary}
-        style={[styles.input, { color: colors.text }]}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-      />
-      {value.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.clearSearch')}
-          onPress={() => onChangeText('')}
-          hitSlop={8}>
-          <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+    <View style={styles.row}>
+      <View style={[styles.box, { backgroundColor: colors.headerControl }]}>
+        <Ionicons name="search" size={20} color={colors.onHeaderSoft} />
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          accessibilityLabel={placeholder}
+          placeholderTextColor={colors.onHeaderSoft}
+          selectionColor={colors.accent}
+          style={[styles.input, font, { color: colors.onHeader }]}
+          maxFontSizeMultiplier={1.4}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        {value.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.clearSearch')} onPress={() => onChangeText('')} hitSlop={14}>
+            <Ionicons name="close-circle" size={20} color={colors.onHeaderSoft} />
+          </Pressable>
+        ) : null}
+      </View>
+      {action ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => [styles.action, { backgroundColor: colors.accent }, pressed && styles.pressed]}>
+          <Ionicons name={action.icon} size={26} color={colors.onAccent} />
         </Pressable>
       ) : null}
-      {trailing}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    height: 48,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    height: '100%',
-  },
+  row: { flexDirection: 'row', gap: 10 },
+  box: { flex: 1, minWidth: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderRadius: 18 },
+  input: { flex: 1, minWidth: 0, fontSize: 15, paddingVertical: 8, paddingHorizontal: 0 },
+  action: { width: 52, minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.8 },
 });

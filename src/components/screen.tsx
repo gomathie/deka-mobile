@@ -1,109 +1,86 @@
-import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { createContext, useContext, type ReactNode } from 'react';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { OfflineBanner } from './offline-banner';
+import { OfflineBanner, useBanner } from './offline-banner';
+
+/** How much of the bottom the floating menu covers; 0 on screens without it. Set by the (tabs) layout. */
+export const BarSpace = createContext(0);
 
 interface ScreenProps {
-  children: ReactNode;
-  scroll?: boolean;
+  /** The charcoal block: usually a Header. It scrolls away with the page. */
+  header?: ReactNode;
+  children?: ReactNode;
+  /** Space between the blocks of the page: 8 for a list of cards, 16 for a form. */
+  gap?: number;
   refreshing?: boolean;
   onRefresh?: () => void;
-  contentContainerStyle?: StyleProp<ViewStyle>;
-  /** Fixed below the content: a form's one full-width button and its notice (lead's review). */
+  /** The page does not scroll and its content fills it: for a reader that scrolls by itself. */
+  fixed?: boolean;
+  /** Fixed below the page: a form's main button and what it says about it (lead's review). */
   footer?: ReactNode;
 }
 
-export function Screen({
-  children,
-  scroll = true,
-  refreshing,
-  onRefresh,
-  contentContainerStyle,
-  footer,
-}: ScreenProps) {
+export function Screen({ header, children, gap = 12, refreshing, onRefresh, footer, fixed }: ScreenProps) {
   const { colors } = useTheme();
-
-  if (!scroll) {
-    return (
-      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
-        <OfflineBanner />
-        <View style={[styles.staticContent, contentContainerStyle]}>{children}</View>
-      </SafeAreaView>
-    );
-  }
+  const insets = useSafeAreaInsets();
+  const bar = useContext(BarSpace);
+  const banner = useBanner();
+  const block = header ? (
+    <View style={[styles.header, { backgroundColor: colors.header }]}>
+      {/* Pulled down on an iPhone, the page shows more charcoal, not a gap. */}
+      <View style={[styles.above, { backgroundColor: colors.header }]} />
+      <View style={styles.headerContent}>{header}</View>
+    </View>
+  ) : null;
 
   return (
-    <SafeAreaView edges={footer ? ['top', 'bottom'] : ['top']} style={[styles.safe, { backgroundColor: colors.background }]}>
-      <OfflineBanner />
-      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, contentContainerStyle]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={Boolean(refreshing)}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          ) : undefined
-        }>
-        {children}
-      </ScrollView>
-      {footer ? <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>{footer}</View> : null}
+    <View style={[styles.page, { backgroundColor: colors.background }]}>
+      {/* The strip behind the phone's clock keeps its colour while the page scrolls under it. */}
+      {banner ? <OfflineBanner /> : <View style={{ height: insets.top, backgroundColor: header ? colors.header : colors.background }} />}
+      <KeyboardAvoidingView style={styles.page} behavior="padding">
+        {fixed ? (
+          <>
+            {block}
+            <View style={[styles.content, styles.page, { gap, paddingBottom: insets.bottom + 14 }]}>{children}</View>
+          </>
+        ) : (
+        <ScrollView
+          style={styles.page}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: footer ? 20 : bar || insets.bottom + 24 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={Boolean(refreshing)}
+                onRefresh={() => onRefresh()}
+                tintColor={header ? colors.onHeader : colors.text}
+                colors={[colors.onAccent]}
+                progressBackgroundColor={colors.accent}
+              />
+            ) : undefined
+          }>
+          {block}
+          <View style={[styles.content, { gap }]}>{children}</View>
+        </ScrollView>
+        )}
+        {footer ? <View style={[styles.footer, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>{footer}</View> : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
+const centred = { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' } as const;
+
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.xxl,
-    gap: Spacing.lg,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
-    gap: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  staticContent: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-  },
+  page: { flex: 1 },
+  header: { borderBottomLeftRadius: Radius.header, borderBottomRightRadius: Radius.header, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 },
+  above: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000 },
+  headerContent: { ...centred, gap: 14 },
+  content: { ...centred, paddingHorizontal: 14, paddingTop: 14 },
+  footer: { ...centred, paddingHorizontal: 14, paddingTop: 12, gap: 10 },
 });

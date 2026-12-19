@@ -1,33 +1,31 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import type { Tone } from './badge';
 import { Ionicons, type IconName } from './icon';
-
-type Tone = 'info' | 'warning' | 'danger' | 'success';
+import { Text } from './text';
 
 const ICONS: Record<Tone, IconName> = {
-  info: 'information-circle-outline',
-  warning: 'cloud-offline-outline',
-  danger: 'alert-circle-outline',
-  success: 'checkmark-circle-outline',
+  neutral: 'information-circle-outline',
+  sand: 'information-circle-outline',
+  waiting: 'cloud-offline-outline',
+  problem: 'alert-circle-outline',
+  good: 'checkmark-circle-outline',
 };
 
-/** An inline message, e.g. the offline refusal above a form's button. */
-export function Notice({ tone = 'info', message, icon }: { tone?: Tone; message: string; icon?: IconName }) {
+/** A short message above a form's button, such as why it is off. */
+export function Notice({ tone = 'neutral', message, icon }: { tone?: Tone; message: string; icon?: IconName }) {
   const { colors } = useTheme();
-  const bg = { info: colors.infoSoft, warning: colors.warningSoft, danger: colors.dangerSoft, success: colors.successSoft }[tone];
-  const fg = { info: colors.info, warning: colors.warning, danger: colors.danger, success: colors.success }[tone];
   return (
-    <View style={[styles.box, { backgroundColor: bg }]} accessibilityRole="alert">
-      <Ionicons name={icon ?? ICONS[tone]} size={18} color={fg} />
-      <Text style={[styles.text, { color: fg }]}>{message}</Text>
+    <View style={[styles.box, { backgroundColor: colors[tone] }]} accessibilityRole="alert">
+      <Ionicons name={icon ?? ICONS[tone]} size={20} color={colors.onTint} />
+      <Text size={14} color="onTint" style={styles.text}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start', padding: Spacing.md, borderRadius: Radius.md },
-  text: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  box: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 18 },
+  text: { flex: 1 },
 });

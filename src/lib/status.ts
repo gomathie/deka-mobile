@@ -1,23 +1,23 @@
 // Which chip a record shows. The state comes from the server; the app only
 // picks the words and colour. "Overdue" is the one judgement made here: an
 // unpaid invoice whose due date (from the server) is before today.
-import type { BadgeTone } from '@/components/badge';
+import type { Tone } from '@/components/badge';
 
 import type { Invoice } from './api';
 
-export type InvoiceChip = { key: 'paid' | 'not_paid' | 'partial' | 'in_payment' | 'reversed' | 'overdue'; tone: BadgeTone };
+export type InvoiceChip = { key: 'paid' | 'not_paid' | 'partial' | 'in_payment' | 'reversed' | 'overdue'; tone: Tone };
 
 export function invoiceChip(invoice: Pick<Invoice, 'payment_state' | 'invoice_date_due'>, today: string): InvoiceChip {
   switch (invoice.payment_state) {
     case 'paid':
-      return { key: 'paid', tone: 'success' };
+      return { key: 'paid', tone: 'good' };
     case 'in_payment':
-      return { key: 'in_payment', tone: 'info' };
+      return { key: 'in_payment', tone: 'neutral' };
     case 'reversed':
-      return { key: 'reversed', tone: 'neutral' };
+      return { key: 'reversed', tone: 'sand' };
   }
-  if (invoice.invoice_date_due && invoice.invoice_date_due.slice(0, 10) < today) return { key: 'overdue', tone: 'danger' };
-  return { key: invoice.payment_state === 'partial' ? 'partial' : 'not_paid', tone: 'warning' };
+  if (invoice.invoice_date_due && invoice.invoice_date_due.slice(0, 10) < today) return { key: 'overdue', tone: 'problem' };
+  return { key: invoice.payment_state === 'partial' ? 'partial' : 'not_paid', tone: 'sand' };
 }
 
 /** An unpaid amount is left on the invoice (as the server says). */

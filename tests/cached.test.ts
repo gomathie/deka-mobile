@@ -16,6 +16,16 @@ it('never covers a refusal with an old copy', async () => {
   await expect(readThrough(cache, 'invoices', async () => { throw new RequestError(403, 'Not allowed'); })).rejects.toThrow('Not allowed');
 });
 
+// Why: a procedure taken back on the web must not return on a phone offline (lead, 2026-12-19).
+it('forgets the copy of something that is gone, and only of that', async () => {
+  const cache = memoryCache();
+  await readThrough(cache, 'procedure:3', async () => 'old steps');
+  await readThrough(cache, 'procedure:4', async () => 'kept steps');
+  await expect(readThrough(cache, 'procedure:3', async () => { throw new RequestError(404, 'Not found.'); })).rejects.toThrow('Not found.');
+  await expect(readThrough(cache, 'procedure:3', async () => { throw new TypeError('offline'); })).rejects.toThrow('offline');
+  expect((await cache.read('procedure:4'))?.data).toBe('kept steps');
+});
+
 it('fails plainly offline when nothing was saved before', async () => {
   await expect(readThrough(memoryCache(), 'x', async () => { throw new TypeError('offline'); })).rejects.toThrow('offline');
 });

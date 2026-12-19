@@ -1,14 +1,16 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { i18n, LANGUAGE_NAMES, LANGUAGES, type Language } from '@/i18n';
 import { useApp } from '@/state/app';
 
 import { Ionicons } from './icon';
-import { PickerField, Sheet, SheetOptions } from './sheet';
+import { ListRow } from './list';
+import { Sheet, SheetOptions } from './sheet';
+import { Text } from './text';
 
 // Seven languages no longer fit a row of buttons (they did with two), so the
 // choice is a sheet, each language written in its own name.
@@ -26,23 +28,33 @@ export function useChooseLanguage() {
   }, [setLanguage]);
 }
 
-/** The language field on More. */
-export function LanguageField() {
+function LanguageSheet({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const { t } = useTranslation();
   const { language } = useApp();
   const choose = useChooseLanguage();
+  return (
+    <Sheet visible={open} onClose={() => setOpen(false)} title={t('more.language')}>
+      <SheetOptions options={OPTIONS} value={language} onChoose={value => { setOpen(false); void choose(value); }} />
+    </Sheet>
+  );
+}
+
+/** The language row on More. */
+export function LanguageRow() {
+  const { t } = useTranslation();
+  const { language } = useApp();
   const [open, setOpen] = useState(false);
   return (
-    <PickerField
-      label={t('more.language')}
-      icon="language-outline"
-      options={OPTIONS}
-      value={language}
-      placeholder={LANGUAGE_NAMES[language]}
-      onChange={value => void choose(value)}
-      open={open}
-      setOpen={setOpen}
-    />
+    <>
+      <ListRow
+        icon="globe-outline"
+        title={t('more.language')}
+        subtitle={LANGUAGE_NAMES[language]}
+        accessibilityLabel={`${t('more.language')}: ${LANGUAGE_NAMES[language]}`}
+        onPress={() => setOpen(true)}
+      />
+      <LanguageSheet open={open} setOpen={setOpen} />
+    </>
   );
 }
 
@@ -51,29 +63,23 @@ export function LanguageLink() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { language } = useApp();
-  const choose = useChooseLanguage();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t('more.language')}: ${LANGUAGE_NAMES[language]}`}
-        hitSlop={10}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-        <Ionicons name="language-outline" size={17} color={colors.textSecondary} />
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{LANGUAGE_NAMES[language]}</Text>
-        <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+        <Ionicons name="globe-outline" size={20} color={colors.textSecondary} />
+        <Text weight={500} color="textSecondary">{LANGUAGE_NAMES[language]}</Text>
       </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title={t('more.language')}>
-        <SheetOptions options={OPTIONS} value={language} onChoose={value => { setOpen(false); void choose(value); }} />
-      </Sheet>
+      <LanguageSheet open={open} setOpen={setOpen} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'center', marginTop: Spacing.sm, paddingVertical: 6 },
-  label: { fontSize: 14, fontWeight: '700' },
+  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'center', minHeight: TouchTarget, paddingHorizontal: 16 },
   pressed: { opacity: 0.6 },
 });

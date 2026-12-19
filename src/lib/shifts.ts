@@ -1,31 +1,25 @@
-import { isoWithZone } from './format';
+import { localDate } from './format';
 
-export type ShiftName = 'morning' | 'afternoon' | 'night';
-export const SHIFTS: ShiftName[] = ['morning', 'afternoon', 'night'];
+/** The names the server uses today; a factory may have others, which are shown as they are. */
+const KNOWN = ['morning', 'afternoon', 'night'];
+export const isKnownShift = (name: string) => KNOWN.includes(name);
 
-// The factory's three shifts (mockup 19: "6:00 am to 2:00 pm"). Times are
-// sent with the phone's zone, as the server asks (lead, 2026-12-18).
-const HOURS: Record<ShiftName, [number, number]> = { morning: [6, 14], afternoon: [14, 22], night: [22, 6] };
-
-/** The shift running now, or just finished: the one a person records. */
-export function currentShift(now = new Date()): ShiftName {
+/**
+ * The shift to offer first: the one running now. Only a starting point, so
+ * the app shows no hours: the server does not send them, and each factory
+ * sets its own.
+ */
+export function likelyShift(names: string[], now = new Date()) {
   const hour = now.getHours();
-  if (hour >= 6 && hour < 14) return 'morning';
-  if (hour >= 14 && hour < 22) return 'afternoon';
-  return 'night';
+  const name = hour >= 6 && hour < 14 ? 'morning' : hour >= 14 && hour < 22 ? 'afternoon' : 'night';
+  return names.includes(name) ? name : names[0];
 }
 
 /**
- * Start and end of a shift on the day it is recorded. A night shift recorded
- * before noon is last night's (22:00 yesterday to 6:00 today); later in the
- * day it is tonight's.
+ * The day to offer for a shift. A night shift recorded before noon is last
+ * night's, so it starts at yesterday; the person can change it.
  */
-export function shiftWindow(name: ShiftName, now = new Date()) {
-  const [from, to] = HOURS[name];
-  const day = (offset: number, hour: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, 0, 0);
-  if (name !== 'night') return { started_at: isoWithZone(day(0, from)), ended_at: isoWithZone(day(0, to)) };
-  const lastNight = now.getHours() < 12;
-  return lastNight
-    ? { started_at: isoWithZone(day(-1, from)), ended_at: isoWithZone(day(0, to)) }
-    : { started_at: isoWithZone(day(0, from)), ended_at: isoWithZone(day(1, to)) };
+export function likelyDay(name: string | undefined, now = new Date()) {
+  const lastNight = name === 'night' && now.getHours() < 12;
+  return localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (lastNight ? 1 : 0), 12));
 }

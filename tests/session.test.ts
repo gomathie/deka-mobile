@@ -88,7 +88,7 @@ it('ignores a late 401 from a previous session', async () => {
 it('resumes offline from the last profile, and a 401 on the next call still wipes it', async () => {
   const { client, wipe, signedOut, reply, saveToken } = fixture();
   saveToken('fixture');
-  client.resume({ profile: { user: { id: 1, locale: 'en', name: 'A' }, companies: [{ id: 7, name: 'N', currency: 'GHS' }], capabilities: {} }, company: 7 });
+  client.resume({ profile: { user: { id: 1, language: 'en', name: 'A' }, companies: [{ id: 7, name: 'N', currency: 'GHS' }], capabilities: {} }, company: 7 });
   expect(client.company).toBe(7);
   reply(401, {});
   await expect(client.request('/attention')).rejects.toThrow('session');

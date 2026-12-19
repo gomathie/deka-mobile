@@ -65,6 +65,9 @@ export const sqliteCache: CacheStore = {
       key, JSON.stringify(data), savedAt,
     );
   },
+  async remove(key) {
+    await (await db()).runAsync('DELETE FROM cache WHERE key = ?', key);
+  },
   async clear() {
     await (await db()).runAsync('DELETE FROM cache');
   },

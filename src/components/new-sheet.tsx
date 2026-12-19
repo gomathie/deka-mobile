@@ -1,46 +1,54 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing, TouchTarget } from '@/constants/theme';
+import { Radius, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { NewAction } from '@/lib/areas';
 
 import { Ionicons } from './icon';
 import { Sheet } from './sheet';
+import { Text } from './text';
 
-/** What the "New" button opens: the things this person can record from the phone. */
+// The first action is the one this person records most, so it is the amber one.
+const LOOK: { bg: ThemeColor; fg: ThemeColor }[] = [
+  { bg: 'accent', fg: 'onAccent' },
+  { bg: 'sand', fg: 'onTint' },
+  { bg: 'neutral', fg: 'onTint' },
+  { bg: 'surface', fg: 'text' },
+];
+
+/** What the New button opens: the things this person can record from the phone. */
 export function NewSheet({ visible, onClose, actions }: { visible: boolean; onClose: () => void; actions: NewAction[] }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={t('new.title')}>
-      {actions.map(action => (
-        <Pressable
-          key={action.key}
-          accessibilityRole="button"
-          onPress={() => { onClose(); router.push(action.href); }}
-          style={({ pressed }) => [styles.row, { borderTopColor: colors.border }, pressed && styles.pressed]}>
-          <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name={action.icon} size={22} color={colors.primary} />
-          </View>
-          <View style={styles.text}>
-            <Text style={[styles.label, { color: colors.text }]}>{t(`new.${action.key}`)}</Text>
-            <Text style={[styles.note, { color: colors.textSecondary }]}>{t(`new.${action.key}Note`)}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={I18nManager.isRTL ? styles.flip : undefined} />
-        </Pressable>
-      ))}
+      <View style={styles.grid}>
+        {actions.map((action, i) => {
+          const { bg, fg } = LOOK[i % LOOK.length];
+          return (
+            <Pressable
+              key={action.key}
+              accessibilityRole="button"
+              onPress={() => { onClose(); router.push(action.href); }}
+              style={({ pressed }) => [styles.tile, { backgroundColor: colors[bg] }, pressed && styles.pressed]}>
+              <Ionicons name={action.icon} size={30} color={colors[fg]} />
+              <View style={styles.words}>
+                <Text size={16} weight={600} color={fg}>{t(`new.${action.key}`)}</Text>
+                <Text size={13} color={fg}>{t(`new.${action.key}Note`)}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: TouchTarget + 16, paddingVertical: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  icon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 2 },
-  label: { fontSize: 15, fontWeight: '700' },
-  note: { fontSize: 12.5 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexBasis: '46%', flexGrow: 1, minHeight: 126, borderRadius: Radius.card, paddingHorizontal: 16, paddingVertical: 14, justifyContent: 'space-between', gap: 12 },
+  words: { gap: 3 },
   pressed: { opacity: 0.8 },
-  flip: { transform: [{ scaleX: -1 }] },
 });

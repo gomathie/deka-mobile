@@ -1,11 +1,11 @@
 import type { Transfer } from './api';
-import { formatDate, formatTime, localDate } from './format';
+import { formatDay, formatTime, localDate } from './format';
 
-/** "11:00" (or "Today, 11:00" when a label is given) for today, else "18 Dec 2026, 11:00". */
+/** "11:00" (or "Today, 11:00" when a label is given) for today, else "18 Dec, 11:00". */
 export function when(iso: string | null, lang: string, today: string, todayLabel?: string) {
   if (!iso) return '';
   const isToday = localDate(new Date(iso)) === today;
-  const day = isToday ? todayLabel : formatDate(iso, lang);
+  const day = isToday ? todayLabel : formatDay(iso, lang);
   return `${day ? day + ', ' : ''}${formatTime(iso, lang)}`;
 }
 

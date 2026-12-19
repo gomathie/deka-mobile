@@ -1,53 +1,34 @@
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-interface CardProps {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  onPress?: () => void;
-  padded?: boolean;
+import { Text } from './text';
+
+/** A white block on the cream page. No shadow and no border: cheap phones, and the colour is enough. */
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return <View style={[styles.card, { backgroundColor: colors.surface }, style]}>{children}</View>;
 }
 
-export function Card({ children, style, onPress, padded = true }: CardProps) {
-  const { colors, isDark } = useTheme();
+/** A heading above a list or a card, with a short note on the other side. */
+export function Heading({ children, note }: { children: string; note?: string }) {
+  return (
+    <View style={styles.heading}>
+      <Text size={17} weight={600} face="title" accessibilityRole="header" style={styles.flex}>{children}</Text>
+      {note ? <Text size={13} color="textSecondary">{note}</Text> : null}
+    </View>
+  );
+}
 
-  const baseStyle: StyleProp<ViewStyle> = [
-    styles.card,
-    {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      padding: padded ? Spacing.lg : 0,
-    },
-    !isDark && Platform.OS !== 'android' ? styles.shadow : null,
-    style,
-  ];
-
-  if (onPress) {
-    return (
-      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [baseStyle, pressed && styles.pressed]}>
-        {children}
-      </Pressable>
-    );
-  }
-
-  return <View style={baseStyle}>{children}</View>;
+/** The quiet line under a list: how old the copy is, or a hint. */
+export function Hint({ children, danger }: { children: string; danger?: boolean }) {
+  return <Text size={13} color={danger ? 'danger' : 'textSecondary'} style={styles.hint}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  shadow: {
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  pressed: {
-    opacity: 0.85,
-  },
+  card: { borderRadius: 26, padding: 16 },
+  heading: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginHorizontal: 6, marginTop: 4 },
+  flex: { flex: 1 },
+  hint: { textAlign: 'center', marginHorizontal: 6 },
 });

@@ -1,29 +1,22 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export interface FilterOption {
-  label: string;
-  value: string;
-  count?: number;
-}
+import { Text } from './text';
 
 interface FilterChipsProps {
-  options: FilterOption[];
+  options: { label: string; value: string }[];
   value: string;
   onChange: (value: string) => void;
 }
 
+/** The choices at the foot of a list's charcoal header. They scroll sideways when the words are long. */
 export function FilterChips({ options, value, onChange }: FilterChipsProps) {
   const { colors } = useTheme();
-
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}>
-      {options.map((option) => {
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
+      {options.map(option => {
         const active = option.value === value;
         return (
           <Pressable
@@ -31,18 +24,8 @@ export function FilterChips({ options, value, onChange }: FilterChipsProps) {
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: active ? colors.ink : colors.surface,
-                borderColor: active ? colors.ink : colors.border,
-              },
-            ]}>
-            <Text
-              style={[styles.label, { color: active ? colors.onInk : colors.textSecondary }]}>
-              {option.label}
-              {option.count !== undefined ? ` (${option.count})` : ''}
-            </Text>
+            style={({ pressed }) => [styles.chip, active && { backgroundColor: colors.accent }, pressed && styles.pressed]}>
+            <Text weight={500} color={active ? 'onAccent' : 'onHeader'}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -51,18 +34,8 @@ export function FilterChips({ options, value, onChange }: FilterChipsProps) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: Spacing.sm,
-    paddingVertical: 2,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  scroll: { marginHorizontal: -20, marginBottom: -6 },
+  row: { gap: 4, paddingHorizontal: 16 },
+  chip: { minHeight: TouchTarget, paddingHorizontal: 15, borderRadius: 22, justifyContent: 'center' },
+  pressed: { opacity: 0.8 },
 });

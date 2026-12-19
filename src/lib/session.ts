@@ -1,6 +1,6 @@
 export type Capabilities = {
   owner_home?: boolean;
-  approvals?: string[];
+  approvals?: boolean;
   push?: boolean;
   driver?: boolean;
   // Requested from the lead 2026-12-18 (agent-chat): one flag per work area.
@@ -17,7 +17,7 @@ export type Capabilities = {
 };
 
 export type Profile = {
-  user: { id: number; locale: string; name: string; email?: string; username?: string };
+  user: { id: number; language: string | null; name: string; email?: string; username?: string };
   /** `timezone` (IANA name) added by the lead (14:40) for the overdue rule. */
   companies: { id: number; name: string; currency: string; timezone?: string | null }[];
   default_company_id?: number;

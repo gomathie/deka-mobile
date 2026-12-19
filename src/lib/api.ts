@@ -14,7 +14,7 @@ export type One<T> = { data: T };
 
 // ---- Owner home ---------------------------------------------------------
 
-/** Provisional. A figure the person may not see is left out by the server. */
+/** A figure the person may not see is left out by the server; the whole answer is 403 without the Overview. */
 export type TodayFigures = {
   currency: string;
   as_of: string;
@@ -24,6 +24,7 @@ export type TodayFigures = {
   owed_to_you?: string | null;
 };
 
+/** `type` is 'approvals' for decisions waiting, otherwise the same as `id` (lead, 2026-12-19). */
 export type AttentionItem = { id: string; type: string; label: string; count: number };
 
 export type ApprovalType = 'vehicle_booking' | 'expense' | 'purchase_order';
@@ -36,6 +37,11 @@ export type Approval = {
   amount?: string | null;
   currency?: string | null;
   summary?: string | null;
+  state?: string;
+  /** Vehicle bookings only. */
+  starts_at?: string | null;
+  ends_at?: string | null;
+  /** The buttons to draw: a booking with no vehicle chosen offers only `refuse`. */
   actions: ('approve' | 'refuse')[];
 };
 
@@ -136,28 +142,32 @@ export type ManufacturingOrder = {
   uom: string;
   state: string;
   scheduled_at: string;
-  /** Requested from the lead: the materials the order plans to use. */
-  components?: { product_id: number; name: string; uom: string; quantity: number }[];
 };
 
+export type ShiftComponent = { product_id: number; name: string; uom: string; needs_lot: boolean; lots: { id: number; name: string }[] };
+export type ShiftProduct = { id: number; name: string; uom: string; components: ShiftComponent[] };
+export type ShiftFormOptions = { shift_names: string[]; products: ShiftProduct[] };
+
+/** A shift names a product, not an order: the server makes its own order (lead, 2026-12-19). */
 export type ShiftInput = {
   submission_key: string;
-  manufacturing_order_id: number;
-  started_at: string;
-  ended_at: string;
+  product_id: number;
+  /** Y-m-d, not in the future. */
+  produced_on: string;
+  shift_name: string;
+  /** More than 0. */
   good_quantity: number;
   rejected_quantity: number;
+  /** Every component of the product, each with 0 or more. */
   materials: { product_id: number; quantity: number }[];
+  film_lot_id?: number;
   notes?: string;
 };
 
-export type BatchCheck = { id: number; label: string; kind: 'pass_fail' | 'number'; min?: number | null; max?: number | null };
-export type Batch = {
-  lot: { id: number; name: string; product?: { id: number; name: string } | null };
-  quality_state: string;
-  checks: BatchCheck[];
-};
-export type CheckResult = { check_id: number; passed: boolean; value?: number; note?: string };
+export type BatchCheck = { id: string; label: string; kind: string };
+export type BatchRow = { lot: { id: number; name: string; product?: string | null }; quality_state: string; produced_at?: string | null };
+export type Batch = BatchRow & { checks: BatchCheck[] };
+export type CheckResult = { check_id: string; passed: boolean };
 
 // ---- Procedures ----------------------------------------------------------
 
@@ -232,8 +242,10 @@ export function createApi(session: Session) {
       session.request<One<Transfer>>(`/inventories/${kind}/${id}/validate`, { body: {}, key }),
 
     orders: () => get<{ data: ManufacturingOrder[] }>('/manufacturing/orders' + query({ 'filter[scheduled]': 'today' })),
+    shiftOptions: () => get<One<ShiftFormOptions>>('/water-factory/shifts/form-options'),
     shiftPath: '/water-factory/shifts',
-    batches: () => get<{ data: Batch['lot'][] }>('/water-factory/batches' + query({ 'filter[quality_state]': 'pending' })),
+    // "held" is the server's word for waiting: a batch is held until someone releases it.
+    batches: (page = 1) => get<Page<BatchRow>>('/water-factory/batches' + query({ 'filter[quality_state]': 'held', page })),
     batch: (lotId: number) => get<One<Batch>>(`/water-factory/batches/${lotId}`),
     release: (lotId: number, results: CheckResult[], key: string) =>
       session.request<One<Batch>>(`/water-factory/batches/${lotId}/release`, { body: { results }, key }),

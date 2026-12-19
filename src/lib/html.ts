@@ -84,14 +84,17 @@ export function readerNavigation(request: { url: string; navigationType?: string
   return tapped && request.url.toLowerCase().startsWith('https://') ? 'open' : 'block';
 }
 
-export function readerDocument(body: string, options: { dark: boolean; rtl: boolean; lang: string }) {
-  const fg = options.dark ? '#e8f1ee' : '#142f38';
-  const bg = options.dark ? '#0c1a1d' : '#f4f7f5';
-  const accent = options.dark ? '#5fd0b5' : '#167966';
-  return `<!DOCTYPE html><html lang="${options.lang.replace(/[^a-z-]/gi, '')}" dir="${options.rtl ? 'rtl' : 'ltr'}"><head>
+type ReaderLook = { fg: string; bg: string; soft: string; onSoft: string; line: string; rtl: boolean; lang: string };
+
+/** Links are underlined in the text colour: amber on white is too pale to read. */
+export function readerDocument(body: string, { fg, bg, soft, onSoft, line, rtl, lang }: ReaderLook) {
+  return `<!DOCTYPE html><html lang="${lang.replace(/[^a-z-]/gi, '')}" dir="${rtl ? 'rtl' : 'ltr'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<style>body{margin:0;padding:4px 2px 32px;font:16px/1.6 system-ui,sans-serif;color:${fg};background:${bg};word-wrap:break-word}
-h1,h2,h3{line-height:1.25}a{color:${accent}}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c9d8d3;padding:6px}</style>
+<style>body{margin:0;padding:18px 18px 32px;font:16px/1.6 system-ui,sans-serif;color:${fg};background:${bg};word-wrap:break-word}
+h1,h2,h3{line-height:1.25;font-weight:600}h1{font-size:20px}h2,h3{font-size:17px}a{color:${fg};text-decoration:underline}img{max-width:100%;height:auto;border-radius:12px}
+ol{list-style:none;margin:0;padding:0;counter-reset:n}ol>li{counter-increment:n;position:relative;min-height:32px;padding-inline-start:44px;margin:0 0 14px}
+ol>li::before{content:counter(n);position:absolute;inset-inline-start:0;top:0;width:32px;height:32px;border-radius:12px;background:${soft};color:${onSoft};text-align:center;line-height:32px;font-weight:600}
+table{border-collapse:collapse;width:100%}th{text-align:start}td,th{border:1px solid ${line};padding:6px}</style>
 </head><body>${sanitizeHtml(body)}</body></html>`;
 }

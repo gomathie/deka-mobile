@@ -8,16 +8,14 @@
     "scheme": "dekaerp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "supportsTablet": true,
       "bundleIdentifier": "com.deka.erp"
     },
     "android": {
       "package": "com.deka.erp",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1F3A",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -34,9 +32,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B1F3A",
+          "backgroundColor": "#1F2933",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
       "expo-localization",
@@ -60,7 +58,8 @@
       [
         "expo-notifications",
         {
-          "color": "#167966"
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FF9F1C"
         }
       ],
       "expo-secure-store",

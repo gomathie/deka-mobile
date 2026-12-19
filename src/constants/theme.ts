@@ -1,104 +1,68 @@
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
-// Palette from the approved mockup (docs/mockups/release-one.html, screens
-// 01-05, approved by the lead for the owner on 2026-12-18): deep green,
-// calm cards, a dark figure card. Dark mode keeps the same hues.
+// The DEKA brand, approved by the owner on 2026-12-19 (protected decision
+// "Brand colours", AGENTS.md). Mockup: docs/mockups/release-one-brand.html.
+// Charcoal, amber, sand and cream are the website's own colours; the green,
+// pink and red for states are derived from them for the app.
+//
+// Two rules a screen must not break:
+// - Amber carries charcoal words, never white (white on amber is 2.1 to 1),
+//   and amber is never small text or an icon on cream or white.
+// - The "waiting" tint means a status. A quiet tile uses sand.
 export const Colors = {
   light: {
-    primary: '#167966',
-    primarySoft: '#DFF3EB',
-    onPrimary: '#FFFFFF',
-    accent: '#955D18',
-    accentSoft: '#FFF0D7',
-    background: '#F4F7F5',
+    header: '#1F2933',
+    headerControl: '#33414D',
+    onHeader: '#FFFFFF',
+    onHeaderSoft: '#BDB9B0',
+    accent: '#FF9F1C',
+    onAccent: '#1F2933',
+    background: '#F3F0EA',
     surface: '#FFFFFF',
-    surfaceAlt: '#EEF4F1',
-    border: '#E2ECE7',
-    text: '#142F38',
-    textSecondary: '#5F7572',
-    textMuted: '#80928E',
-    success: '#157966',
-    successSoft: '#E2F4EA',
-    warning: '#955D18',
-    warningSoft: '#FFF0D7',
-    danger: '#9A443F',
-    dangerSoft: '#FCE9E7',
-    info: '#2F6481',
-    infoSoft: '#E3EEF5',
-    ink: '#123440',
-    onInk: '#FFFFFF',
-    onInkSecondary: '#B4D1C9',
-    tabInactive: '#80918E',
-    overlay: 'rgba(20, 47, 56, 0.45)',
+    text: '#1F2933',
+    textSecondary: '#56626E',
+    border: '#E6E2DA',
+    onTint: '#1F2933',
+    sand: '#E6E2DA',
+    waiting: '#FFDDA8',
+    neutral: '#D6CEC2',
+    problem: '#F7CDC5',
+    onProblem: '#6E1A10',
+    good: '#CBE5D2',
+    danger: '#A32A1C',
+    countBadge: '#1F2933',
+    overlay: 'rgba(21, 27, 33, 0.6)',
   },
   dark: {
-    primary: '#5FD0B5',
-    primarySoft: '#16403A',
-    onPrimary: '#06201B',
-    accent: '#F0B964',
-    accentSoft: '#4A3413',
-    background: '#0C1A1D',
-    surface: '#132529',
-    surfaceAlt: '#1A3035',
-    border: '#24393E',
-    text: '#E8F1EE',
-    textSecondary: '#9DB5AF',
-    textMuted: '#7D948F',
-    success: '#5FD0B5',
-    successSoft: '#16403A',
-    warning: '#F0B964',
-    warningSoft: '#4A3413',
-    danger: '#F09A92',
-    dangerSoft: '#4D2320',
-    info: '#8CC4E6',
-    infoSoft: '#1B3746',
-    ink: '#0F2E38',
-    onInk: '#FFFFFF',
-    onInkSecondary: '#A9C9C0',
-    tabInactive: '#6F8783',
-    overlay: 'rgba(0, 0, 0, 0.6)',
+    header: '#2A3641',
+    headerControl: '#3A4754',
+    onHeader: '#FFFFFF',
+    onHeaderSoft: '#BDB9B0',
+    accent: '#FF9F1C',
+    onAccent: '#1F2933',
+    background: '#151B21',
+    surface: '#202A34',
+    text: '#F0EDE7',
+    textSecondary: '#AFACA3',
+    border: '#33404C',
+    onTint: '#1F2933',
+    sand: '#CFCAC0',
+    waiting: '#F2C98C',
+    neutral: '#BDB4A6',
+    problem: '#EBB5AB',
+    onProblem: '#6E1A10',
+    good: '#A9D3B5',
+    danger: '#F0A79C',
+    countBadge: '#0F151A',
+    overlay: 'rgba(21, 27, 33, 0.6)',
   },
 } as const;
 
 export type ThemeColors = { [K in keyof typeof Colors.light]: string };
 export type ThemeColor = keyof ThemeColors;
 
-/** The approved hero card (today's sales): a green gradient. */
-export const HeroGradient = 'linear-gradient(145deg, #103E3D, #197A69)';
+export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'system-ui',
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-} as const;
-
-export const Radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  full: 999,
-} as const;
+/** Corner sizes: a field, a button, a card, a large card, the header. */
+export const Radius = { field: 20, button: 22, card: 24, large: 28, header: 34, sheet: 36 } as const;
 
 /** Big enough for a thumb, or a gloved finger on the factory floor. */
 export const TouchTarget = 48;

@@ -7,7 +7,7 @@ it('removes scripts, event handlers and active content from a procedure', () => 
 });
 
 it('keeps the reader page off the network and without JavaScript', () => {
-  const page = readerDocument('<p>Hi</p>', { dark: false, rtl: true, lang: 'ar' });
+  const page = readerDocument('<p>Hi</p>', { fg: '#1F2933', bg: '#FFFFFF', soft: '#E6E2DA', onSoft: '#1F2933', line: '#E6E2DA', rtl: true, lang: 'ar' });
   expect(page).toContain("default-src 'none'");
   expect(page).toContain('dir="rtl"');
   expect(page).toContain('<p>Hi</p>');

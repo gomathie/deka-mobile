@@ -1,23 +1,18 @@
 import type { BatchCheck, CheckResult } from './api';
 
-export type Answer = { passed?: boolean; value?: string };
+/** What the person chose for each check: true is Pass, false is Fail. */
+export type Answers = Record<string, boolean | undefined>;
 
 /**
- * One check's result as the release call sends it. A number outside its
- * range is marked failed here so the screen can say so at once; the server
- * judges the results again on release (the app never decides alone).
+ * The checklist as the release call sends it. Every check is Pass or Fail
+ * (lead, 2026-12-19); the server judges them again on release, so this only
+ * tells the screen which button to offer.
  */
-export function checkResult(check: BatchCheck, answer: Answer | undefined): CheckResult | undefined {
-  if (check.kind === 'pass_fail') return answer?.passed === undefined ? undefined : { check_id: check.id, passed: answer.passed };
-  const text = answer?.value?.trim() ?? '';
-  const value = Number(text.replace(',', '.'));
-  if (text === '' || !Number.isFinite(value)) return undefined;
-  const inRange = (check.min == null || value >= check.min) && (check.max == null || value <= check.max);
-  return { check_id: check.id, passed: inRange, value };
-}
-
-export function checklist(checks: BatchCheck[], answers: Record<number, Answer>) {
-  const results = checks.map(check => checkResult(check, answers[check.id])).filter((r): r is CheckResult => r !== undefined);
+export function checklist(checks: BatchCheck[], answers: Answers) {
+  const results = checks.flatMap((check): CheckResult[] => {
+    const passed = answers[check.id];
+    return passed === undefined ? [] : [{ check_id: check.id, passed }];
+  });
   const failed = results.some(r => !r.passed);
   return { results, done: results.length, total: checks.length, failed, canRelease: results.length === checks.length && !failed };
 }

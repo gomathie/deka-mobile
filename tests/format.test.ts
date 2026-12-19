@@ -1,4 +1,4 @@
-import { formatMoney, formatPercent, isoWithZone, localDate, todayIn } from '../src/lib/format';
+import { currencySymbol, formatDay, formatMoney, formatPercent, isoWithZone, localDate, moneyParts, todayIn } from '../src/lib/format';
 
 it('shows the server amount as it is, in the reader language', () => {
   expect(formatMoney('2450.0000', 'GHS', 'en')).toBe('GH₵\u00a02,450');
@@ -26,4 +26,30 @@ it('gives today in the company time zone, and the phone day when the zone is unk
 it('writes a discount percentage in the reader language', () => {
   expect(formatPercent('10.00', 'en')).toBe('10%');
   expect(formatPercent(12.5, 'fr')).toMatch(/^12,5\s?%$/);
+});
+
+// Why: a large figure writes its currency smaller, but the words must stay the
+// same text and the same order as everywhere else.
+it('splits an amount without changing it, the currency where the language puts it', () => {
+  for (const locale of ['en', 'fr', 'ru', 'ar']) {
+    const parts = moneyParts('24800.50', 'GHS', locale);
+    expect(parts.map(part => part.text).join('')).toBe(formatMoney('24800.50', 'GHS', locale));
+    expect(parts.filter(part => part.symbol)).toHaveLength(1);
+  }
+  expect(moneyParts('2450', 'GHS', 'en')[0].symbol).toBe(true);
+  expect(moneyParts('2450', 'GHS', 'fr').at(-1)?.symbol).toBe(true);
+  expect(moneyParts(null, 'GHS', 'en')).toEqual([{ text: '—' }]);
+});
+
+it('leaves out the year only when it is this year', () => {
+  const now = new Date(2026, 11, 19);
+  expect(formatDay('2026-12-12', 'en', now)).toBe('Dec 12');
+  expect(formatDay('2025-12-12', 'en', now)).toBe('Dec 12, 2025');
+});
+
+// Why: without the marks an Arabic screen showed "₵GH" instead of "GH₵".
+it('keeps the currency sign in one piece in Arabic', () => {
+  expect(formatMoney('2450', 'GHS', 'ar')).toContain('\u200eGH₵\u200e');
+  expect(currencySymbol('GHS', 'ar')).toBe('\u200eGH₵\u200e');
+  expect(currencySymbol('GHS', 'en')).toBe('GH₵');
 });
