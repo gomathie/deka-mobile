@@ -354,7 +354,7 @@ export const sw: Translation = {
     shift: 'Zamu',
     shifts: { morning: 'Asubuhi', afternoon: 'Mchana', night: 'Usiku' },
     good: 'Nzuri ({{uom}})',
-    rejected: 'Zilizokataliwa ({{uom}})',
+    rejected: 'Vifuko vilivyokataliwa',
     materials: 'Malighafi zilizotumika',
     note: 'Maelezo',
     save: 'Hifadhi zamu',

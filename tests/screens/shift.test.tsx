@@ -51,7 +51,8 @@ it('offline: the shift is queued once, keyed by its submission_key, and not sent
   await choose(/^Product/, 'Sachet water');
   await choose(/^Shift:/, 'Afternoon');
   await fireEvent.changeText(screen.getByLabelText('Good bags'), '300');
-  await fireEvent.changeText(screen.getByLabelText('Rejected bags'), '4');
+  // Sachets, as on the web: counted as bags, the waste would be 30 times too low.
+  await fireEvent.changeText(screen.getByLabelText('Rejected sachets'), '4');
   await fireEvent.changeText(screen.getByLabelText('Film roll'), '24,5');
   await fireEvent.changeText(screen.getByLabelText('Outer bag'), '0');
   await choose(/^Film roll: lot used/, 'FILM-0071');

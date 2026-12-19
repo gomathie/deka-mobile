@@ -353,7 +353,7 @@ export const en = {
     shift: 'Shift',
     shifts: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' },
     good: 'Good {{uom}}',
-    rejected: 'Rejected {{uom}}',
+    rejected: 'Rejected sachets',
     materials: 'Materials used',
     note: 'Note',
     save: 'Save shift',

@@ -357,7 +357,7 @@ export const pt: Translation = {
     shift: 'Turno',
     shifts: { morning: 'Manhã', afternoon: 'Tarde', night: 'Noite' },
     good: 'Bons ({{uom}})',
-    rejected: 'Rejeitados ({{uom}})',
+    rejected: 'Sachês rejeitados',
     materials: 'Materiais usados',
     note: 'Observação',
     save: 'Salvar turno',

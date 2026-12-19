@@ -360,7 +360,7 @@ export const ru: Translation = {
     shift: 'Смена',
     shifts: { morning: 'Утро', afternoon: 'День', night: 'Ночь' },
     good: 'Годные, {{uom}}',
-    rejected: 'Брак, {{uom}}',
+    rejected: 'Отклонённые пакетики',
     materials: 'Использованные материалы',
     note: 'Заметка',
     save: 'Сохранить смену',

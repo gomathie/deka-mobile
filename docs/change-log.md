@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-19, Rejected output is counted in sachets
+
+**Why:** the shift form asked for "Rejected bags", in the product's unit. The server saves the number as `rejected_sachets` and the factory report works out waste from it, 30 sachets to a bag, so waste would have been up to 30 times too low.
+**How:** the label is "Rejected sachets" in all seven languages, in the web form's own words (`shift.rejected`).
+**Benefit:** phone and web count the same thing.
+**Trade-off / risk:** for bottled water the word is wrong, as it is on the web; asked the lead.
+**Verification actually run:** `npx jest`: 32 suites, 190 passed. `npx tsc --noEmit`: exit 0, after writing the route types again. `npx expo lint`: exit 0.
+**Rollback:** revert the commit.
+
 ## 2026-12-19, The approved DEKA design in every screen, on the batch 1 and 2 shapes
 
 **Why:** the owner approved the brand mockup ("mock up approved"; agent-chat 11:32) and the lead asked to build it, shared pieces first. The lead's final shapes of 10:58 also changed several screens, so both were done together rather than touching each screen twice.

@@ -1132,8 +1132,9 @@ looked at 40 screens in a browser: light, dark, Arabic, Russian, French.
    the same as one nobody has checked. So it stays in the waiting list and the
    phone cannot show why it was held. Could the list and the detail also send
    `reason` (empty when nobody held it)?
-2. **Rejected quantity.** The web labels it "Rejected sachets" while the good
-   quantity is in the product's unit. The phone labels both with the product's
-   unit ("Rejected bags"). Which unit does the server store? If it is sachets,
-   staff would enter a wrong figure on the phone, so I would like this answer
-   before factory staff use the form.
+2. **Rejected quantity: answered by your code, please confirm.** The API
+   saves `rejected_quantity` as `rejected_sachets`, so the phone now asks for
+   "Rejected sachets", in the web's words, whatever the product's unit. It
+   said "Rejected bags" before, which would have made waste 30 times too low.
+   The API documentation says only "Rejected units"; "Rejected sachets" would
+   be clearer. For a bottled product, is it still sachets?

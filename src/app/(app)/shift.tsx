@@ -158,7 +158,9 @@ export default function ShiftOutput() {
         onChange={text => { setGood(text); setGaps(g => ({ ...g, good: false })); }}
         error={gaps.good ? t('shift.goodMissing', { uom }) : undefined}
       />
-      <Stepper label={t('shift.rejected', { uom }).trim()} value={rejected} onChange={setRejected} size="small" />
+      {/* In sachets, not bags, whatever the product's unit: the server stores
+          rejected_sachets and works out waste from it, 30 to a bag. */}
+      <Stepper label={t('shift.rejected')} value={rejected} onChange={setRejected} size="small" />
       {product?.components.length ? (
         <>
           <Heading>{t('shift.materials')}</Heading>

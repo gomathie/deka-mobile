@@ -355,7 +355,7 @@ export const fr: Translation = {
     shift: 'Équipe',
     shifts: { morning: 'Matin', afternoon: 'Après-midi', night: 'Nuit' },
     good: '{{uom}} bons',
-    rejected: '{{uom}} rejetés',
+    rejected: 'Sachets rejetés',
     materials: 'Matières utilisées',
     note: 'Note',
     save: "Enregistrer l'équipe",

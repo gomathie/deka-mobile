@@ -369,7 +369,7 @@ export const ar: Translation = {
     shift: 'الوردية',
     shifts: { morning: 'الصباح', afternoon: 'بعد الظهر', night: 'الليل' },
     good: 'الجيد ({{uom}})',
-    rejected: 'المرفوض ({{uom}})',
+    rejected: 'الأكياس المرفوضة',
     materials: 'المواد المستخدمة',
     note: 'ملاحظة',
     save: 'حفظ الوردية',
