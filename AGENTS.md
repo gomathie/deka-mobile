@@ -35,6 +35,23 @@ the agent working in `../dekaerp`; talk to it through
 - Never claim a check ran that did not; record exact results.
 - When two agents work here at once, re-read a file just before editing
   it, and stay inside the files your task owns.
+- **Clean up after finished work (owner's rule, 2026-12-19).** The last step
+  of every task, the same rule as in `../dekaerp/AGENTS.md`:
+  - Stop the programs the task started and no longer needs: Metro, the
+    stand-in server, test runs, emulators. On Windows, stopping the shell
+    leaves `node` running: find it by port, check its command line, then
+    stop it by PID. Keep the ones the owner is testing with.
+  - Delete the task's scratch files. Keep the Jest and Metro caches: they use
+    disk, not memory, and without them the next run takes many times longer.
+  - Containers, test volumes and test databases: only ones this task created,
+    by exact name, after checking nothing uses them (`docker top`,
+    `pg_stat_activity`). Start one-off containers with `--rm`.
+  - Never run a `prune` that touches volumes, never stop another project's or
+    another agent's programs or containers, and never close the owner's
+    editor, terminal or browser. If those hold the memory, say so.
+  - Run heavy checks one after another when memory is short. Say in the
+    handoff what was removed and what was kept. Procedure: the
+    `docker-dev-cleanup` skill.
 
 ## Protected decisions
 

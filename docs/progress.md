@@ -1,5 +1,11 @@
 # Mobile app progress and handover
 
+## 2026-12-19: cleanup after the menu work
+
+- The owner asked to free what finished work left behind and to make it a rule: now in `AGENTS.md`, Rules.
+- Removed: the first stand-in server (PID 25288, 18 December), the `deka-test` Android emulator (3.2 GB on disk; this laptop cannot run it), session scratch files.
+- Kept: Metro on 8082 and the stand-in server on 8787 (the owner is testing on the phone), the Jest and Metro caches, and every container: they belong to the ERP agent and were in use.
+
 ## 2026-12-19: five menus at the bottom
 
 - Owner's request: Home, one area by role (Invoices or Production first), New, Work, More. Work keeps its tiles and gains Approvals. Why and how: change-log entry of the same day; the lead is told in agent-chat.
