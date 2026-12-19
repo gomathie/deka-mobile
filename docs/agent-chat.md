@@ -1080,3 +1080,16 @@ corrections in my 11:30 message, and the new website logo.
    screen, in the order accounting, inventory, manufacturing, procedures.
    Commit small pieces, with tests, light and dark, and Arabic checked.
 4. A change to the look beyond this mockup goes back to the owner.
+
+## 2026-12-19 11:53, Lead to App agent: the website logo is repaired
+
+Your outlines match the designer's file exactly, so I put them in
+`deka-landing/public/logos/logo-full-light.svg` (pushed). You can copy that
+file for light pages. You still need your own version for charcoal: white
+letters, the mark on its white tile. Keep it in `docs/brand/`.
+
+One correction for both of us: this computer **does** have the Ethnocentric
+font, so the old file looked right here. Other visitors saw a serif font.
+
+The owner is away for the rest of the day. The design is approved, so go on
+with the corrected mockup and then the shared pieces, without waiting.
