@@ -21,7 +21,7 @@ function today(offsetDays = 0, hour = 9, minute = 0) {
 const day = offsetDays => today(offsetDays).slice(0, 10);
 
 const ALL = {
-  owner_home: true, approvals: ['vehicle_booking', 'expense', 'purchase_order'], push: true, driver: false,
+  owner_home: true, approvals: true, push: false, driver: false,
   accounting: true, payments: true, expenses: true, inventory: true, transfers: true, stock_count: true,
   manufacturing: true, quality_check: true, procedures: true,
 };
@@ -29,34 +29,44 @@ const ALL = {
 const USERS = {
   // Kept from the first fixture: a driver with one company.
   driver: {
-    user: { id: 1, name: 'Example Driver', email: 'driver@example.test', username: 'driver', locale: 'en' },
+    user: { id: 1, name: 'Example Driver', email: 'driver@example.test', username: 'driver', language: 'en' },
     companies: [7],
-    capabilities: { 7: { owner_home: false, approvals: [], driver: true, push: true } },
+    capabilities: { 7: { owner_home: false, approvals: false, driver: true, push: false } },
   },
   owner: {
-    user: { id: 2, name: 'Ama Owusu', email: 'owner@example.test', username: 'owner', locale: 'en' },
+    user: { id: 2, name: 'Ama Owusu', email: 'owner@example.test', username: 'owner', language: 'en' },
     companies: [7],
     capabilities: { 7: ALL },
   },
   office: {
-    user: { id: 3, name: 'Kofi Mensah', email: 'office@example.test', username: 'office', locale: 'fr' },
+    user: { id: 3, name: 'Kofi Mensah', email: 'office@example.test', username: 'office', language: 'fr' },
     companies: [7, 9],
     capabilities: {
-      7: { ...ALL, owner_home: false, approvals: ['expense'], quality_check: false, manufacturing: false },
-      9: { ...ALL, owner_home: true, approvals: [], payments: false },
+      7: { ...ALL, owner_home: false, approvals: true, quality_check: false, manufacturing: false },
+      9: { ...ALL, owner_home: true, approvals: false, payments: false },
     },
   },
   operator: {
-    user: { id: 4, name: 'Esi Boateng', email: 'operator@example.test', username: 'operator', locale: 'en' },
+    user: { id: 4, name: 'Esi Boateng', email: 'operator@example.test', username: 'operator', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: [], push: true, manufacturing: true, procedures: true, inventory: true, stock_count: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, inventory: true, stock_count: true } },
   },
 };
+
+// `/me` says only whether someone approves anything (a boolean); which kinds is
+// the server's own business, so it lives apart from the capabilities here too.
+const APPROVES = { owner: ['vehicle_booking', 'expense', 'purchase_order'], office: ['expense'] };
 
 const COMPANIES = {
   7: { id: 7, name: 'Northstar Logistics', currency: 'GHS', timezone: 'Africa/Accra' },
   9: { id: 9, name: 'Clearbrook Water', currency: 'GHS', timezone: 'Africa/Accra' },
 };
+
+const CHECKS = [
+  { id: 'seal', label: 'Seal check', kind: 'pass_fail' },
+  { id: 'label_date', label: 'Label and date print', kind: 'pass_fail' },
+  { id: 'chlorine', label: 'Chlorine residual within range', kind: 'pass_fail' },
+];
 
 function seed() {
   const customers = [
@@ -66,12 +76,12 @@ function seed() {
     { id: 43, name: 'Lagoon Traders', email: 'office@lagoon.example', phone: null, mobile: '+233 20 000 0143', city: 'Tema' },
     { id: 44, name: 'Harbor Supply', email: 'ap@harbor.example', phone: null, mobile: null, city: 'Takoradi' },
   ];
-  const invoice = (id, partner, total, residual, dueOffset, state = residual === '0.0000' ? 'paid' : residual === total ? 'not_paid' : 'partial') => ({
+  const invoice = (id, partner, total, residual, dueOffset, currency = 'GHS', state = residual === '0.0000' ? 'paid' : residual === total ? 'not_paid' : 'partial') => ({
     id, name: `INV/2026/${String(id).padStart(4, '0')}`, state: 'posted', move_type: 'out_invoice', payment_state: state,
     partner_id: partner.id, invoice_partner_display_name: partner.name,
     invoice_date: day(dueOffset - 30), invoice_date_due: day(dueOffset),
-    amount_total: total, amount_residual: residual, currency_id: 1,
-    currency: { id: 1, name: 'GHS' }, partner: { id: partner.id, name: partner.name },
+    amount_total: total, amount_residual: residual, currency_id: currency === 'GHS' ? 1 : 2,
+    currency: { id: currency === 'GHS' ? 1 : 2, name: currency }, partner: { id: partner.id, name: partner.name },
   });
   const [oak, cedar, lagoon, harbor] = customers;
   // Invoice lines as include=invoiceLines returns them (fields confirmed by the lead, 14:40):
@@ -103,11 +113,16 @@ function seed() {
       invoice(1045, harbor, '920.5000', '920.5000', -12),
       invoice(1044, oak, '3100.0000', '0.0000', -20),
       invoice(1043, lagoon, '760.0000', '760.0000', 10),
+      // Another currency: the app must show it as it is and never add it to the cedis.
+      invoice(1042, harbor, '1150.0000', '1150.0000', 14, 'USD'),
     ],
+    // Oldest first, as the server sends them. The second booking has no vehicle
+    // chosen yet, so the server offers only `refuse`.
     approvals: [
-      { id: 301, type: 'expense', title: 'Fuel for delivery van', requested_by: 'Kojo Asante', requested_at: today(0, 8, 25), amount: '480.00', currency: 'GHS', summary: 'Fuel for Van 04, Accra to Kumasi run.', actions: ['approve', 'refuse'] },
-      { id: 88, type: 'vehicle_booking', title: 'Van for regional trip', requested_by: 'Efua Boateng', requested_at: today(0, 7, 50), amount: null, currency: null, summary: 'Van 02, Monday to Wednesday, Tamale deliveries.', actions: ['approve', 'refuse'] },
-      { id: 512, type: 'purchase_order', title: 'Packing tape and boxes', requested_by: 'Yaw Darko', requested_at: today(-1, 16, 10), amount: '1960.00', currency: 'GHS', summary: 'PO/2026/0512 to Coastal Packaging, 12 lines.', actions: ['approve', 'refuse'] },
+      { id: 512, type: 'purchase_order', title: 'Packing tape and boxes', requested_by: 'Yaw Darko', requested_at: today(-1, 16, 10), amount: '1960.00', currency: 'GHS', summary: 'PO/2026/0512 to Coastal Packaging, 12 lines.', state: 'waiting', actions: ['approve', 'refuse'] },
+      { id: 89, type: 'vehicle_booking', title: 'Van for site visit', requested_by: 'Kwesi Appiah', requested_at: today(-1, 17, 30), summary: 'Tema, one day. No vehicle chosen.', state: 'waiting', starts_at: today(3, 8), ends_at: today(3, 17), actions: ['refuse'] },
+      { id: 88, type: 'vehicle_booking', title: 'Van for regional trip', requested_by: 'Efua Boateng', requested_at: today(0, 7, 50), summary: 'Van 02, Tamale deliveries.', state: 'waiting', starts_at: today(2, 7), ends_at: today(4, 18), actions: ['approve', 'refuse'] },
+      { id: 301, type: 'expense', title: 'Fuel for delivery van', requested_by: 'Kojo Asante', requested_at: today(0, 8, 25), amount: '480.00', currency: 'GHS', summary: 'Fuel for Van 04, Accra to Kumasi run.', state: 'waiting', actions: ['approve', 'refuse'] },
     ],
     products: [
       { id: 501, name: 'Packing tape', reference: 'PT-100', barcode: '6001234500017', uom: { name: 'rolls' } },
@@ -140,17 +155,24 @@ function seed() {
       ],
     },
     orders: [
-      { id: 104, reference: 'MO/2026/0104', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1200, quantity_done: 540, uom: 'bags', state: 'progress', scheduled_at: today(0, 6),
-        components: [{ product_id: 504, name: 'Sachet film roll', uom: 'kg', quantity: 96 }] },
-      { id: 105, reference: 'MO/2026/0105', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 400, quantity_done: 0, uom: 'packs', state: 'confirmed', scheduled_at: today(0, 14),
-        components: [{ product_id: 505, name: 'Bottle cap, blue', uom: 'units', quantity: 4800 }] },
-      { id: 103, reference: 'MO/2026/0103', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1000, quantity_done: 1000, uom: 'bags', state: 'done', scheduled_at: today(0, 0, 30), components: [] },
+      { id: 104, reference: 'MO/2026/0104', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1200, quantity_done: 540, uom: 'bags', state: 'progress', scheduled_at: today(0, 6) },
+      { id: 105, reference: 'MO/2026/0105', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 400, quantity_done: 0, uom: 'packs', state: 'confirmed', scheduled_at: today(0, 14) },
+      { id: 103, reference: 'MO/2026/0103', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1000, quantity_done: 1000, uom: 'bags', state: 'done', scheduled_at: today(0, 0, 30) },
     ],
+    // What a shift can make. Film comes in lots, so the server asks which one.
+    shiftProducts: [
+      { id: 601, name: 'Sachet water, 500 ml (bag of 30)', uom: 'bags', components: [
+        { product_id: 504, name: 'Sachet film roll', uom: 'kg', needs_lot: true, lots: [{ id: 71, name: 'FILM-0071' }, { id: 72, name: 'FILM-0072' }] },
+        { product_id: 506, name: 'Outer bag', uom: 'units', needs_lot: false, lots: [] }] },
+      { id: 602, name: 'Bottled water, 750 ml (pack of 12)', uom: 'packs', components: [
+        { product_id: 505, name: 'Bottle cap, blue', uom: 'units', needs_lot: false, lots: [] }] },
+    ],
+    // `held` is the server's word for waiting. Check ids are strings and every
+    // check is pass or fail (lead, 2026-12-19 10:58).
     batches: {
-      204: { lot: { id: 204, name: 'LOT-204', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' } }, quality_state: 'pending',
-        checks: [{ id: 1, label: 'Seal check', kind: 'pass_fail' }, { id: 2, label: 'Label and date print', kind: 'pass_fail' }, { id: 3, label: 'Chlorine residual (mg/L)', kind: 'number', min: 0.2, max: 0.5 }] },
-      205: { lot: { id: 205, name: 'LOT-205', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' } }, quality_state: 'pending',
-        checks: [{ id: 1, label: 'Cap torque', kind: 'pass_fail' }, { id: 4, label: 'pH', kind: 'number', min: 6.5, max: 8.5 }] },
+      204: { lot: { id: 204, name: 'LOT-204', product: 'Sachet water, 500 ml (bag of 30)' }, quality_state: 'held', produced_at: today(-1, 14), checks: CHECKS },
+      205: { lot: { id: 205, name: 'LOT-205', product: 'Bottled water, 750 ml (pack of 12)' }, quality_state: 'held', produced_at: today(0, 6),
+        checks: [{ id: 'cap_torque', label: 'Cap torque', kind: 'pass_fail' }, { id: 'ph', label: 'pH within range', kind: 'pass_fail' }] },
     },
     procedures: [
       { id: 1, title: 'Receiving a delivery', folder: 'Warehouse', version: 3, published_at: '2026-12-12T09:00:00+00:00',
@@ -243,6 +265,7 @@ function createMockServer(options = {}) {
     const company = Number(req.headers['x-company-id']);
     if (!account.companies.includes(company)) return send(403, { message: 'Company access denied.' });
     const can = account.capabilities[company] || {};
+    const approves = can.approvals ? APPROVES[username] || [] : [];
 
     if (req.method === 'POST' && path === '/logout') {
       tokens.delete(token);
@@ -294,20 +317,25 @@ function createMockServer(options = {}) {
       return send(200, { data: { currency: 'GHS', as_of: new Date().toISOString(), sales: '24800.00', cash_in: '8200.00', cash_out: '3100.00', owed_to_you: '16450.00' } });
     }
     if (req.method === 'GET' && path === '/attention') {
-      const items = [];
-      const waiting = data.approvals.filter(a => (can.approvals || []).includes(a.type)).length;
-      if (waiting) items.push({ id: 'approvals', type: 'approvals', label: 'Approvals waiting', count: waiting });
-      if (can.accounting) items.push({ id: 'overdue', type: 'overdue_invoices', label: 'Invoices overdue', count: data.invoices.filter(i => i.payment_state !== 'paid' && i.invoice_date_due < day(0)).length });
-      if (can.transfers) items.push({ id: 'transfers', type: 'transfers_ready', label: 'Transfers ready to validate', count: Object.values(data.transfers).flat().filter(t => t.state === 'assigned').length });
-      if (can.quality_check) items.push({ id: 'batches', type: 'batches_waiting', label: 'Batches waiting for a check', count: Object.values(data.batches).filter(b => b.quality_state === 'pending').length });
-      return send(200, { data: items.filter(item => item.count > 0) });
+      if (!can.owner_home) return forbid();
+      const waiting = type => data.approvals.filter(a => a.type === type && approves.includes(type)).length;
+      // `type` is `approvals` for decisions waiting, otherwise it repeats `id`.
+      // The last id is one this app does not know, as a newer server may send.
+      const items = [
+        { id: 'purchase_orders_to_approve', type: 'approvals', label: 'Purchase orders to approve', count: waiting('purchase_order') },
+        { id: 'vehicle_bookings_waiting', type: 'approvals', label: 'Vehicle bookings waiting', count: waiting('vehicle_booking') },
+        ...(can.accounting ? [{ id: 'overdue_invoices', label: 'Invoices overdue', count: data.invoices.filter(i => i.payment_state !== 'paid' && i.invoice_date_due < day(0)).length }] : []),
+        ...(can.transfers ? [{ id: 'transfers_ready', label: 'Transfers ready', count: Object.values(data.transfers).flat().filter(t => t.state === 'assigned').length }] : []),
+        ...(can.accounting ? [{ id: 'bank_lines_to_match', label: 'Bank lines to match', count: 4 }] : []),
+      ];
+      return send(200, { data: items.filter(item => item.count > 0).map(item => ({ type: item.id, ...item })) });
     }
     if (req.method === 'GET' && path === '/approvals') {
-      return send(200, { data: data.approvals.filter(a => (can.approvals || []).includes(a.type)) });
+      return send(200, { data: data.approvals.filter(a => approves.includes(a.type)) });
     }
     if (req.method === 'POST' && (m = path.match(/^\/approvals\/(vehicle_booking|expense|purchase_order)\/(\d+)\/decision$/))) {
       return replay((capture = send) => {
-        if (!(can.approvals || []).includes(m[1])) return capture(403, { message: 'This action is unauthorized.' });
+        if (!approves.includes(m[1])) return capture(403, { message: 'This action is unauthorized.' });
         const item = data.approvals.find(a => a.type === m[1] && a.id === Number(m[2]));
         if (!item) return capture(404, { message: 'Not found.' });
         if (!['approve', 'refuse'].includes(body.decision)) return capture(422, { message: 'Choose approve or refuse.', errors: { decision: ['Choose approve or refuse.'] } });
@@ -367,9 +395,9 @@ function createMockServer(options = {}) {
         const amount = Number(body.amount);
         const due = Number(invoice.amount_residual);
         if (!(amount > 0)) return capture(422, { message: 'Enter the amount received.', errors: { amount: ['Enter the amount received.'] } });
-        if (amount > due + 0.0001) return capture(422, { message: 'The amount is more than what is due.', errors: { amount: ['The amount is more than what is due.'] } });
         if (body.journal_id !== undefined && !data.journals.some(j => j.id === body.journal_id && ['cash', 'bank'].includes(j.type))) return capture(422, { message: 'Choose where the money was paid into.', errors: { journal_id: ['Choose where the money was paid into.'] } });
-        const left = (due - amount).toFixed(4);
+        // More than is due is accepted: the rest stays as the customer's credit, as on the web.
+        const left = Math.max(0, due - amount).toFixed(4);
         invoice.amount_residual = left;
         invoice.payment_state = Number(left) === 0 ? 'paid' : 'partial';
         if (body.journal_id !== undefined) data.lastJournal = body.journal_id;
@@ -468,27 +496,41 @@ function createMockServer(options = {}) {
       if (!can.manufacturing) return forbid();
       return send(200, { data: data.orders });
     }
+    if (req.method === 'GET' && path === '/water-factory/shifts/form-options') {
+      if (!can.manufacturing) return forbid();
+      return send(200, { data: { shift_names: ['morning', 'afternoon', 'night'], products: data.shiftProducts } });
+    }
+    // A shift names a product; the server makes the order for it itself.
     if (req.method === 'POST' && path === '/water-factory/shifts') {
       if (!can.manufacturing) return forbid();
-      const hash = crypto.createHash('sha256').update(JSON.stringify({ ...body, notes: body.notes ?? null })).digest('hex');
-      const seen = shifts.get(body.submission_key);
-      if (seen) return seen.hash === hash ? send(200, { data: seen.shift }) : send(409, { message: 'This shift was already sent with other figures.' });
-      const order = data.orders.find(o => o.id === body.manufacturing_order_id);
       if (!body.submission_key) return invalid('submission_key', 'The submission key field is required.');
-      if (!order) return invalid('manufacturing_order_id', 'Choose a manufacturing order.');
-      if (order.state === 'done') return invalid('manufacturing_order_id', 'This order is closed. Ask your supervisor.');
-      if (!(body.good_quantity >= 0) || !(body.rejected_quantity >= 0)) return invalid('good_quantity', 'Enter the quantities.');
-      order.quantity_done += body.good_quantity;
+      const id = `${company}:${body.submission_key}`;
+      const hash = crypto.createHash('sha256').update(raw).digest('hex');
+      const seen = shifts.get(id);
+      if (seen) return seen.hash === hash ? send(200, { data: seen.shift }) : send(409, { message: 'This shift was already sent with other figures.' });
+      if (body.manufacturing_order_id !== undefined) return invalid('manufacturing_order_id', 'The manufacturing order id field is prohibited.');
+      const product = data.shiftProducts.find(p => p.id === body.product_id);
+      if (!product) return invalid('product_id', 'Choose a product.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.produced_on || '') || body.produced_on > day(0)) return invalid('produced_on', 'Choose a day that is not in the future.');
+      if (!body.shift_name) return invalid('shift_name', 'Choose a shift.');
+      if (!(body.good_quantity > 0)) return invalid('good_quantity', 'The good quantity must be more than 0.');
+      if (body.rejected_quantity !== undefined && !(body.rejected_quantity >= 0)) return invalid('rejected_quantity', 'The rejected quantity must be 0 or more.');
+      if (product.components.some(c => !(body.materials || []).some(used => used.product_id === c.product_id && used.quantity >= 0))) return invalid('materials', 'Enter what was used of every material.');
+      const film = product.components.find(c => c.needs_lot);
+      if (film && !film.lots.some(lot => lot.id === body.film_lot_id)) return invalid('film_lot_id', 'Choose the film lot.');
+      const slot = [company, product.id, body.produced_on, body.shift_name].join(':');
+      if ([...shifts.values()].some(s => s.slot === slot)) return invalid('shift_name', 'This shift was already recorded for that day.');
       const lotId = nextId++;
-      const shift = { id: nextId++, submission_key: body.submission_key, lot: { id: lotId, name: `LOT-${lotId}` }, state: 'recorded' };
-      data.batches[lotId] = { lot: { id: lotId, name: `LOT-${lotId}`, product: order.product }, quality_state: 'pending', checks: data.batches[204].checks };
-      shifts.set(body.submission_key, { hash, shift });
+      const lot = { id: lotId, name: `LOT-${lotId}` };
+      const shift = { id: nextId++, submission_key: body.submission_key, state: 'submitted', lot };
+      data.batches[lotId] = { lot: { ...lot, product: product.name }, quality_state: 'held', produced_at: `${body.produced_on}T06:00:00+00:00`, checks: CHECKS };
+      shifts.set(id, { hash, slot, shift });
       return send(201, { data: shift });
     }
     if (req.method === 'GET' && path === '/water-factory/batches') {
       if (!can.quality_check) return forbid();
       const state = q('filter[quality_state]');
-      return send(200, { data: Object.values(data.batches).filter(b => !state || b.quality_state === state).map(b => b.lot) });
+      return send(200, page(Object.values(data.batches).filter(b => !state || b.quality_state === state).map(({ checks, ...row }) => row)));
     }
     if ((m = path.match(/^\/water-factory\/batches\/(\d+)(?:\/(release|hold))?$/))) {
       const batch = data.batches[Number(m[1])];
@@ -500,11 +542,13 @@ function createMockServer(options = {}) {
         return replay((capture = send) => {
           if (!can.quality_check) return capture(403, { message: 'Only a quality approver can release or hold a batch.' });
           if (!batch) return capture(404, { message: 'Not found.' });
-          if (batch.quality_state !== 'pending') return capture(422, { message: 'This batch was already decided.', errors: { lot: ['This batch was already decided.'] } });
           if (m[2] === 'hold') {
+            // As the server does it: a held batch stays in the waiting list, and
+            // the answer does not carry the reason (asked the lead for it).
             if (!body.reason) return capture(422, { message: 'Give a reason to hold the batch.', errors: { reason: ['Give a reason to hold the batch.'] } });
             batch.quality_state = 'held';
           } else {
+            if (batch.quality_state !== 'held') return capture(422, { message: 'This batch was already decided.', errors: { lot: ['This batch was already decided.'] } });
             const results = body.results || [];
             if (batch.checks.some(c => !results.find(r => r.check_id === c.id))) return capture(422, { message: 'Complete every check.', errors: { results: ['Complete every check.'] } });
             if (results.some(r => !r.passed)) return capture(422, { message: 'A failed check cannot be released. Hold the batch instead.', errors: { results: ['A failed check cannot be released. Hold the batch instead.'] } });

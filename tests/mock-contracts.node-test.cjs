@@ -35,15 +35,26 @@ test('the same Idempotency-Key and body returns the first answer; a different bo
 test('a repeated shift with the same submission_key returns the stored shift', async () => {
   server.reset();
   const call = await signIn('owner');
-  const shift = { submission_key: 's-1', manufacturing_order_id: 104, started_at: '2026-12-18T06:00:00+00:00', ended_at: '2026-12-18T14:00:00+00:00', good_quantity: 300, rejected_quantity: 4, materials: [{ product_id: 504, quantity: 24 }] };
+  const options = (await (await call('/water-factory/shifts/form-options')).json()).data;
+  const product = options.products.find(p => p.components.some(c => c.needs_lot));
+  const produced_on = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const shift = {
+    submission_key: 's-1', product_id: product.id, produced_on, shift_name: options.shift_names[0], good_quantity: 300, rejected_quantity: 4,
+    film_lot_id: product.components.find(c => c.needs_lot).lots[0].id, materials: product.components.map(c => ({ product_id: c.product_id, quantity: 24 })),
+  };
   const post = body => call('/water-factory/shifts', { method: 'POST', body: JSON.stringify(body) });
+  const errors = async body => { const res = await post({ ...body, submission_key: 'other' }); return [res.status, Object.keys((await res.json()).errors)]; };
   const created = await post(shift);
   assert.equal(created.status, 201);
   const repeat = await post(shift);
   assert.equal(repeat.status, 200);
   assert.deepEqual((await repeat.json()).data, (await created.json()).data);
   assert.equal((await post({ ...shift, good_quantity: 301 })).status, 409);
-  assert.equal((await post({ ...shift, submission_key: 's-2', manufacturing_order_id: 103 })).status, 422);
+  assert.deepEqual(await errors(shift), [422, ['shift_name']], 'the same shift cannot be recorded twice');
+  const other = { ...shift, shift_name: options.shift_names[1] };
+  assert.deepEqual(await errors({ ...other, good_quantity: 0 }), [422, ['good_quantity']]);
+  assert.deepEqual(await errors({ ...other, materials: other.materials.slice(1) }), [422, ['materials']]);
+  assert.deepEqual(await errors({ ...other, manufacturing_order_id: 104 }), [422, ['manufacturing_order_id']]);
 });
 
 test('only a quality approver may release a batch, and a failed check cannot be released', async () => {
@@ -51,10 +62,46 @@ test('only a quality approver may release a batch, and a failed check cannot be 
   const operator = await signIn('operator');
   assert.equal((await operator('/water-factory/batches/204/release', { method: 'POST', body: JSON.stringify({ results: [] }) }, 9)).status, 403);
   const owner = await signIn('owner');
-  const results = [{ check_id: 1, passed: true }, { check_id: 2, passed: false }, { check_id: 3, passed: true, value: 0.3 }];
-  const refused = await owner('/water-factory/batches/204/release', { method: 'POST', body: JSON.stringify({ results }) });
+  const list = async () => (await (await owner('/water-factory/batches?filter[quality_state]=held')).json());
+  const first = await list();
+  assert.equal(first.meta.total, first.data.length);
+  assert.equal(typeof first.data[0].lot.product, 'string');
+  const { checks } = (await (await owner('/water-factory/batches/204')).json()).data;
+  const send = (action, body) => owner('/water-factory/batches/204/' + action, { method: 'POST', body: JSON.stringify(body) });
+  const results = passed => checks.map((check, i) => ({ check_id: check.id, passed: i > 0 || passed }));
+  const refused = await send('release', { results: results(false) });
   assert.equal(refused.status, 422);
-  assert.equal((await owner('/water-factory/batches/204/hold', { method: 'POST', body: JSON.stringify({ reason: 'Seal check failed' }) })).status, 200);
+  assert.ok((await refused.json()).errors.results);
+  assert.equal((await send('hold', { reason: 'Seal check failed' })).status, 200);
+  assert.equal((await list()).data.length, first.data.length, 'a held batch still waits for its release');
+  assert.equal((await send('release', { results: results(true) })).status, 200);
+  assert.ok((await (await send('release', { results: results(true) })).json()).errors.lot);
+  assert.equal((await list()).data.length, first.data.length - 1);
+});
+
+test('approvals come oldest first with the actions the server allows, and the Overview is refused without its right', async () => {
+  server.reset();
+  const owner = await signIn('owner');
+  const { data } = await (await owner('/approvals')).json();
+  assert.deepEqual(data.map(a => a.requested_at), data.map(a => a.requested_at).sort());
+  const noVehicle = data.find(a => a.actions.length === 1);
+  assert.deepEqual([noVehicle.type, ...noVehicle.actions], ['vehicle_booking', 'refuse']);
+  assert.ok(noVehicle.starts_at && noVehicle.ends_at);
+  const attention = (await (await owner('/attention')).json()).data;
+  assert.ok(attention.every(item => item.type === 'approvals' || item.type === item.id));
+  const office = await signIn('office');
+  assert.equal((await office('/attention')).status, 403);
+  assert.equal((await office('/dashboard/today')).status, 403);
+  assert.deepEqual((await (await office('/approvals')).json()).data.map(a => a.type), ['expense']);
+});
+
+test('more than is due is accepted and the invoice is paid', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const res = await call('/accounts/invoices/1045/pay', { method: 'POST', body: JSON.stringify({ amount: '1000', payment_date: '2026-12-18' }), headers: { 'Idempotency-Key': 'k-over' } });
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.deepEqual([data.amount_residual, data.payment_state], ['0.0000', 'paid']);
 });
 
 test('another company is refused and /me lists only the companies the person belongs to', async () => {
