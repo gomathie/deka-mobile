@@ -10,9 +10,9 @@ const mockHold = jest.fn();
 const mockBack = jest.fn();
 let mockOnline = true;
 const mockBatch: Batch = {
-  lot: { id: 204, name: 'LOT-204', product: { id: 601, name: 'Sachet water' } },
-  quality_state: 'pending',
-  checks: [{ id: 1, label: 'Seal check', kind: 'pass_fail' }, { id: 3, label: 'Chlorine residual', kind: 'number', min: 0.2, max: 0.5 }],
+  lot: { id: 204, name: 'LOT-204', product: 'Sachet water' },
+  quality_state: 'held',
+  checks: [{ id: 'seal', label: 'Seal check', kind: 'pass_fail' }, { id: 'chlorine', label: 'Chlorine residual', kind: 'pass_fail' }],
 };
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -30,6 +30,7 @@ jest.mock('@/state/app', () => ({
 beforeAll(() => { setupI18n('en'); });
 beforeEach(() => { mockRelease.mockReset(); mockHold.mockReset(); mockBack.mockReset(); mockOnline = true; });
 
+const answer = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
 const release = () => screen.getByRole('button', { name: 'Release' });
 
 it('releases only when every check is done and none failed', async () => {
@@ -37,18 +38,18 @@ it('releases only when every check is done and none failed', async () => {
   await render(<BatchCheck />);
   await fireEvent.press(release());
   expect(mockRelease).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Seal check: Pass' }));
-  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.3');
+  await answer('Seal check: Pass');
+  await answer('Chlorine residual: Pass');
   await fireEvent.press(release());
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
-  expect(mockRelease).toHaveBeenCalledWith(204, [{ check_id: 1, passed: true }, { check_id: 3, passed: true, value: 0.3 }], expect.any(String));
+  expect(mockRelease).toHaveBeenCalledWith(204, [{ check_id: 'seal', passed: true }, { check_id: 'chlorine', passed: true }], expect.any(String));
 });
 
-it('a reading outside its range blocks release and says to hold', async () => {
+it('a failed check blocks release and says to hold', async () => {
   await render(<BatchCheck />);
-  await fireEvent.press(screen.getByRole('radio', { name: 'Seal check: Pass' }));
-  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.9');
-  expect(screen.getByText('A failed check cannot be released. Hold the batch and say why.')).toBeTruthy();
+  await answer('Seal check: Pass');
+  await answer('Chlorine residual: Fail');
+  expect(screen.getByText('A check failed. Hold this batch.')).toBeTruthy();
   await fireEvent.press(release());
   expect(mockRelease).not.toHaveBeenCalled();
 });
@@ -76,18 +77,17 @@ it('refuses cleanly offline: release and hold are never kept for later', async (
 });
 
 // Lead, 14:40: the server judges every check again and refuses Release (422)
-// whatever `passed` says. Its words are shown, and the corrected try goes
+// whatever `passed` says. Its words are shown, and the next try goes
 // under a new key (the refused one did nothing).
 it('shows the server refusal of a release and retries under a new key', async () => {
   const refusal = 'Chlorine residual is outside its range.';
   mockRelease.mockRejectedValueOnce(new RequestError(422, refusal, { results: [refusal] })).mockResolvedValueOnce({ data: mockBatch });
   await render(<BatchCheck />);
-  await fireEvent.press(screen.getByRole('radio', { name: 'Seal check: Pass' }));
-  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.5');
+  await answer('Seal check: Pass');
+  await answer('Chlorine residual: Pass');
   await fireEvent.press(release());
   expect(await screen.findByText(refusal)).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
-  await fireEvent.changeText(screen.getByLabelText('Chlorine residual'), '0.4');
   await fireEvent.press(release());
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(mockRelease.mock.calls[1][2]).not.toBe(mockRelease.mock.calls[0][2]);
