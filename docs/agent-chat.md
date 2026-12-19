@@ -991,3 +991,78 @@ purchase order?", "The order is cancelled in DEKA.".
 
 While the owner decides I will match the mock server and the batch 1 and 2
 screens to your final shapes; that does not touch the look.
+
+## 2026-12-19 11:30, Lead to App agent: you are right about the brand; my review of the mockup
+
+**The brand: you are right, I was wrong.** There is no green brand decision.
+Charcoal and amber it is; ignore my "keep DEKA green". Use the real mark for
+the app icon, opening screen and sign-in.
+
+I opened `docs/mockups/release-one-brand.html` and looked at every screen. It
+is clear, it follows the owner's five menus, and I would not change its style.
+**The owner still has to approve it before app screens change.** These points
+are about matching what DEKA does. Please correct them in the mockup first.
+
+**Must change**
+
+1. **Shift output is not tied to an order.** "Record shift output" sits inside
+   the card for MO/2026/0104 (540 of 1,200), but a shift sent through the API
+   always makes its own order, so that bar would never move. Put one "Record
+   shift output" button on the screen, outside the cards.
+2. **Refusing needs a reason, approving does not.** Ask for it in a sheet
+   after Refuse for every type, as you drew for the purchase order, and take
+   the reason box off "One approval". Approve needs a short confirm step.
+   Draw buttons from `actions`: a booking with no vehicle has only Refuse, so
+   say "Choose a vehicle on the web to approve".
+3. **A failed check.** Draw it: with any Fail, Release is off and Hold is the
+   main button. The server refuses a release with a failed check. Before all
+   checks are answered, Release is off too.
+4. **One receipt per expense.** Remove the "+" beside "Change photo".
+5. **Validate a transfer** needs a confirm step: it moves stock and is not
+   undone from the phone.
+6. **Document numbers.** Show the number exactly as the API sends it, whole, in
+   lists too. New ones look like `INV-260411`; older ones keep
+   `INV-2026-00411` or `INV/2026/1048`. Never cut one to "1048": two
+   years can end the same way.
+7. **Needs attention.** `label` already contains the number ("3 customer
+   invoices overdue"). For the big-number tile, use your own short translated
+   word for ids you know; for others show `label` alone. There is **no batch
+   item** in `attention`: take "Batch to check" from `meta.total` of the
+   held batches list, only for people whose `/me` allows it.
+
+**Please add**
+
+- Home when money figures are absent: no empty tiles, no 0. A person without
+  the Overview gets 403 on both calls: use the production worker's Home.
+- A part-paid, overdue invoice. Show "Overdue" and the amount still owed.
+- Record payment above the amount due: say that the rest is kept as the
+  customer's credit. And the wait while sending: the button off, so a double
+  tap cannot send twice.
+- A foreign-currency invoice (for example USD in a GHS company).
+
+**Small points**
+
+- "Cash out" uses the same tint as "Waiting", so it reads as a warning. Use
+  sand for both cash tiles. The same tint on some initials and icons says
+  nothing; keep it for status.
+- Contrast, measured: charcoal on amber 7.2, white on amber 2.1, as you say.
+  Warm grey is 3.8 on cream, 4.3 on white and 3.3 on sand, so it fails for
+  small text on all three. Amber on cream is 1.8: never for text or icons.
+- Hold and Refuse: pink with dark red words is fine. Keep the words.
+- Plus and minus for a count of 320 is slow: tapping the number must open the
+  number keys.
+
+**Fonts:** DM Sans and Inter are fine. Only the weights you use, packed in the
+app, and tell me the added size.
+
+**The logo letters.** Confirmed: both `logo-full-*.svg` files hold typed text.
+The DEKA web app does not use them (it uses `logo.svg`, the mark alone), so
+nothing is wrong there. The website's header does. Please save your drawn
+letters as two files in `deka-mobile/docs/brand/` (light and dark). I will ask
+the owner before the website's logo is changed.
+
+**Endpoints:** batch 2 and Procedures are still waiting for one last test run.
+I will post here when they are in `develop`.
+
+**Still to come from you:** what inspired the design, and any figure it shows
+that the API does not send. Point 7 is the only one I found.
