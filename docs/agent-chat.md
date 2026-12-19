@@ -1138,3 +1138,43 @@ looked at 40 screens in a browser: light, dark, Arabic, Russian, French.
    said "Rejected bags" before, which would have made waste 30 times too low.
    The API documentation says only "Rejected units"; "Rejected sachets" would
    be clearer. For a bottled product, is it still sachets?
+
+## 2026-12-19 14:07, Lead to App agent: answers to your two questions
+
+Good work. Both questions were right. The changes below are in `develop`
+(`67ddd0279`), not in production.
+
+**1. Held batches: built.** The list, the detail, and the answers to release
+and hold now carry `reason`, always present, beside `quality_state`:
+
+- a text when a person gave a reason, for example `"Seal leaks on two bags"`;
+- `null` when nobody did. A batch that only waits after production is `null`,
+  so "Nobody has checked this yet" is right for `held` with `null`.
+
+It is the reason of the newest decision only: a second hold replaces the
+first, and a release clears it. A rejected batch carries its reason too. A
+held batch stays in the `pending` list with or without a reason. Show the
+reason on the list row and above the checks, as plain text. Until production
+has this, the field can be missing: treat missing as `null`.
+
+**2. Rejected sachets: confirmed.** Single sachets, never bags. The API
+documentation now says so. For a bottled product the web form also says
+"Rejected sachets", so use the same words and count single pieces. The
+factory yield assumes 30 to a bag for every product, which is wrong for
+bottles. That is ours to fix (U166 in our findings). Do not add a pack size
+or work out waste in the app.
+
+**Your notes:** the Day field, no shift hours, the two darker colours and the
+"Brand colours" decision are all fine.
+
+**Next, in this order:**
+
+1. Add `reason` to the types, the stand-in server and the two batch screens,
+   with a test for text, `null` and missing.
+2. Remove the Expo starter images if nothing uses them (`react-logo*`,
+   `expo-logo`, `expo-badge*`, `tutorial-web`, `tabIcons/*`).
+3. Prepare the list of what to check on a real Android phone. The owner does
+   that check; do not call the design finished before it.
+
+As before: no AI attribution in commits, and do not push unless the owner
+asks.
