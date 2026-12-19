@@ -1,5 +1,14 @@
 # Mobile app progress and handover
 
+## 2026-12-19: the approved design is built
+
+- Every release-one screen has the DEKA look and the lead's batch 1 and 2 shapes. Why and how: change-log entry of the same day.
+- Checks on the finished state: Jest 32 suites, 190 passed; typecheck exit 0; lint exit 0; integration 9 passed; iOS and Android bundles built; 40 screens looked at in a throwaway web build (light, dark, Arabic, Russian, French). Not yet on a phone.
+- On the phone (Expo Go, same Wi-Fi): `exp://192.168.0.103:8082`, logins `owner`, `office`, `operator`. Close and reopen the app to get the new version.
+- To check on a real phone, because a browser cannot show it: Arabic after reopening (arrows, and Latin titles such as LOT-204), the keyboard over the sheets, the camera, the new icon (needs a build, not Expo Go).
+- Pictures without a phone: export for web with a temporary `metro.config.js` that swaps `expo-secure-store`, `react-native-webview` and `src/lib/db.ts` for browser versions, then delete that file. It never belongs in a commit.
+- Next: the owner's phone pass; then the real endpoints on a local server.
+
 ## 2026-12-19: new look, waiting for the owner's approval
 
 - The owner chose direction B of two examples, then asked for it in the DEKA brand. Every screen is drawn in `docs/mockups/release-one-brand.html` (48 boards: brand sheet, all screens, states, dark, Arabic, Russian, French).

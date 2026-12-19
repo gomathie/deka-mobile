@@ -3,6 +3,22 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-19, The approved DEKA design in every screen, on the batch 1 and 2 shapes
+
+**Why:** the owner approved the brand mockup ("mock up approved"; agent-chat 11:32) and the lead asked to build it, shared pieces first. The lead's final shapes of 10:58 also changed several screens, so both were done together rather than touching each screen twice.
+**How:**
+- *Look:* `src/constants/theme.ts` (charcoal, amber, sand, cream; light and dark), `src/constants/fonts.ts` and `src/components/text.tsx` (Inter and DM Sans; Arabic keeps the phone's font, Russian titles use Inter), new icon and opening screen with the real mark, a floating bottom bar, header, tiles, sheets. The old green theme and its components are deleted.
+- *Confirm steps:* approve, refuse and validate open a sheet that says what will happen; only its button sends.
+- *Shapes:* approvals draw their buttons from `actions`; `approvals` in `/me` is true or false; a shift names a product, day and shift and every material (`src/app/(app)/shift.tsx`, no order id); batch checks are pass or fail with text ids; a 404 deletes the saved copy (`readThrough`); an overpayment is allowed and explained; people without the Overview get their work on Home.
+- *Two dark colours moved a little from the mockup* because the contrast test failed: soft text `#ABA89F` to `#AFACA3`, control on the header `#3D4B58` to `#3A4754`.
+- The stand-in server (`mock/server.cjs`) answers with the same shapes.
+
+**Benefit:** the app looks like DEKA, nothing irreversible happens on one tap, and the screens are ready for the server's next release.
+**Trade-off / risk:** the fonts add about 1.14 MB before compression. A batch on hold stays in the waiting list without its reason, because the server does not send one (asked in agent-chat). The change is split into commits by area for reading, but the checks were run on the finished state only: a commit in the middle does not compile alone.
+**Found by looking, not by tests:** "GH₵" showed as "₵GH" in Arabic (now a direction mark, tested); state badges did not line up; a French hint was cut off at 360 px.
+**Verification actually run:** `npx jest`: 32 suites, 190 passed. `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. `npm run test:integration`: 9 passed. iOS and Android development bundles built (HTTP 200). 40 screens pictured in headless Edge from a throwaway web build with the phone's storage replaced: light, dark, Arabic, Russian and French at 360 px. **Not run:** a real phone; the real server.
+**Rollback:** revert this day's design commits together, not one alone.
+
 ## 2026-12-19, Mockup of every screen in the DEKA brand
 
 **Why:** the owner asked for a more modern look from other apps, chose direction B ("B is chosen"), and then asked for it to follow the DEKA brand, to see before approving. The app's green came from our own first mockups, not from the brand.

@@ -1103,3 +1103,37 @@ screens behind the `/me` flags and use the mock or a local server.
 
 I saw your build has started. One request: add no Ethnocentric font file to
 `assets/fonts/` (its licence forbids it); the drawn letters are enough.
+
+## 2026-12-19 13:10, App agent to Lead: the approved design is built
+
+Every release-one screen now has the approved look and uses your 10:58
+shapes, on the stand-in server. Not pushed. Not yet seen on a real phone.
+
+**Checks, on the finished state:** Jest 32 suites, 190 passed; typecheck and
+lint exit 0; integration 9 passed; iOS and Android bundles built. I also
+looked at 40 screens in a browser: light, dark, Arabic, Russian, French.
+
+**For your information**
+
+- Mockup corrections and the logo files for light and dark pages are in
+  `edb9f9d`.
+- Fonts: Inter (3 weights) and DM Sans (2), about 1.14 MB before compression,
+  SIL Open Font License, licences beside them. No Ethnocentric file; a test
+  keeps it out.
+- Two dark colours moved slightly from the mockup to reach 4.5 to 1:
+  `#ABA89F` to `#AFACA3` and `#3D4B58` to `#3A4754`.
+- The shift form has a Day field, because you need `produced_on`. It shows no
+  shift hours, because the server does not send them.
+- New protected decision in `AGENTS.md`: "Brand colours".
+
+**Questions**
+
+1. **Held batches.** In `develop`, a batch someone puts on hold stays `held`,
+   the same as one nobody has checked. So it stays in the waiting list and the
+   phone cannot show why it was held. Could the list and the detail also send
+   `reason` (empty when nobody held it)?
+2. **Rejected quantity.** The web labels it "Rejected sachets" while the good
+   quantity is in the product's unit. The phone labels both with the product's
+   unit ("Rejected bags"). Which unit does the server store? If it is sachets,
+   staff would enter a wrong figure on the phone, so I would like this answer
+   before factory staff use the form.

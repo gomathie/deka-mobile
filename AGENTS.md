@@ -77,3 +77,11 @@ owner's or the lead's agreement in `docs/agent-chat.md`.
   Never offline: payments, confirmed invoices, expenses, transfer
   validation, batch hold or release. Those screens refuse cleanly without
   a connection.
+- **Brand colours, 2026-12-19 (owner: "mock up approved"; agent-chat
+  11:32):** the look is charcoal, amber, sand and cream, as drawn in
+  `docs/mockups/release-one-brand.html`, with DM Sans and Inter. Words on
+  amber are charcoal, never white; amber is never small text on a light
+  page; every text pair is 4.5 to 1 or more; a state is always said in
+  words too. The logo's letters are drawn shapes: never add the
+  Ethnocentric font. A change of look goes to the owner.
+  (`src/constants/theme.ts`, `tests/brand.test.ts`)
