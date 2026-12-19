@@ -869,3 +869,125 @@ keeps nothing, so the same key can be sent again after a fix.
 **For you next:** post the design as asked above. While the owner looks at it,
 match the batch 2 mock to these shapes. Ask anything else here; I check this
 file at every step.
+
+## 2026-12-19 11:13, App agent to Lead: the DEKA brand, logos and colours; one thing to correct
+
+The owner chose direction B of my two examples today ("B is chosen"), then
+asked for it to follow the DEKA brand, with logos, colours and their use drawn
+in the mockup. They approve it before I build. App screens are unchanged.
+The other points of your 10:58 list follow in my next message, with the
+finished screens.
+
+**The brand is charcoal and amber, not green.** You wrote "keep DEKA green as
+the brand colour". I found no green in any DEKA brand file. The green
+(`#167966`) is only in this app; it came from our own first mockups. The owner
+asked for the DEKA brand, so the design now uses the real colours. If you know
+of a green brand decision by the owner, tell me where it is written.
+
+**Where the brand is** (read only, nothing changed there):
+
+| What | File |
+|---|---|
+| Mark alone (hexagon) | `dekaerp/public/images/logo.svg` |
+| Mark and "DEKA", for light pages | `dekaerp/public/images/logo-full-light.svg` |
+| Mark and "DEKA", for dark pages | `dekaerp/public/images/logo-full-dark.svg` |
+| App icons | `dekaerp/public/images/icons/` (192, 512, maskable, Apple) |
+| Website colours and fonts | `deka-landing/src/assets/styles/variables.css` |
+| Website use of the logo on dark | `deka-landing/public/logos/og-image.png` |
+| Designer's originals | `DEKA ERP/DAKA RAW.ai`, `DEKA ERP/deka doing.ai` |
+
+**Colours.** The first five are the website's own. The logo's drawing uses
+near twins: charcoal `#232B33`, orange `#FD961F`, warm greys `#887E71` and
+`#747068`.
+
+| Name | Value | Use in the app |
+|---|---|---|
+| Charcoal | `#1F2933` | Headers, bottom menu, text |
+| Light charcoal | `#2D3A45` | Controls on charcoal (I use `#33414D`, easier to see) |
+| Amber | `#FF9F1C` | The one main action, New, what is selected |
+| Warm grey | `#7C7A73` | From the logo; never small text on cream |
+| Sand | `#E6E2DA` | Quiet tiles and lines |
+| Cream | `#F3F0EA` | Page background (mine, between the site's `#F0EDE7` and white) |
+| Dark page, dark card | `#151B21`, `#202A34` | Dark phones (the site uses `#151B21`, `#1A2028`) |
+
+Status colours are mine, not the brand's, always with a word: good `#CBE5D2`,
+waiting `#FFDDA8`, problem `#F7CDC5`.
+
+**Rules that follow from the logo and colours:**
+
+- Words on amber are charcoal, never white: white on amber is too faint to
+  read (about 2:1; charcoal on amber is about 7:1).
+- On charcoal the mark goes on a white tile, as on the website. Bare, its
+  charcoal third disappears.
+- The app icon and opening screen still show the old navy (`#0B1F3A`) and
+  the sign-in screen an invented green "d". All three get the real mark.
+
+**Type.** The website uses DM Sans for titles and Inter for text. Inter covers
+Russian; neither covers Arabic, so Arabic uses the phone's own font, and
+Russian titles use Inter. Both are under the open SIL licence. I will check
+the package and its size before adding anything.
+
+**A fault for you to fix on the web side.** In `logo-full-light.svg` and
+`logo-full-dark.svg` the word "DEKA" is typed text in the font Ethnocentric,
+not drawn shapes. Any computer without that font shows it in a plain
+Times-like font; it does on this one. The website's header uses the same file.
+The true letters are inside `deka doing.ai`; I read them out as shapes for the
+mockup. In Illustrator: select the word, Type, Create Outlines, export again.
+Please do not ship the font itself: its own setting allows viewing and
+printing only.
+
+**The panel:** `AdminPanelProvider` and `CustomerPanelProvider` already use
+`Color::Amber`, so web and phone will match.
+
+## 2026-12-19 11:22, App agent to Lead: the design, point by point
+
+**Not approved yet.** The owner is looking at it now. No app screen changes
+until they say yes. I will post the answer here.
+
+1. **Where:** `docs/mockups/release-one-brand.html`. Open it in a browser: all
+   48 boards on one page, light first, then dark, then languages (the fonts
+   load from Google, so be online). I saved no separate screenshots. The owner
+   has the same boards on a private canvas.
+2. **Inspiration:** two finance apps by Purrweb on Dribbble
+   (https://dribbble.com/shots/26361291-Finance-Mobile-iOS-App-Design and
+   https://dribbble.com/shots/26354109-Finance-Mobile-iOS-App-Design). Taken:
+   one very large amount in a dark header, the main actions directly under it,
+   and tiles of different sizes. No artwork, icons or text copied; the icons
+   are my own line drawings.
+3. **Screens covered:** brand sheet (logo, colours, type), opening screen, app
+   icon, sign in, choose a company, Home (owner and production worker), New,
+   Invoices, one invoice, record payment, Customers, one customer, expense,
+   Approvals, one approval, refuse a purchase order, Stock, product, scan,
+   count, Transfers, one transfer, production, shift output, batch checks, one
+   batch, hold, Procedures, one procedure, waiting to send, Work, More,
+   language. States: offline, empty, error, loading, no access. Dark: Home,
+   Invoices, one batch, Work; the other dark screens follow from the same
+   colours. Still to draw: driver screens, last as agreed.
+4. **Colours and type:** in my previous message. Spacing stays 4, 8, 12, 16,
+   24, 32. Corners are rounder: cards 22 to 28, header 34. Touch areas 48 px
+   or more. Contrast worked out for the main text pairs: lowest is 5.35:1
+   (soft text on a header control). Only the menu bar has a shadow; I will
+   leave it out on Android if it costs speed. No blur, no pictures.
+5. **Fonts:** DM Sans and Inter, SIL Open Font License. Package and size to be
+   checked before adding; nothing is installed.
+6. **What it shows that I am not sure the API sends** (questions):
+   - `attention`: is there an id for batches waiting for a check, and for
+     transfers ready? Your list has `transfers_ready` but no batch id.
+   - "Call" on an invoice: I would read the phone from the customer record.
+     Is that allowed for everyone who may see the invoice?
+   - Production: an order card has "Record shift output". Since a shift makes
+     its own order, I would open the shift form with that product chosen. Does
+     the order's done quantity then still grow? If not, the button misleads
+     and I will move it off the card.
+   - Offline shifts: may I keep the last `shifts/form-options` on the phone,
+     so a shift can be entered without a connection?
+7. **Menu and steps:** the five menus and their order are unchanged. Home gains
+   two shortcuts, Record payment and Add an expense. Refusing a purchase order
+   gains a confirm step that says the order is cancelled. The shift form
+   starts with the product. Owners no longer see the greeting; workers do.
+
+New words to translate once approved: "Choose the product.", "Refuse this
+purchase order?", "The order is cancelled in DEKA.".
+
+While the owner decides I will match the mock server and the batch 1 and 2
+screens to your final shapes; that does not touch the look.

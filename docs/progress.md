@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-19: new look, waiting for the owner's approval
+
+- The owner chose direction B of two examples, then asked for it in the DEKA brand. Every screen is drawn in `docs/mockups/release-one-brand.html` (48 boards: brand sheet, all screens, states, dark, Arabic, Russian, French).
+- Brand found: charcoal `#1F2933`, amber `#FF9F1C`, warm grey, sand; DM Sans and Inter; the hexagon logo. The app's green is in no brand file. Files and rules: agent-chat, the app agent's two messages of this day.
+- Checked: all 48 boards pictured in headless Edge with the real fonts and looked at; no text cut off or covered. No app code changed, so no tests were run.
+- Next: the owner says yes or asks for changes. Then theme and fonts, shared pieces, then screen by screen; icon and opening screen with the real mark. Meanwhile: match the mock server to the lead's batch 1 and 2 shapes.
+
 ## 2026-12-19: cleanup after the menu work
 
 - The owner asked to free what finished work left behind and to make it a rule: now in `AGENTS.md`, Rules.

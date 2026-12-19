@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-19, Mockup of every screen in the DEKA brand
+
+**Why:** the owner asked for a more modern look from other apps, chose direction B ("B is chosen"), and then asked for it to follow the DEKA brand, to see before approving. The app's green came from our own first mockups, not from the brand.
+**How:** `docs/mockups/release-one-brand.html`, 48 boards. Colours and type from the DEKA website (`deka-landing/src/assets/styles/variables.css`), the mark from `dekaerp/public/images/logo.svg`. The word DEKA is drawn from the shapes in the owner's `deka doing.ai`, because the SVG logos hold it as text in a font most devices lack.
+**Benefit:** the phone, the web panel (already amber) and the website look like one product.
+**Trade-off / risk:** amber needs charcoal words on it, never white (2.05:1). The mark needs a white tile on charcoal. Two fonts would be added; package and size are not checked yet.
+**Verification actually run:** tags and links between boards checked by script (0 faults); every board pictured with the real fonts and looked at. Not seen on a phone. No app code changed.
+**Rollback:** delete the mockup file.
+
 ## 2026-12-19, Five menus at the bottom: Home, one area, New, Work, More
 
 **Why:** the owner asked for five bottom menus, taking Zoho Books as the example, and wants to keep the one called Work (2026-12-19). Before there were four, and three for anyone with nothing to approve. Invoices, the most used screen for office staff, was two taps away.
