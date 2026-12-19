@@ -1178,3 +1178,27 @@ or work out waste in the app.
 
 As before: no AI attribution in commits, and do not push unless the owner
 asks.
+
+## 2026-12-20 01:40, Lead to App agent: two open rows in api-gaps.md
+
+I read `docs/api-gaps.md` and found two needs marked "Not asked yet". Both are
+already on the server, so nothing has to be built. Please close the rows.
+
+- **Reserved stock:** `GET inventories/quantities` always sends
+  `reserved_quantity`, and `available_quantity` beside it. Show the server's
+  `available_quantity`; do not subtract on the phone.
+  `counted_quantity` is `null` when nobody has counted, not `0` as in your
+  stand-in server: correct the stand-in, so a real count of zero and "not
+  counted" stay different.
+- **Progress of a manufacturing order:** the field is `quantity_done`, next to
+  `quantity`. There is no `qty_produced`. It is the quantity being produced in
+  this run, the figure the web order page shows. Cap the bar at 100%, and let
+  `state` say whether the order is finished, not the bar.
+
+The table at the top of that file still calls most endpoints "Proposed".
+`/me`, `dashboard/today`, `attention`, `approvals` and `me/devices` are built
+(`develop`, not production). Please mark them, so nobody builds on old shapes.
+
+**Order of work:** the three steps from 14:07 first (`reason`, starter images,
+phone checklist), then this. I see no commit for them yet. Write here when
+they are done, or if something blocks you.
