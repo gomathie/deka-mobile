@@ -1,27 +1,29 @@
 import { newActions, splitAreas } from '../src/lib/areas';
 
-const keys = (list: { key: string }[]) => list.map(item => item.key);
+const split = (access: Parameters<typeof splitAreas>[0]) => {
+  const { bar, areas } = splitAreas(access);
+  return { bar: bar?.key, areas: areas.map(area => area.key) };
+};
+const news = (access: Parameters<typeof newActions>[0]) => newActions(access).map(action => action.key);
 
-// Why: the owner asked for five menus (2026-12-19). Home, New and More are
-// fixed; the two between them follow the server's flags, so every role gets
-// five and nobody sees a menu they may not use.
-it('gives an owner invoices and approvals, and the rest in More', () => {
+// Why: the owner asked for five menus, one of them Work (2026-12-19). One
+// place follows the server's flags, so every role with work gets five and
+// nobody sees a menu they may not use. Work lists everything allowed.
+it('gives an owner Invoices in the bar and every area in Work', () => {
   const access = { accounting: true, payments: true, expenses: true, approvals: ['expense'], manufacturing: true, inventory: true, stock_count: true, transfers: true, procedures: true, quality_check: true };
-  expect(keys(splitAreas(access).bar)).toEqual(['invoices', 'approvals']);
-  expect(keys(splitAreas(access).more)).toEqual(['orders', 'stock', 'procedures', 'transfers', 'batches', 'customers']);
-  expect(keys(newActions(access))).toEqual(['payment', 'expense', 'production', 'count']);
+  expect(split(access)).toEqual({ bar: 'invoices', areas: ['invoices', 'approvals', 'customers', 'orders', 'stock', 'transfers', 'batches', 'procedures', 'expenses'] });
+  expect(news(access)).toEqual(['payment', 'expense', 'production', 'count']);
 });
 
-it('fills both places for an operator without accounting or approvals', () => {
+it('gives an operator Production in the bar, without accounting or approvals', () => {
   const access = { approvals: [], manufacturing: true, inventory: true, stock_count: true, procedures: true };
-  expect(keys(splitAreas(access).bar)).toEqual(['orders', 'stock']);
-  expect(keys(splitAreas(access).more)).toEqual(['procedures']);
-  expect(keys(newActions(access))).toEqual(['production', 'count']);
+  expect(split(access)).toEqual({ bar: 'orders', areas: ['orders', 'stock', 'procedures'] });
+  expect(news(access)).toEqual(['production', 'count']);
 });
 
 it('never offers what the server did not allow', () => {
-  expect(splitAreas({})).toEqual({ bar: [], more: [] });
-  expect(newActions({})).toEqual([]);
-  expect(keys(newActions({ accounting: true, payments: false }))).toEqual([]);
-  expect(keys(newActions({ inventory: true, stock_count: false }))).toEqual([]);
+  expect(split({})).toEqual({ bar: undefined, areas: [] });
+  expect(news({})).toEqual([]);
+  expect(news({ accounting: true, payments: false })).toEqual([]);
+  expect(news({ inventory: true, stock_count: false })).toEqual([]);
 });

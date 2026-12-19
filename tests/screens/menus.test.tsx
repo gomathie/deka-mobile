@@ -8,6 +8,7 @@ import Invoices from '@/app/(app)/(tabs)/invoices';
 import More from '@/app/(app)/(tabs)/more';
 import New from '@/app/(app)/(tabs)/new';
 import Stock from '@/app/(app)/(tabs)/stock';
+import Work from '@/app/(app)/(tabs)/work';
 import { setupI18n } from '@/i18n';
 import type { Capabilities } from '@/lib/session';
 
@@ -43,27 +44,25 @@ const open = (access: Capabilities) => {
     [`${T}/_layout`]: TabsLayout, [`${T}/index`]: page('home page'), [`${T}/invoices`]: Invoices, [`${T}/approvals`]: page('approvals page'),
     [`${T}/new`]: New, [`${T}/orders`]: page('orders page'), [`${T}/stock`]: Stock, [`${T}/procedures`]: page('procedures page'),
     [`${T}/transfers`]: page('transfers page'), [`${T}/batches`]: page('batches page'),
-    [`${T}/customers/_layout`]: CustomersLayout, [`${T}/customers/index`]: page('customers page'), [`${T}/more`]: More,
+    [`${T}/customers/_layout`]: CustomersLayout, [`${T}/customers/index`]: page('customers page'), [`${T}/work`]: Work, [`${T}/more`]: More,
     '(app)/expense': page('expense page'),
   }, { initialUrl: '/' });
 };
-// The bar's own buttons, in order, by the words under them.
-const menus = () => screen.getAllByRole(/^(tab|button)$/ as never).map(node => String(node.props.accessibilityLabel ?? node.props['aria-label'] ?? '')).filter(Boolean);
 const press = (name: RegExp | string) => act(async () => { fireEvent.press(screen.getByText(name)); });
 
 beforeAll(() => { setupI18n('en'); });
 beforeEach(() => { mockRefetch.mockClear(); mockInvoices.mockClear(); });
 
 it.each([
-  ['owner', OWNER, ['Home', 'Invoices', 'New', 'Approvals', 'More']],
-  ['operator', OPERATOR, ['Home', 'Production', 'New', 'Stock', 'More']],
+  ['owner', OWNER, ['Home', 'Invoices', 'New', 'Work', 'More']],
+  ['operator', OPERATOR, ['Home', 'Production', 'New', 'Work', 'More']],
 ] as const)('shows five menus to the %s', async (_role, access, labels) => {
   await open(access);
   const bar = JSON.stringify(screen.toJSON());
   const places = labels.map(label => bar.lastIndexOf(`"${label}"`));
   expect(places.every(place => place > -1)).toBe(true);
   expect([...places].sort((a, b) => a - b)).toEqual(places);
-  expect(menus().length).toBeGreaterThanOrEqual(0);
+  for (const other of ['Approvals', 'Stock', 'Customers', 'Transfers']) expect(screen.queryByText(other)).toBeNull();
 });
 
 it('New opens a sheet over the screen, and Record a payment opens the unpaid invoices', async () => {
@@ -76,13 +75,13 @@ it('New opens a sheet over the screen, and Record a payment opens the unpaid inv
   expect(mockInvoices).toHaveBeenLastCalledWith(['invoices', 'not_paid', '']);
 });
 
-it('opens the other areas from More, and Back returns to More', async () => {
+it('opens the other areas from Work, and Back returns to Work', async () => {
   await open(OWNER);
-  await press('More');
+  await press('Work');
   await press('Stock lookup and scan');
   expect(screen).toHavePathname('/stock');
   await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Back' })); });
-  expect(screen).toHavePathname('/more');
+  expect(screen).toHavePathname('/work');
 });
 
 it('asks again for the opened screen only, when its copy is old', async () => {

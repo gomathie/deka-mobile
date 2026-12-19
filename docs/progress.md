@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-19: five menus at the bottom
+
+- Owner's request: Home, one area by role (Invoices or Production first), New, Work, More. Work keeps its tiles and gains Approvals. Why and how: change-log entry of the same day; the lead is told in agent-chat.
+- Checks: Jest 29 suites, 115 passed; typecheck exit 0; lint exit 0; integration 7 passed; iOS bundle built. Not yet seen on a phone.
+- The laptop ran at 100% CPU with under 1 GB free: a first run of one router test took ten minutes, the whole suite four and a half once cached. Run checks one after another.
+- Next: the owner tries the menus on the phone.
+
 ## 2026-12-19: sign-in on a phone fixed
 
 - The owner's first phone test (iPhone, Expo Go) could not get past sign-in. Cause and fix: change-log entry of 2026-12-19. Jest now runs the React Compiler, as the phone does.

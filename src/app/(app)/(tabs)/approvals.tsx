@@ -3,9 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ApprovalCard } from '@/components/approval-card';
 import { Badge } from '@/components/badge';
+import { PageTitle } from '@/components/page-title';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Spacing } from '@/constants/theme';
+import { useListBack } from '@/hooks/use-list-back';
 import { useTheme } from '@/hooks/use-theme';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
@@ -15,15 +17,13 @@ export default function Approvals() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const { api } = useApp();
+  const back = useListBack('approvals');
   const query = useServerQuery(['approvals'], api.approvals);
   const items = query.data?.data.data ?? [];
 
   return (
     <Screen onRefresh={() => query.refetch()} refreshing={query.isRefetching}>
-      <View style={styles.heading}>
-        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{t('approvals.title')}</Text>
-        <Text style={[styles.sub, { color: colors.textSecondary }]}>{t('approvals.subtitle')}</Text>
-      </View>
+      <PageTitle back={back} title={t('approvals.title')} subtitle={t('approvals.subtitle')} />
       {query.isPending ? (
         <LoadingView />
       ) : query.error ? (
@@ -47,9 +47,6 @@ export default function Approvals() {
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: 4 },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -1 },
-  sub: { fontSize: 14 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   saved: { fontSize: 12 },
   hint: { fontSize: 12.5, textAlign: 'center', lineHeight: 18 },

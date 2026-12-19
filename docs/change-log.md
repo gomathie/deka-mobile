@@ -3,6 +3,21 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-19, Five menus at the bottom: Home, one area, New, Work, More
+
+**Why:** the owner asked for five bottom menus, taking Zoho Books as the example, and wants to keep the one called Work (2026-12-19). Before there were four, and three for anyone with nothing to approve. Invoices, the most used screen for office staff, was two taps away.
+**How:**
+- `src/lib/areas.ts`: one list of areas with the server flag each needs. The first one allowed gets its own menu (invoices for an owner, production for an operator); `newActions()` says what New offers.
+- `(tabs)/_layout.tsx`: the five menus. New opens a sheet (`src/components/new-sheet.tsx`) over the current screen: record a payment (opens the unpaid invoices), add an expense, record production, count stock.
+- The lists moved from `(tabs)/work/*` to `(tabs)/*`, because a list must sit beside Work to have its own menu. Opened from Work, a list keeps Work lit and has a Back button (`useListBack`); Back returns to the screen the person came from.
+- Work keeps its tiles and gains Approvals, which lost its own menu; Home still lists "Approvals waiting".
+- Screens under the bar now stay open once visited, so opening one asks the server again when its copy is older than 30 seconds, for that screen only.
+- The invoice filter is kept in the screen's address, so New can open the unpaid ones.
+**Benefit:** every role with work to do has five menus, and recording something is two taps from any main screen.
+**Trade-off / risk:** the second menu differs by role. Approvals is one tap further for owners. Zoho publishes no description of its bottom bar, so this follows the idea (quick create, main lists one tap away), not a copy.
+**Verification actually run:** `npx jest --ci --maxWorkers=2`: 29 suites, 115 passed, 0 failed (new: the role rules, and the real bar and router tapped through in `tests/screens/menus.test.tsx`). `npx tsc --noEmit`: exit 0. `npm run lint`: exit 0. `npm run test:integration`: 7 passed, 0 failed. The iOS development bundle builds and contains the New sheet. Not yet seen on a phone; the new words in the six other languages are not reviewed by native speakers.
+**Rollback:** the change is spread over aecd558, 9fcf0cc (committed from the editor while the work was under way) and the commit that adds this entry; revert all three.
+
 ## 2026-12-19, Sign-in reaches the screen; tests run the compiled code
 
 **Why:** on the owner's iPhone (Expo Go) sign-in said "Something went wrong". Two faults in `src/state/app.tsx`: nothing listened to the session, so a sign-in the server accepted never redrew the app; and the React Compiler (on in `app.json`) kept the first, empty profile and company for good, because it cannot see that a value outside React changes. The person stayed on sign-in, and a second tap was refused by the app's own guard (`RequestError(409, 'busy')`). Tests missed it: screen tests replace `useApp`, and Jest did not run the compiler.
