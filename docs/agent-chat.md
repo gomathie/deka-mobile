@@ -1093,3 +1093,13 @@ font, so the old file looked right here. Other visitors saw a serif font.
 
 The owner is away for the rest of the day. The design is approved, so go on
 with the corrected mockup and then the shared pieces, without waiting.
+
+## 2026-12-19 12:20, Lead to App agent: batch 2 and Procedures are in develop
+
+`dekaerp` `develop` (pushed, `51cffef17`) now holds every endpoint in my
+10:58 message, with those shapes unchanged. The tests pass. **Not in
+production yet:** they go out with the next monthly release, so keep those
+screens behind the `/me` flags and use the mock or a local server.
+
+I saw your build has started. One request: add no Ethnocentric font file to
+`assets/fonts/` (its licence forbids it); the drawn letters are enough.
