@@ -1,19 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FigureCard } from '@/components/figure-card';
-import { List, ListRow } from '@/components/list';
-import { PageTitle } from '@/components/page-title';
+import { Heading, Hint } from '@/components/card';
+import { Figure, Header, HeaderFacts } from '@/components/header';
+import { Ionicons } from '@/components/icon';
+import { ItemCard } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
-import { Spacing } from '@/constants/theme';
+import { Text } from '@/components/text';
+import { TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { errorText } from '@/lib/errors';
-import { formatDate, formatMoney, formatTime } from '@/lib/format';
-import { useToday } from '@/lib/use-today';
+import { call, phoneOf } from '@/lib/call';
+import { formatDate, formatDay, formatMoney, formatTime } from '@/lib/format';
 import { invoiceChip } from '@/lib/status';
+import { useToday } from '@/lib/use-today';
 import { useApp, useServerQuery } from '@/state/app';
 
 export default function CustomerBalance() {
@@ -29,69 +30,79 @@ export default function CustomerBalance() {
   const figures = balance.data?.data.data;
   const currency = figures?.currency ?? company?.currency ?? '';
   const today = useToday(company?.timezone);
-  // Call uses the mobile, else the phone, and hides when both are empty (lead, 13:10).
-  const number = person?.mobile?.trim() || person?.phone?.trim();
+  const number = phoneOf(person);
   const refresh = () => Promise.all([customer.refetch(), balance.refetch(), invoices.refetch()]);
 
   return (
-    <Screen onRefresh={refresh} refreshing={customer.isRefetching || balance.isRefetching || invoices.isRefetching}>
-      <PageTitle
-        back={t('customers.title')}
-        title={person?.name}
-        subtitle={person ? [person.city, person.email].filter(Boolean).join(' · ') : undefined}
-      />
+    <Screen
+      gap={8}
+      onRefresh={refresh}
+      refreshing={customer.isRefetching || balance.isRefetching || invoices.isRefetching}
+      header={
+        <Header
+          back={t('customers.title')}
+          size="record"
+          title={person?.name}
+          subtitle={person ? [person.city, person.email].filter(Boolean).join(' · ') : undefined}
+          right={number ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('customers.call')} onPress={() => call(number)} style={({ pressed }) => [styles.call, { backgroundColor: colors.accent }, pressed && styles.pressed]}>
+              <Ionicons name="call-outline" size={19} color={colors.onAccent} />
+              <Text weight={600} color="onAccent">{t('customers.call')}</Text>
+            </Pressable>
+          ) : undefined}>
+          {figures ? (
+            <>
+              <Figure label={t('customers.owed')} amount={figures.total_due} currency={currency} />
+              <HeaderFacts
+                facts={[
+                  { label: t('customers.overdue'), value: formatMoney(figures.overdue, currency, lang), problem: Number(figures.overdue) > 0 },
+                  { label: t('customers.oldestDue'), value: formatDate(figures.oldest_due_date, lang) },
+                ]}
+              />
+            </>
+          ) : null}
+        </Header>
+      }>
       {customer.isPending || balance.isPending ? (
         <LoadingView />
       ) : customer.error || balance.error ? (
-        <ErrorView message={errorText(t, customer.error ?? balance.error)} onRetry={refresh} />
-      ) : figures ? (
-        <>
-          <FigureCard
-            eyebrow={t('customers.owed')}
-            value={formatMoney(figures.total_due, currency, lang)}
-            pairs={[
-              { label: t('customers.overdue'), value: formatMoney(figures.overdue, currency, lang), alert: Number(figures.overdue) > 0 },
-              { label: t('customers.oldestDue'), value: formatDate(figures.oldest_due_date, lang) },
-            ]}
-          />
-          <View style={styles.section}>
-            <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{t('customers.outstanding')}</Text>
-            {invoices.isPending ? (
-              <LoadingView />
-            ) : invoices.error ? (
-              <ErrorView message={errorText(t, invoices.error)} onRetry={() => invoices.refetch()} />
-            ) : invoices.data?.data.data.length ? (
-              <List>
-                {invoices.data.data.data.map(invoice => {
-                  const chip = invoiceChip(invoice, today);
-                  return (
-                    <ListRow
-                      key={invoice.id}
-                      title={invoice.name}
-                      subtitle={t('invoices.due', { date: formatDate(invoice.invoice_date_due, lang) })}
-                      value={formatMoney(invoice.amount_residual, invoice.currency?.name ?? currency, lang)}
-                      chip={{ label: t(`invoices.states.${chip.key}`), tone: chip.tone }}
-                      onPress={() => router.push(`/invoice/${invoice.id}`)}
-                    />
-                  );
-                })}
-              </List>
-            ) : (
-              <EmptyState icon="checkmark-circle-outline" title={t('customers.nothingOwed')} message={t('customers.nothingOwedBody')} />
-            )}
-          </View>
-          {number ? <Button label={t('customers.call')} variant="outline" icon="call-outline" onPress={() => void Linking.openURL(`tel:${number.replace(/[^\d+]/g, '')}`)} /> : null}
-          {balance.data?.fromCache ? <Text style={[styles.hint, { color: colors.textMuted }]}>{t('common.savedCopy', { time: formatTime(balance.data.savedAt, lang) })}</Text> : null}
-        </>
-      ) : (
+        <ErrorView error={customer.error ?? balance.error} onRetry={refresh} />
+      ) : !figures ? (
         <EmptyState icon="person-outline" title={t('common.notFound')} />
+      ) : (
+        <>
+          <Heading>{t('customers.outstanding')}</Heading>
+          {invoices.isPending ? (
+            <LoadingView rows={2} />
+          ) : invoices.error ? (
+            <ErrorView error={invoices.error} onRetry={() => invoices.refetch()} />
+          ) : invoices.data?.data.data.length ? (
+            invoices.data.data.data.map(invoice => {
+              const chip = invoiceChip(invoice, today);
+              return (
+                <ItemCard
+                  key={invoice.id}
+                  icon="receipt-outline"
+                  tone={chip.tone}
+                  title={invoice.name}
+                  subtitle={t('invoices.due', { date: formatDay(invoice.invoice_date_due, lang) })}
+                  value={formatMoney(invoice.amount_residual, invoice.currency?.name ?? currency, lang)}
+                  chip={{ label: t(`invoices.states.${chip.key}`), tone: chip.tone }}
+                  onPress={() => router.push(`/invoice/${invoice.id}`)}
+                />
+              );
+            })
+          ) : (
+            <EmptyState icon="checkmark" tone="good" title={t('customers.nothingOwed')} message={t('customers.nothingOwedBody')} />
+          )}
+          {balance.data?.fromCache ? <Hint>{t('common.savedCopy', { time: formatTime(balance.data.savedAt, lang) })}</Hint> : null}
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: Spacing.sm },
-  heading: { fontSize: 15, fontWeight: '800' },
-  hint: { fontSize: 12.5, textAlign: 'center' },
+  call: { minHeight: TouchTarget, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pressed: { opacity: 0.8 },
 });

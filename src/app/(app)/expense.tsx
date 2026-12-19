@@ -3,17 +3,18 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
+import { Header } from '@/components/header';
+import { Ionicons } from '@/components/icon';
 import { Notice } from '@/components/notice';
-import { PageTitle } from '@/components/page-title';
 import { Screen } from '@/components/screen';
-import { PickerField } from '@/components/sheet';
+import { PickerField, Sheet } from '@/components/sheet';
 import { ErrorView, LoadingView } from '@/components/state-views';
+import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { recentDays } from '@/lib/dates';
 import { errorText, fieldError } from '@/lib/errors';
@@ -22,7 +23,7 @@ import { nextKey } from '@/lib/write-key';
 import { useApp, useServerQuery } from '@/state/app';
 
 type Receipt = { uri: string; name: string; type: string; at: string };
-type Sheet = 'account' | 'journal' | 'date' | 'currency';
+type Open = 'account' | 'journal' | 'date' | 'currency' | 'photo';
 
 // The receipt is only in memory and the picker's cache until it is sent; it
 // is never logged or kept in the app's database (brief: no photos in logs).
@@ -43,7 +44,7 @@ export default function AddExpense() {
   const [currency, setCurrency] = useState<string>();
   const [date, setDate] = useState(days[0].value);
   const [note, setNote] = useState('');
-  const [sheet, setSheet] = useState<Sheet>();
+  const [sheet, setSheet] = useState<Open>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [missing, setMissing] = useState<Record<string, boolean>>({});
@@ -108,42 +109,46 @@ export default function AddExpense() {
 
   const fields = ['date', 'amount', 'currency_id', 'paid_from_journal_id', 'account_id', 'note', 'receipt'];
   const general = error && !fields.some(field => fieldError(error, field));
-  const sheetProps = (name: Sheet) => ({ open: sheet === name, setOpen: (open: boolean) => setSheet(open ? name : undefined) });
+  const receiptProblem = missing.receipt ? t('expense.receiptNeeded') : fieldError(error, 'receipt');
+  const sheetProps = (name: Open) => ({ open: sheet === name, setOpen: (open: boolean) => setSheet(open ? name : undefined) });
 
   return (
     <Screen
+      gap={14}
+      header={<Header back={t('common.back')} title={t('expense.title')} subtitle={t('expense.subtitle')} />}
       footer={form ? (
         <>
-          {!online ? <Notice tone="warning" message={t('expense.offline')} /> : null}
-          {general ? <Notice tone="danger" message={errorText(t, error)} /> : null}
+          {!online ? <Notice tone="waiting" message={t('expense.offline')} /> : null}
+          {general ? <Notice tone="problem" message={errorText(t, error)} /> : null}
           <Button label={t('expense.submit')} onPress={submit} loading={busy} disabled={!online || busy} />
         </>
       ) : undefined}>
-      <PageTitle back={t('common.back')} title={t('expense.title')} subtitle={t('expense.subtitle')} />
       {options.isPending ? (
         <LoadingView />
       ) : options.error || !form ? (
-        <ErrorView message={errorText(t, options.error)} onRetry={() => options.refetch()} />
+        <ErrorView error={options.error} onRetry={() => options.refetch()} />
       ) : (
         <>
-          <Card style={[styles.receipt, (missing.receipt || fieldError(error, 'receipt')) && { borderColor: colors.danger }]}>
+          <View style={[styles.receipt, { backgroundColor: colors.sand }, receiptProblem ? { borderColor: colors.danger } : null]}>
             {receipt ? (
-              <Image source={{ uri: receipt.uri }} style={[styles.thumb, { borderColor: colors.border }]} accessibilityLabel={t('expense.receipt')} />
+              <Image source={{ uri: receipt.uri }} style={styles.thumb} accessibilityLabel={t('expense.receipt')} />
             ) : (
-              <View style={[styles.thumb, styles.empty, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]} />
+              <View style={[styles.thumb, styles.empty, { borderColor: colors.onTint }]}><Ionicons name="receipt-outline" size={30} color={colors.onTint} /></View>
             )}
             <View style={styles.receiptText}>
-              <Text style={[styles.receiptTitle, { color: colors.text }]}>{t('expense.receipt')}</Text>
-              {receipt ? <Text style={[styles.small, { color: colors.textMuted }]}>{t('expense.added', { time: formatTime(receipt.at, lang) })}</Text> : null}
-              <View style={styles.receiptButtons}>
-                <Button label={receipt ? t('expense.retake') : t('expense.takePhoto')} variant="outline" icon="camera-outline" onPress={takePhoto} />
-                <Button label={t('expense.choosePhoto')} variant="outline" icon="images-outline" onPress={choosePhoto} />
-              </View>
+              <Text weight={600} color="onTint">{t('expense.receipt')}</Text>
+              {receipt ? <Text size={13} color="onTint">{t('expense.added', { time: formatTime(receipt.at, lang) })}</Text> : null}
+              {/* One receipt (the server keeps one): once there is a photo, it can only be changed (lead, 2026-12-19). */}
+              <ReceiptButton label={receipt ? t('expense.retake') : t('expense.takePhoto')} dark onPress={receipt ? () => setSheet('photo') : takePhoto} />
+              {receipt ? null : <ReceiptButton label={t('expense.choosePhoto')} onPress={choosePhoto} />}
             </View>
-          </Card>
-          {cameraDenied ? <Notice tone="warning" message={t('expense.cameraDenied')} /> : null}
-          {missing.receipt ? <Text style={[styles.error, { color: colors.danger }]}>{t('expense.receiptNeeded')}</Text> : null}
-          {fieldError(error, 'receipt') ? <Text style={[styles.error, { color: colors.danger }]}>{fieldError(error, 'receipt')}</Text> : null}
+          </View>
+          <Sheet visible={sheet === 'photo'} onClose={() => setSheet(undefined)} title={t('expense.retake')}>
+            <Button label={t('expense.takePhoto')} icon="camera-outline" variant="plain" onPress={() => { setSheet(undefined); void takePhoto(); }} />
+            <Button label={t('expense.choosePhoto')} icon="images-outline" variant="plain" onPress={() => { setSheet(undefined); void choosePhoto(); }} />
+          </Sheet>
+          {cameraDenied ? <Notice tone="waiting" icon="camera-outline" message={t('expense.cameraDenied')} /> : null}
+          {receiptProblem ? <Text size={13} color="danger" style={styles.error}>{receiptProblem}</Text> : null}
 
           <TextField
             label={t('expense.amount')}
@@ -151,8 +156,8 @@ export default function AddExpense() {
             onChangeText={text => { setAmount(amountInput(text)); setMissing(m => ({ ...m, amount: false })); }}
             keyboardType="decimal-pad"
             placeholder="0"
-            style={styles.amount}
-            leading={<Text style={[styles.currency, { color: colors.textSecondary }]}>{currencyName ? currencySymbol(currencyName, lang) : ''}</Text>}
+            big
+            prefix={currencyName ? currencySymbol(currencyName, lang) : undefined}
             error={missing.amount ? t('expense.amountMissing') : fieldError(error, 'amount')}
           />
           {form.currencies.length > 1 ? (
@@ -188,15 +193,25 @@ export default function AddExpense() {
   );
 }
 
+function ReceiptButton({ label, onPress, dark }: { label: string; onPress: () => void; dark?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, dark ? { backgroundColor: colors.header } : { borderWidth: 1, borderColor: colors.onTint }, pressed && styles.pressed]}>
+      <Text size={14} weight={500} color={dark ? 'onHeader' : 'onTint'} style={styles.buttonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  receipt: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
-  thumb: { width: 76, height: 96, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth },
-  empty: { borderStyle: 'dashed', borderWidth: 1 },
+  receipt: { flexDirection: 'row', gap: 14, alignItems: 'center', borderRadius: 26, padding: 12, borderWidth: 2, borderColor: 'transparent' },
+  thumb: { width: 72, height: 88, borderRadius: 16 },
+  empty: { borderStyle: 'dashed', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   receiptText: { flex: 1, gap: 6 },
-  receiptTitle: { fontSize: 14.5, fontWeight: '800' },
-  receiptButtons: { gap: Spacing.sm, marginTop: 4 },
-  small: { fontSize: 12 },
-  error: { fontSize: 13, fontWeight: '600', marginTop: -Spacing.sm },
-  amount: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  currency: { fontSize: 15, fontWeight: '800' },
+  button: { minHeight: TouchTarget, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { textAlign: 'center' },
+  error: { marginHorizontal: 6, marginTop: -6 },
+  pressed: { opacity: 0.8 },
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import RecordPayment from '@/app/(app)/pay/[id]';
 import { setupI18n } from '@/i18n';
+import { en } from '@/i18n/en';
 import type { Invoice, PaymentOptions } from '@/lib/api';
 import { RequestError } from '@/lib/session';
 
@@ -78,17 +79,30 @@ it('hides Paid into when the payment options do not load, and lets the server ch
 // the server would refuse it as a reused key with a different body.
 it('sends a corrected payment under a new key after a refusal', async () => {
   mockPay
-    .mockRejectedValueOnce(new RequestError(422, 'The amount is more than what is due.', { amount: ['The amount is more than what is due.'] }))
+    .mockRejectedValueOnce(new RequestError(422, 'The amount is not valid.', { amount: ['The amount is not valid.'] }))
     .mockResolvedValueOnce({ data: mockInvoice });
   await render(<RecordPayment />);
   await record();
-  expect(await screen.findByText('The amount is more than what is due.')).toBeTruthy();
+  expect(await screen.findByText('The amount is not valid.')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Amount received'), '1000');
   await record();
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(mockPay).toHaveBeenCalledTimes(2);
   expect(mockPay.mock.calls[1][1]).toMatchObject({ amount: '1000' });
   expect(mockPay.mock.calls[1][2]).not.toBe(mockPay.mock.calls[0][2]);
+});
+
+// The server accepts more than is due and keeps the rest as the customer's
+// credit (lead, 2026-12-19), so the app says so and does not stand in the way.
+it('says what happens to an overpayment, and still sends it', async () => {
+  mockPay.mockResolvedValueOnce({ data: mockInvoice });
+  await render(<RecordPayment />);
+  expect(screen.queryByText(en.payment.over)).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Amount received'), '1500');
+  expect(screen.getByText(en.payment.over)).toBeTruthy();
+  await record();
+  await waitFor(() => expect(mockPay).toHaveBeenCalledTimes(1));
+  expect(mockPay.mock.calls[0][1]).toMatchObject({ amount: '1500' });
 });
 
 // The answer was lost: the server may have booked it. The same key makes

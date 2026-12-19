@@ -2,16 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Header } from '@/components/header';
 import { Notice } from '@/components/notice';
-import { PageTitle } from '@/components/page-title';
 import { Screen } from '@/components/screen';
 import { PickerField } from '@/components/sheet';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { TextField } from '@/components/text-field';
-import { useTheme } from '@/hooks/use-theme';
 import { recentDays } from '@/lib/dates';
 import { errorText, fieldError } from '@/lib/errors';
 import { amountInput, currencySymbol, formatMoney } from '@/lib/format';
@@ -21,7 +19,6 @@ import { useApp, useServerQuery } from '@/state/app';
 
 export default function RecordPayment() {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
   const { api, online, newKey, company } = useApp();
   const queryClient = useQueryClient();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
@@ -43,12 +40,11 @@ export default function RecordPayment() {
   // form: a double tap, or a retry after a lost answer, pays once.
   const key = useRef(newKey());
 
-  if (query.isPending) return <Screen><PageTitle back={t('invoices.title')} /><LoadingView /></Screen>;
+  if (query.isPending) return <Screen header={<Header back={t('invoices.title')} />}><LoadingView /></Screen>;
   if (query.error || !invoice) {
     return (
-      <Screen>
-        <PageTitle back={t('invoices.title')} />
-        {query.error ? <ErrorView message={errorText(t, query.error)} onRetry={() => query.refetch()} /> : <EmptyState icon="receipt-outline" title={t('common.notFound')} />}
+      <Screen header={<Header back={t('invoices.title')} />}>
+        {query.error ? <ErrorView error={query.error} onRetry={() => query.refetch()} /> : <EmptyState icon="receipt-outline" title={t('common.notFound')} />}
       </Screen>
     );
   }
@@ -62,6 +58,9 @@ export default function RecordPayment() {
   // cashier sees where the money goes before paying.
   const fallback = journalOptions.some(o => o.value === String(ways?.default_journal_id)) ? String(ways?.default_journal_id) : undefined;
   const chosenJournal = journal ?? fallback;
+
+  // Allowed: the server keeps the rest as the customer's credit (lead, 2026-12-19).
+  const over = Number(value) > Number(invoice.amount_residual);
 
   async function submit() {
     if (!(Number(value) > 0)) {
@@ -86,10 +85,18 @@ export default function RecordPayment() {
 
   return (
     <Screen
+      gap={16}
+      header={
+        <Header
+          back={invoice.name}
+          title={t('payment.title')}
+          subtitle={t('payment.due', { customer: invoice.invoice_partner_display_name ?? invoice.partner?.name ?? '', amount: formatMoney(invoice.amount_residual, currency, lang) })}
+        />
+      }
       footer={
         <>
-          {!online ? <Notice tone="warning" message={t('payment.offline')} /> : null}
-          {general ? <Notice tone="danger" message={errorText(t, error)} /> : null}
+          {!online ? <Notice tone="waiting" message={t('payment.offline')} /> : null}
+          {general ? <Notice tone="problem" message={errorText(t, error)} /> : null}
           <Button
             label={Number(value) > 0 ? t('payment.submit', { amount: formatMoney(value, currency, lang) }) : t('invoices.recordPayment')}
             onPress={submit}
@@ -98,21 +105,17 @@ export default function RecordPayment() {
           />
         </>
       }>
-      <PageTitle
-        back={invoice.name}
-        title={t('payment.title')}
-        subtitle={t('payment.due', { customer: invoice.invoice_partner_display_name ?? invoice.partner?.name ?? '', amount: formatMoney(invoice.amount_residual, currency, lang) })}
-      />
       <TextField
         label={t('payment.amount')}
         value={value}
         onChangeText={text => { setAmount(amountInput(text)); setMissing(false); }}
         keyboardType="decimal-pad"
-        style={styles.amount}
-        leading={<Text style={[styles.currency, { color: colors.textSecondary }]}>{currencySymbol(currency, lang)}</Text>}
-        hint={t('payment.amountHint')}
+        big
+        prefix={currencySymbol(currency, lang)}
+        hint={over ? undefined : t('payment.amountHint')}
         error={missing ? t('payment.amountMissing') : fieldError(error, 'amount')}
       />
+      {over ? <Notice icon="cash-outline" message={t('payment.over')} /> : null}
       <PickerField
         label={t('payment.date')}
         icon="calendar-outline"
@@ -150,8 +153,3 @@ export default function RecordPayment() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  amount: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  currency: { fontSize: 15, fontWeight: '800' },
-});
