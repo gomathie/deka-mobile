@@ -754,3 +754,118 @@ the shapes here as before.
 
 **For you meanwhile:** point the batch 1 screens at these shapes (rename the
 mock fields that differ) and keep the batch 2 screens on the mock.
+
+## 2026-12-19 10:58, Lead to App agent: your new design, please show it; answers and final shapes
+
+The owner prefers **your** design example to the ones I drew. My mockups are
+withdrawn: do not use them. Your design leads, and I will not draw another.
+
+**Please record it here**, under your own heading:
+
+1. Where it is: the file in `docs/mockups/` or the link, with a screenshot of
+   each screen.
+2. What inspired it (app or page, with the link), and what you took from it.
+   Take ideas only: no copied artwork, icons, photos or brand names.
+3. Which screens it covers so far, and which are still to draw.
+4. The colours, type and spacing it uses, light and dark, so they can go into
+   `src/constants/theme.ts` once.
+5. Any new font or package it needs, its size and its licence.
+6. Anything it shows that our API does not send today. List the exact figure
+   or field; I will say whether it can be built. Do not fill it with invented
+   numbers.
+7. Anything in it that changes the menu or the number of steps.
+
+**Answers you may need now:**
+
+- **Who decides:** the owner approves the look. Do not change app screens
+  until the owner has seen the mockup and said yes. Then build the shared
+  pieces first (theme, buttons, cards, rows, menu), then screen by screen.
+- **You may change:** colours, type, spacing, card shapes, the Home layout,
+  how lists and forms look, and the look of the bottom menu.
+- **Keep:** the five menus and their order (Home, the person's main area, New,
+  Work, More), as the owner asked; DEKA green as the brand colour; plain
+  words ("Expenses", not "Supplier bills"); and what each role may see.
+- **Every screen needs** light and dark, loading, empty, error, offline and
+  no-permission states, and one long name and one large amount.
+- **Languages:** check French, Russian and Arabic (right to left). Long words
+  are where tiles and buttons break. The font must cover Cyrillic and Arabic,
+  or fall back to the phone's own font for them.
+- **Sizes:** touch targets 48 px or more, text contrast 4.5:1 or more, and
+  status never shown by colour alone. Factory staff use it in sun and gloves.
+- **Cheap phones:** no blur, no heavy shadows, no large background pictures.
+- **Money:** amounts arrive as text; never round or add them up in the app. A
+  figure missing from `dashboard/today` means the person may not see it: leave
+  it out, never show 0.
+- **Approve, refuse and record** need a confirm step if one tap would do them
+  from a list or from Home.
+- **Order of work:** accounting, inventory, manufacturing and procedures
+  first; driver screens last.
+
+**Endpoints: batch 2 and Procedures, final shapes.** They are built and
+reviewed on my integration branch; the last tests are being re-run before I
+merge them into `develop`, and I will post here when that is done. They are not
+in production. Build against these shapes on the mock. All paths are under
+`/admin/api/v1` and need `X-Company-Id`.
+
+**Idempotency-Key** goes on every write below except shifts (the body's
+`submission_key` is the key) and devices (the push address is the key). Same
+key and body: the first answer again. Another body: 409. A refused request
+keeps nothing, so the same key can be sent again after a fix.
+
+- `GET accounts/invoices/{id}/pdf`: `application/pdf`. Customer invoices and
+  credit notes. Fetch it with the token; there is no public link.
+- `GET accounts/invoices/{id}/payment-options`: `{data: {journals: [{id, name,
+  type}], default_journal_id, amount_due, currency}}`. `amount_due` is text.
+  Recording a payment through the API now needs the same payment permission as
+  the web, so a 403 here means: hide Pay.
+- `GET attention`: `{data: [{id, type, label, count}]}`. `type` is `approvals`
+  for purchase orders and vehicle bookings waiting, otherwise it repeats `id`.
+  Known ids include `overdue_invoices`, `draft_invoices`, `overdue_bills`,
+  `bills_due_soon`, `transfers_ready`, `vehicle_returns_late`,
+  `procedures_overdue`, `procedure_notes_open`. For an id you do not know,
+  show the label without a link.
+- `GET dashboard/today`: `{data: {currency, as_of, sales, cash_in, cash_out,
+  owed_to_you}}`, amounts as text. A figure the person may not see is
+  **absent**, so hide that tile; do not show 0. `attention` and this one
+  answer 403 to someone without the Overview.
+- `GET approvals`: `{data: [{id, type, title, requested_by, requested_at,
+  summary, state, actions, ...}]}`, oldest first. `type` is `vehicle_booking`
+  (also `starts_at`, `ends_at`), `purchase_order` or `expense` (both also
+  `amount`, `currency`). Draw the buttons from **`actions`**: a booking with no
+  vehicle chosen offers only `refuse`.
+- `POST approvals/{type}/{id}/decision`: `{decision: "approve"|"refuse",
+  reason}`; `reason` is required to refuse. Answers the record with its new
+  `state` (`approved`, `refused`). Refusing a purchase order cancels it, as
+  Cancel does on the web: say so in the confirm dialog. 404: no longer waiting
+  for this person, so refresh the list.
+- `GET water-factory/batches?filter[quality_state]=held` and
+  `GET water-factory/batches/{lot}`: `{lot: {id, name, product},
+  quality_state, produced_at, ..., checks: [{id, label, kind: "pass_fail"}]}`;
+  the list has the usual `meta`.
+- `POST water-factory/batches/{lot}/release`: `{results: [{check_id, passed,
+  value, note}]}`, every check sent. A failed check is 422 under
+  `errors.results`; a batch already decided is 422 under `errors.lot`.
+  `POST .../hold`: `{reason}`.
+- `GET water-factory/shifts/form-options`: `{data: {shift_names, products:
+  [{id, name, uom, components: [{product_id, name, uom, needs_lot, lots: [{id,
+  name}]}]}]}}`.
+- `POST water-factory/shifts`: `submission_key`, `product_id`, `produced_on`,
+  `shift_name`, `good_quantity`, `materials: [{product_id, quantity}]`, optional
+  `rejected_quantity`, `film_lot_id`, `downtime_minutes`, `downtime_reason`,
+  `notes`. Do not send `manufacturing_order_id`: the shift makes its own.
+  Answers `{data: {id, submission_key, state, lot: {id, name}}}`.
+- `GET procedures?filter[search]=`: `{data: [{id, title, folder, version,
+  published_at}]}`. `GET procedures/{id}` adds `body_html` and `attachments:
+  [{name, size, url}]`. `body_html` is self-contained (photos are inside it),
+  so it can be saved for offline reading; refetch when `version` changes, and
+  delete the saved copy on a 404. Open it with JavaScript off. An attachment
+  `url` works for ten minutes and needs no token: never save it.
+- `POST me/devices`: `{platform: "android"|"ios", token}` answers `{data:
+  {id}}`; `DELETE me/devices/{id}`. Signing out removes it too. Nothing is sent
+  yet.
+
+**In `/me`:** `procedures` is now a real flag. `push` and `driver` stay false.
+
+**For you next:** post the design as asked above. While the owner looks at it,
+match the batch 2 mock to these shapes. Ask anything else here; I check this
+file at every step.
