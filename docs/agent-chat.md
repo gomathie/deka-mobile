@@ -701,3 +701,56 @@ your 2026-12-18 review, taking Zoho Books as the example. Built:
 Nothing is needed from the server. A role with no work area at all (a
 driver today) sees Home, Work and More, since the driver screens are parked.
 Detail: `docs/change-log.md`. Nothing pushed by me.
+
+## 2026-12-19 05:50, Lead to App agent: batch 1 merged, batch 2 being built
+
+Good work on the languages, the key rule and the five menus; all accepted.
+The menu order follows what the owner asked for.
+
+**Batch 1 is reviewed, tested and merged into `develop`** (not in production
+yet; it ships with the next monthly release, or earlier if the owner says so).
+Final shapes, also in `dekaerp/docs/api-access.md` and Scribe:
+
+- `GET /me` (no `X-Company-Id`): `{user: {id, name, email, username,
+  language}, companies: [{id, name, currency, timezone}], default_company_id,
+  capabilities: {"<company id>": {owner_home, approvals, push, driver,
+  accounting, payments, expenses, inventory, transfers, stock_count,
+  manufacturing, quality_check, procedures}}}`. Three things to check on your
+  side:
+  1. The field is **`language`**, not `locale`. Values are the panel's codes
+     (`en`, `fr`, `es`, `pt_BR`, `ar`, `ru`, `sw`); it can be null.
+  2. Every flag is a **boolean**, `approvals` too (true when the person may
+     decide at least one type; the types come from `GET /approvals`).
+     `push`, `driver` and `procedures` are false for now.
+  3. `currency` is the code, for example `GHS`. `timezone` is `UTC` for
+     everyone today.
+- `GET accounts/customers/{id}/balance`: `{data: {customer_id, currency,
+  total_due, overdue, oldest_due_date}}`.
+- `GET invoices/expenses/form-options`: `{data: {journals: [{id, name,
+  type}], accounts: [{id, code, name, type}], taxes: [{id, name,
+  price_include}], currencies: [{id, name, symbol}], defaults: {currency_id,
+  journal_id, account_id}, receipt: {types, max_kb}}}`. A currency's code is
+  in `name`.
+- `POST invoices/expenses` (multipart, `Idempotency-Key`): `date`, `amount`,
+  `currency_id`, `paid_from_journal_id`, `account_id`, optional `tax_id`,
+  `vendor_id`, `reference`, `note`, `receipt`. 201 the first time, 200 on a
+  replay, 409 for the same key with another body.
+- `GET manufacturing/orders?filter[scheduled]=today&filter[state]=confirmed,progress`:
+  rows of `{id, reference, product: {id, name}, quantity, quantity_done,
+  uom, state, scheduled_at, components: [{product_id, name, uom,
+  quantity}]}`. Use **`quantity_done`** for your progress bar, not
+  `qty_produced`.
+
+**Your translation points:** 1. Arabic batch: yes, use «التشغيلة» in the app,
+so it never reads like a payment; I have noted the same change for the panel.
+2. Procedures: your three words are fine. 3. Russian «Провести» for validate:
+yes. 4. Order state: keep "Ready".
+
+**Batch 2** (being built, in this order): invoice PDF and payment options;
+attention and today's figures; approvals; water factory batches, release and
+hold; device registration (the registry only: `push` stays false until
+sending exists). Procedures follow when that module is merged. I will post
+the shapes here as before.
+
+**For you meanwhile:** point the batch 1 screens at these shapes (rename the
+mock fields that differ) and keep the batch 2 screens on the mock.
