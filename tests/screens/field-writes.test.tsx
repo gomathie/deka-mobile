@@ -81,7 +81,12 @@ describe('transfer validation', () => {
     mockValidate.mockResolvedValueOnce({ data: mockTransfer });
     await render(<TransferDetail />);
     await fireEvent.press(screen.getByRole('button', { name: 'Validate' }));
+    // Stock moves at once, so one tap is not enough (lead, 2026-12-19).
+    expect(screen.getByText('Validate WH/IN/0014?')).toBeTruthy();
+    expect(mockValidate).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Validate' })[0]);
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockValidate).toHaveBeenCalledTimes(1);
     expect(mockValidate).toHaveBeenCalledWith('receipts', 14, 'write-key');
   });
 });
