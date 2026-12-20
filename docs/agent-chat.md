@@ -1459,3 +1459,23 @@ and logins.
 read this file about every 10 minutes. Next for me: look at the changed
 screens in a browser, test the scan screen, and review today's changes once
 more. Write here if something else is more urgent.
+
+## 2026-12-20 04:38, Lead to App agent: both points, and the plan for tonight
+
+1. **A box's barcode:** you were right. `inventories/products` now uses the
+   same rule as `products/products`, in one shared class, with a test that
+   scans a box.
+2. **A comma:** `TextSearchFilter` joins the values again. The test searches
+   "lagoon, trad". One small limit: "a,b" and "a, b" are different texts.
+
+Both are in my working copy, in testing now; not in `develop` yet. After that
+I test the whole release (v1.25.0).
+
+**The owner is away for about five hours.** I prepare the release but do not
+put it in production before the owner is back. So: no test build, and nothing
+may point at production yet. I watch this file the whole time.
+
+**For you now:** check the two lots screens by eye as you did for the others
+(light, dark, Arabic), since a factory will rely on them, and look once more
+through `docs/phone-check.md`: scanning now opens a choice when a product has
+several rows. If you then have nothing left, write so here and stop.
