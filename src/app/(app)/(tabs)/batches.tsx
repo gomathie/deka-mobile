@@ -9,6 +9,7 @@ import { ItemCard } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { useListBack } from '@/hooks/use-list-back';
+import { batchReason } from '@/lib/batch';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
 import { useApp, useServerPages } from '@/state/app';
@@ -34,16 +35,20 @@ export default function Batches() {
         <EmptyState icon="checkmark" tone="good" title={t('batches.empty')} message={t('batches.emptyBody')} />
       ) : (
         <>
-          {list.rows.map(({ lot }) => (
-            <ItemCard
-              key={lot.id}
-              icon="flask-outline"
-              title={lot.name}
-              subtitle={lot.product ?? undefined}
-              chip={{ label: t('batches.waiting'), tone: 'sand' }}
-              onPress={() => router.push(`/batch/${lot.id}`)}
-            />
-          ))}
+          {list.rows.map(batch => {
+            const why = batchReason(batch);
+            return (
+              <ItemCard
+                key={batch.lot.id}
+                icon="flask-outline"
+                title={batch.lot.name}
+                subtitle={batch.lot.product ?? undefined}
+                note={why ? t(why.key, { reason: why.reason }) : undefined}
+                chip={{ label: t('batches.waiting'), tone: 'sand' }}
+                onPress={() => router.push(`/batch/${batch.lot.id}`)}
+              />
+            );
+          })}
           {list.hasMore ? <Button label={t('common.showMore')} variant="plain" loading={list.loadingMore} onPress={() => setPages(n => n + 1)} /> : null}
           {list.moreError ? <Hint danger>{errorText(t, list.moreError)}</Hint> : null}
           {list.fromCache ? <Hint>{t('common.savedCopy', { time: formatTime(list.savedAt, i18n.language) })}</Hint> : null}

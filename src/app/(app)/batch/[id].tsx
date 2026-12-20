@@ -17,7 +17,7 @@ import { ConfirmSheet } from '@/components/sheet';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { checklist, type Answers } from '@/lib/batch';
+import { batchReason, checklist, type Answers } from '@/lib/batch';
 import { errorText, fieldError } from '@/lib/errors';
 import { RequestError } from '@/lib/session';
 import { nextKey } from '@/lib/write-key';
@@ -58,6 +58,7 @@ export default function BatchCheck() {
   // "held" is waiting: every batch is held until someone releases it.
   const waiting = batch.quality_state === 'held' || batch.quality_state === 'pending';
   const list = checklist(batch.checks, answers);
+  const why = batchReason(batch);
 
   async function decide(action: 'release' | 'hold') {
     if (action === 'hold' && !reason.trim()) {
@@ -105,6 +106,7 @@ export default function BatchCheck() {
           <ButtonPair>{[hold, release]}</ButtonPair>
         </>
       ) : undefined}>
+      {why ? <Notice icon="chatbox-ellipses-outline" message={t(why.key, { reason: why.reason })} /> : null}
       {waiting ? (
         <>
           <Heading note={t('batches.progress', { done: list.done, total: list.total })}>{t('batches.checklist')}</Heading>

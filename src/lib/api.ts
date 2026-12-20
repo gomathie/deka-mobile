@@ -109,7 +109,10 @@ export type StockQuantity = {
   id: number;
   quantity: number;
   reserved_quantity: number;
-  counted_quantity: number;
+  /** What is free to use, worked out by the server; the phone never subtracts (lead, 2026-12-20). */
+  available_quantity?: number;
+  /** Null or 0 when nobody counted: only `inventory_quantity_set` tells a real count of zero apart. */
+  counted_quantity: number | null;
   inventory_quantity_set: boolean;
   updated_at: string;
   product?: { id: number; name: string } | null;
@@ -165,7 +168,17 @@ export type ShiftInput = {
 };
 
 export type BatchCheck = { id: string; label: string; kind: string };
-export type BatchRow = { lot: { id: number; name: string; product?: string | null }; quality_state: string; produced_at?: string | null };
+export type BatchRow = {
+  lot: { id: number; name: string; product?: string | null };
+  quality_state: string;
+  /**
+   * What a person wrote at the newest decision. Null when nobody wrote one,
+   * so a held batch without it was never checked. Missing until production
+   * has the field: read as null (lead, 2026-12-19 14:07).
+   */
+  reason?: string | null;
+  produced_at?: string | null;
+};
 export type Batch = BatchRow & { checks: BatchCheck[] };
 export type CheckResult = { check_id: string; passed: boolean };
 

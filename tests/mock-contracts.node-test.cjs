@@ -73,7 +73,10 @@ test('only a quality approver may release a batch, and a failed check cannot be 
   assert.equal(refused.status, 422);
   assert.ok((await refused.json()).errors.results);
   assert.equal((await send('hold', { reason: 'Seal check failed' })).status, 200);
-  assert.equal((await list()).data.length, first.data.length, 'a held batch still waits for its release');
+  const after = (await list()).data;
+  assert.equal(after.length, first.data.length, 'a held batch still waits for its release');
+  assert.equal(after.find(row => row.lot.id === 204).reason, 'Seal check failed');
+  assert.equal(first.data.find(row => row.lot.id === 204).reason, null);
   assert.equal((await send('release', { results: results(true) })).status, 200);
   assert.ok((await (await send('release', { results: results(true) })).json()).errors.lot);
   assert.equal((await list()).data.length, first.data.length - 1);

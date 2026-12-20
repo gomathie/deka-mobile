@@ -9,7 +9,8 @@ const mockRelease = jest.fn();
 const mockHold = jest.fn();
 const mockBack = jest.fn();
 let mockOnline = true;
-const mockBatch: Batch = {
+let mockBatch: Batch;
+const waitingBatch: Batch = {
   lot: { id: 204, name: 'LOT-204', product: 'Sachet water' },
   quality_state: 'held',
   checks: [{ id: 'seal', label: 'Seal check', kind: 'pass_fail' }, { id: 'chlorine', label: 'Chlorine residual', kind: 'pass_fail' }],
@@ -28,10 +29,25 @@ jest.mock('@/state/app', () => ({
 }));
 
 beforeAll(() => { setupI18n('en'); });
-beforeEach(() => { mockRelease.mockReset(); mockHold.mockReset(); mockBack.mockReset(); mockOnline = true; });
+beforeEach(() => { mockRelease.mockReset(); mockHold.mockReset(); mockBack.mockReset(); mockOnline = true; mockBatch = waitingBatch; });
 
 const answer = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
 const release = () => screen.getByRole('button', { name: 'Release' });
+
+// Text, null and missing: production does not send the field yet (lead, 2026-12-19 14:07).
+it('shows why a batch was held, in plain text, and nothing when nobody said', async () => {
+  mockBatch = { ...waitingBatch, reason: "Seal leaks on <b>two</b> bags, it's wet" };
+  const held = await render(<BatchCheck />);
+  expect(screen.getByText("Held: Seal leaks on <b>two</b> bags, it's wet")).toBeTruthy();
+  await held.unmount();
+  for (const batch of [{ ...waitingBatch, reason: null }, waitingBatch]) {
+    mockBatch = batch;
+    const view = await render(<BatchCheck />);
+    expect(screen.getByText('LOT-204')).toBeTruthy();
+    expect(screen.queryByText(/^Held/)).toBeNull();
+    await view.unmount();
+  }
+});
 
 it('releases only when every check is done and none failed', async () => {
   mockRelease.mockResolvedValueOnce({ data: mockBatch });

@@ -7,6 +7,7 @@ import { Header } from '@/components/header';
 import { List, ListRow } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
+import type { StockQuantity } from '@/lib/api';
 import { formatDay, formatQuantity, formatTime } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -21,6 +22,13 @@ export default function ProductStock() {
   const lang = i18n.language;
   const uom = item?.uom?.name ?? '';
   const refresh = () => Promise.all([product.refetch(), quantities.refetch()]);
+  // Both figures are the server's: what is available is never worked out here.
+  const held = (row: StockQuantity) => (row.reserved_quantity
+    ? [
+        t('stock.reservedNote', { quantity: formatQuantity(row.reserved_quantity, lang) }),
+        ...(row.available_quantity === undefined ? [] : [t('stock.availableNote', { quantity: formatQuantity(row.available_quantity, lang) })]),
+      ].join('\n')
+    : undefined);
   const count = (rowId: number) => router.push(`/count/${rowId}?product=${id}&uom=${encodeURIComponent(uom)}`);
 
   return (
@@ -51,7 +59,7 @@ export default function ProductStock() {
                   title={row.location?.full_name ?? row.location?.name ?? '—'}
                   subtitle={t('stock.updated', { date: formatDay(row.updated_at, lang) })}
                   value={`${formatQuantity(row.quantity, lang)} ${uom}`.trim()}
-                  valueNote={row.reserved_quantity ? t('stock.reservedNote', { quantity: formatQuantity(row.reserved_quantity, lang) }) : undefined}
+                  valueNote={held(row)}
                   onPress={access.stock_count ? () => count(row.id) : undefined}
                   accessibilityLabel={access.stock_count ? `${t('stock.count')}: ${row.location?.full_name ?? row.location?.name ?? ''}` : undefined}
                 />

@@ -27,6 +27,8 @@ export function List({ children }: { children: ReactNode }) {
 interface RowProps {
   title: string;
   subtitle?: string;
+  /** Someone's own words about this item, under the subtitle. */
+  note?: string;
   /** A figure or quantity, at the end of the row. */
   value?: string;
   valueNote?: string;
@@ -39,29 +41,30 @@ interface RowProps {
   accessibilityLabel?: string;
 }
 
-function read({ title, subtitle, value, valueNote, chip }: RowProps) {
-  return [title, subtitle, value, valueNote, chip?.label].filter(Boolean).join(', ');
+function read({ title, subtitle, note, value, valueNote, chip }: RowProps) {
+  return [title, subtitle, note, value, valueNote, chip?.label].filter(Boolean).join(', ');
 }
 
 // Names and document numbers are never cut: they go on to the next line.
 // Two customers can share their first twenty letters, and half a number is no number.
-function Words({ title, subtitle, weight }: { title: string; subtitle?: string; weight: 500 | 600 }) {
+function Words({ title, subtitle, note, weight }: { title: string; subtitle?: string; note?: string; weight: 500 | 600 }) {
   return (
     <View style={styles.main}>
       <Text weight={weight}>{title}</Text>
       {subtitle ? <Text size={13} color="textSecondary">{subtitle}</Text> : null}
+      {note ? <Text size={14} weight={500}>{note}</Text> : null}
     </View>
   );
 }
 
 /** A row inside a List. */
 export function ListRow(props: RowProps) {
-  const { title, subtitle, value, valueNote, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
+  const { title, subtitle, note, value, valueNote, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
   const { colors } = useTheme();
   const body = (
     <>
       {icon || initials ? <Tile icon={icon} initials={initials} tone={tone} size={40} /> : null}
-      <Words title={title} subtitle={subtitle} weight={500} />
+      <Words title={title} subtitle={subtitle} note={note} weight={500} />
       {value !== undefined || valueNote || chip ? (
         <View style={styles.end}>
           {value !== undefined ? <Text weight={600} style={styles.endText}>{value}</Text> : null}
@@ -83,12 +86,12 @@ export function ListRow(props: RowProps) {
 
 /** A card of its own, for each thing that has a state: an invoice, a transfer, a batch. */
 export function ItemCard(props: RowProps) {
-  const { title, subtitle, value, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
+  const { title, subtitle, note, value, chip, icon, initials, tone, onPress, trailing, accessibilityLabel } = props;
   const { colors } = useTheme();
   const body = (
     <>
       {icon || initials ? <Tile icon={icon} initials={initials} tone={tone} /> : null}
-      <Words title={title} subtitle={subtitle} weight={600} />
+      <Words title={title} subtitle={subtitle} note={note} weight={600} />
       {value !== undefined || chip ? (
         <View style={[styles.end, styles.gap]}>
           {value !== undefined ? <Text weight={600} style={styles.endText}>{value}</Text> : null}

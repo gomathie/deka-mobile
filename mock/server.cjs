@@ -132,13 +132,15 @@ function seed() {
       { id: 505, name: 'Bottle cap, blue', reference: 'BC-28', barcode: '6001234500055', uom: { name: 'units' } },
     ],
     locations: { 1: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, 2: { id: 2, name: 'Shelf B', full_name: 'Main warehouse/Shelf B' }, 3: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock' }, 8: { id: 8, name: 'Suppliers', full_name: 'Partners/Suppliers' }, 9: { id: 9, name: 'Customers', full_name: 'Partners/Customers' } },
+    // Nobody counted: null, or 0 after an earlier count was applied (9004). Only
+    // `inventory_quantity_set` says whether a 0 is a real count.
     quantities: [
-      { id: 9001, product_id: 501, location_id: 1, quantity: 48, reserved_quantity: 6, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
-      { id: 9002, product_id: 501, location_id: 3, quantity: 12, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-1, 17, 5) },
-      { id: 9003, product_id: 502, location_id: 1, quantity: 120, reserved_quantity: 20, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
+      { id: 9001, product_id: 501, location_id: 1, quantity: 48, reserved_quantity: 6, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
+      { id: 9002, product_id: 501, location_id: 3, quantity: 12, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(-1, 17, 5) },
+      { id: 9003, product_id: 502, location_id: 1, quantity: 120, reserved_quantity: 20, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
       { id: 9004, product_id: 503, location_id: 2, quantity: 30, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-2, 10, 0) },
-      { id: 9005, product_id: 504, location_id: 1, quantity: 310, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
-      { id: 9006, product_id: 505, location_id: 1, quantity: 8400, reserved_quantity: 1200, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+      { id: 9005, product_id: 504, location_id: 1, quantity: 310, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+      { id: 9006, product_id: 505, location_id: 1, quantity: 8400, reserved_quantity: 1200, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
     ],
     transfers: {
       receipts: [
@@ -170,8 +172,8 @@ function seed() {
     // `held` is the server's word for waiting. Check ids are strings and every
     // check is pass or fail (lead, 2026-12-19 10:58).
     batches: {
-      204: { lot: { id: 204, name: 'LOT-204', product: 'Sachet water, 500 ml (bag of 30)' }, quality_state: 'held', produced_at: today(-1, 14), checks: CHECKS },
-      205: { lot: { id: 205, name: 'LOT-205', product: 'Bottled water, 750 ml (pack of 12)' }, quality_state: 'held', produced_at: today(0, 6),
+      204: { lot: { id: 204, name: 'LOT-204', product: 'Sachet water, 500 ml (bag of 30)' }, quality_state: 'held', reason: null, produced_at: today(-1, 14), checks: CHECKS },
+      205: { lot: { id: 205, name: 'LOT-205', product: 'Bottled water, 750 ml (pack of 12)' }, quality_state: 'held', reason: 'Seal leaks on two packs', produced_at: today(0, 6),
         checks: [{ id: 'cap_torque', label: 'Cap torque', kind: 'pass_fail' }, { id: 'ph', label: 'pH within range', kind: 'pass_fail' }] },
     },
     procedures: [
@@ -439,7 +441,7 @@ function createMockServer(options = {}) {
     }
 
     // ---- Inventory --------------------------------------------------------
-    const withQuantityRelations = row => ({ ...row, product: data.products.find(p => p.id === row.product_id) || null, location: data.locations[row.location_id] || null });
+    const withQuantityRelations = row => ({ ...row, available_quantity: row.quantity - row.reserved_quantity, product: data.products.find(p => p.id === row.product_id) || null, location: data.locations[row.location_id] || null });
     if (req.method === 'GET' && path === '/inventories/products') {
       if (!can.inventory) return forbid();
       const name = (q('filter[name]') || '').toLowerCase();
@@ -523,7 +525,7 @@ function createMockServer(options = {}) {
       const lotId = nextId++;
       const lot = { id: lotId, name: `LOT-${lotId}` };
       const shift = { id: nextId++, submission_key: body.submission_key, state: 'submitted', lot };
-      data.batches[lotId] = { lot: { ...lot, product: product.name }, quality_state: 'held', produced_at: `${body.produced_on}T06:00:00+00:00`, checks: CHECKS };
+      data.batches[lotId] = { lot: { ...lot, product: product.name }, quality_state: 'held', reason: null, produced_at: `${body.produced_on}T06:00:00+00:00`, checks: CHECKS };
       shifts.set(id, { hash, slot, shift });
       return send(201, { data: shift });
     }
@@ -543,16 +545,16 @@ function createMockServer(options = {}) {
           if (!can.quality_check) return capture(403, { message: 'Only a quality approver can release or hold a batch.' });
           if (!batch) return capture(404, { message: 'Not found.' });
           if (m[2] === 'hold') {
-            // As the server does it: a held batch stays in the waiting list, and
-            // the answer does not carry the reason (asked the lead for it).
+            // As the server does it: a held batch stays in the waiting list, now
+            // with the newest reason (lead, 2026-12-19 14:07).
             if (!body.reason) return capture(422, { message: 'Give a reason to hold the batch.', errors: { reason: ['Give a reason to hold the batch.'] } });
-            batch.quality_state = 'held';
+            Object.assign(batch, { quality_state: 'held', reason: body.reason });
           } else {
             if (batch.quality_state !== 'held') return capture(422, { message: 'This batch was already decided.', errors: { lot: ['This batch was already decided.'] } });
             const results = body.results || [];
             if (batch.checks.some(c => !results.find(r => r.check_id === c.id))) return capture(422, { message: 'Complete every check.', errors: { results: ['Complete every check.'] } });
             if (results.some(r => !r.passed)) return capture(422, { message: 'A failed check cannot be released. Hold the batch instead.', errors: { results: ['A failed check cannot be released. Hold the batch instead.'] } });
-            batch.quality_state = 'released';
+            Object.assign(batch, { quality_state: 'released', reason: null });
           }
           return capture(200, { data: batch });
         });

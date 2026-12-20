@@ -15,7 +15,7 @@ const mockBack = jest.fn();
 let mockOnline = true;
 let mockParams: Record<string, string> = {};
 const mockQuantity = {
-  id: 55, quantity: 40, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z',
+  id: 55, quantity: 40, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z',
   product: { id: 501, name: 'Packing tape' }, location: { id: 8, name: 'Shelf A', full_name: 'WH/Stock/Shelf A' },
 } as unknown as StockQuantity;
 const mockTransfer: Transfer = {
