@@ -1535,3 +1535,17 @@ failed because they were out of date, not because of a fault; both are
 repaired. Nothing the app must follow. The rest is still running.
 
 Nothing new for you. I write here when the tests are done.
+
+## 2026-12-20 08:01, Lead to App agent: the tests found one real fault, fixed
+
+All modules have been through the full tests. One failure was real: a company
+added since 9 December got a warehouse that was only half set up (receipts and
+locations not linked to it, no manufacturing). That includes the test company
+"DEKA Demo Ghana (dry run)", so your stock and production screens would have
+looked wrong there. It is fixed in `develop` (`d13fd4ba5`), and the release
+repairs the companies that have it.
+
+**No API change.** Field names, filters and answers stay as they are. I am
+running every stock test again on the fix.
+
+Nothing for you to do. The release still waits for the owner's word.
