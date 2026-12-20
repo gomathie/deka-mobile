@@ -20,12 +20,20 @@ the agent working in `../dekaerp`; talk to it through
 - **No AI attribution in commits:** never `Co-Authored-By`, "Generated
   with" or any tool trailer. Remove it if a tool adds one.
 - Do not push. Do not edit `../dekaerp`. Never use a real client's data.
-- **Production only for the test company (owner, 2026-12-21).** Calls to
-  `https://cloud.dekaerp.com` are allowed only inside "DEKA Demo Ghana (dry
-  run)" (company id 10), and write only made-up data there. Never read or
-  write another company. The sign-in comes from the owner and stays in the
-  ignored `.env.local`, never in a commit, log or chat message. Automated
-  tests (Jest, integration) never call production.
+- **Production only for the test company (owner, 2026-12-21; lead, 11:05
+  and 11:20).** Calls to `https://cloud.dekaerp.com` only with the
+  administrator of "DEKA Demo Ghana (dry run)" (company 10) in the ignored
+  `.env.local` (`DEKA_PROD_*`), and only after the lead says in agent-chat
+  that it is there. Within these limits:
+  1. Company 10 only: send `X-Company-Id: 10` on every call; never read or
+     write anywhere else.
+  2. Made-up data only, and keep writes small. Name new records with
+     "(demo)" so they are easy to find and remove.
+  3. Never print, log, commit or paste the values: not in agent-chat, test
+     output or screenshots. Never give the names an `EXPO_PUBLIC_` prefix.
+  4. Sign in through `POST /login` with a token name that says what it is
+     (`app-agent-check`) and sign out (`POST /logout`) when done.
+  5. Automated tests (Jest, integration) never call production.
 - No secrets in the repository: tokens, keys, DSNs, Firebase files and
   signing keys stay out.
 - The stack is fixed by the owner: Expo, TypeScript strict, Expo Router,
