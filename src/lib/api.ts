@@ -207,6 +207,27 @@ function query(params: Record<string, string | number | undefined | null>) {
   return parts.length ? '?' + parts.join('&') : '';
 }
 
+/**
+ * Every row of a list that has no "Show more", page by page: the server
+ * sends 15 at a time, and a place that is missing looks like no stock there.
+ * Stops after 20 pages, so a wrong answer can never keep the phone asking.
+ */
+export async function everyPage<T>(fetchPage: (page: number) => Promise<Page<T>>): Promise<{ data: T[] }> {
+  const data: T[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const answer = await fetchPage(page);
+    data.push(...answer.data);
+    if (page >= (answer.meta?.last_page ?? 1)) break;
+  }
+  return { data };
+}
+
+// "Unpaid" is also what is paid in part: the server compares the state
+// exactly, so a part-paid invoice would leave the list while money is owed.
+const UNPAID = 'not_paid,partial';
+
+// Sorted lists end with `id`: rows that share a date or a name have no fixed
+// order otherwise, and "Show more" would repeat one and skip another.
 export function createApi(session: Session) {
   const get = <T>(path: string) => session.request<T>(path);
   return {
@@ -218,11 +239,11 @@ export function createApi(session: Session) {
 
     invoices: (search: string, payment: PaymentFilter = 'all', page = 1) =>
       get<Page<Invoice>>('/accounts/invoices' + query({
-        'filter[state]': 'posted', 'filter[name]': search, 'filter[payment_state]': payment === 'all' ? undefined : payment,
-        include: 'partner,currency', sort: '-invoice_date', page,
+        'filter[state]': 'posted', 'filter[name]': search, 'filter[payment_state]': payment === 'all' ? undefined : payment === 'not_paid' ? UNPAID : payment,
+        include: 'partner,currency', sort: '-invoice_date,-id', page,
       })),
-    customerInvoices: (customerId: number) =>
-      get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[partner_id]': customerId, 'filter[payment_state]': 'not_paid', include: 'currency' })),
+    customerInvoices: (customerId: number, page = 1) =>
+      get<Page<Invoice>>('/accounts/invoices' + query({ 'filter[state]': 'posted', 'filter[partner_id]': customerId, 'filter[payment_state]': UNPAID, include: 'currency', sort: '-invoice_date,-id', page })),
     invoice: (id: number) => get<One<Invoice>>(`/accounts/invoices/${id}` + query({ include: 'partner,currency,invoiceLines.product,invoiceLines.uom' })),
     // The invoice as the customer receives it (lead, 13:10; second batch).
     invoicePdf: (id: number) => session.file(`/accounts/invoices/${id}/pdf`),
@@ -233,21 +254,21 @@ export function createApi(session: Session) {
     // Money is never queued: this call is made only online, from the form.
     pay: (id: number, input: { amount: string; payment_date: string; journal_id?: number; communication?: string }, key: string) =>
       session.request<One<Invoice>>(`/accounts/invoices/${id}/pay`, { body: input, key }),
-    customers: (search: string, page = 1) => get<Page<Customer>>('/accounts/customers' + query({ 'filter[name]': search, page })),
+    customers: (search: string, page = 1) => get<Page<Customer>>('/accounts/customers' + query({ 'filter[name]': search, sort: 'name,id', page })),
     customer: (id: number) => get<One<Customer>>(`/accounts/customers/${id}`),
     balance: (id: number) => get<One<CustomerBalance>>(`/accounts/customers/${id}/balance`),
     expenseOptions: () => get<One<ExpenseFormOptions>>('/invoices/expenses/form-options'),
     createExpense: (form: FormData, key: string) => session.request<One<{ id: number }>>('/invoices/expenses', { body: form, key }),
 
-    searchProducts: (name: string) => get<{ data: Product[] }>('/inventories/products' + query({ 'filter[name]': name, include: 'uom' })),
+    searchProducts: (name: string, page = 1) => get<Page<Product>>('/inventories/products' + query({ 'filter[name]': name, include: 'uom', sort: 'name,id', page })),
     productByBarcode: (code: string) => get<{ data: Product[] }>('/products/products' + query({ 'filter[barcode]': code })),
     product: (id: number) => get<One<Product>>(`/inventories/products/${id}` + query({ include: 'uom' })),
     quantities: (productId: number) =>
-      get<{ data: StockQuantity[] }>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location' })),
+      everyPage(page => get<Page<StockQuantity>>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location', sort: 'id', page }))),
     countPath: (quantityId: number) => `/inventories/quantities/${quantityId}`,
 
     transfers: (kind: TransferKind, page = 1) =>
-      get<Page<Transfer>>(`/inventories/${kind}` + query({ 'filter[state]': 'assigned', include: 'partner,sourceLocation,destinationLocation', sort: 'scheduled_at', page })),
+      get<Page<Transfer>>(`/inventories/${kind}` + query({ 'filter[state]': 'assigned', include: 'partner,sourceLocation,destinationLocation', sort: 'scheduled_at,id', page })),
     // moves.product and moves.uom are allowed today (lead, 13:10).
     transfer: (kind: TransferKind, id: number) =>
       get<One<Transfer>>(`/inventories/${kind}/${id}` + query({ include: 'partner,sourceLocation,destinationLocation,moves.product,moves.uom' })),
@@ -255,7 +276,7 @@ export function createApi(session: Session) {
     validate: (kind: TransferKind, id: number, key: string) =>
       session.request<One<Transfer>>(`/inventories/${kind}/${id}/validate`, { body: {}, key }),
 
-    orders: () => get<{ data: ManufacturingOrder[] }>('/manufacturing/orders' + query({ 'filter[scheduled]': 'today' })),
+    orders: () => get<{ data: ManufacturingOrder[] }>('/manufacturing/orders' + query({ 'filter[scheduled]': 'today', per_page: 100 })),
     shiftOptions: () => get<One<ShiftFormOptions>>('/water-factory/shifts/form-options'),
     shiftPath: '/water-factory/shifts',
     // "held" is the server's word for waiting: a batch is held until someone releases it.

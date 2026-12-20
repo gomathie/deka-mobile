@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Heading, Hint } from '@/components/card';
 import { Figure, Header, HeaderFacts } from '@/components/header';
 import { Ionicons } from '@/components/icon';
@@ -12,10 +14,11 @@ import { Text } from '@/components/text';
 import { TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { call, phoneOf } from '@/lib/call';
+import { errorText } from '@/lib/errors';
 import { formatDate, formatDay, formatMoney, formatTime } from '@/lib/format';
 import { invoiceChip } from '@/lib/status';
 import { useToday } from '@/lib/use-today';
-import { useApp, useServerQuery } from '@/state/app';
+import { useApp, useServerPages, useServerQuery } from '@/state/app';
 
 export default function CustomerBalance() {
   const { t, i18n } = useTranslation();
@@ -24,7 +27,8 @@ export default function CustomerBalance() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const customer = useServerQuery(['customer', id], () => api.customer(id), { enabled: id > 0 });
   const balance = useServerQuery(['balance', id], () => api.balance(id), { enabled: id > 0 });
-  const invoices = useServerQuery(['customer-invoices', id], () => api.customerInvoices(id), { enabled: id > 0 });
+  const [pages, setPages] = useState(1);
+  const invoices = useServerPages(['customer-invoices', id], page => api.customerInvoices(id, page), pages, { enabled: id > 0 });
   const lang = i18n.language;
   const person = customer.data?.data.data;
   const figures = balance.data?.data.data;
@@ -76,8 +80,8 @@ export default function CustomerBalance() {
             <LoadingView rows={2} />
           ) : invoices.error ? (
             <ErrorView error={invoices.error} onRetry={() => invoices.refetch()} />
-          ) : invoices.data?.data.data.length ? (
-            invoices.data.data.data.map(invoice => {
+          ) : invoices.rows.length ? (
+            invoices.rows.map(invoice => {
               const chip = invoiceChip(invoice, today);
               return (
                 <ItemCard
@@ -95,6 +99,8 @@ export default function CustomerBalance() {
           ) : (
             <EmptyState icon="checkmark" tone="good" title={t('customers.nothingOwed')} message={t('customers.nothingOwedBody')} />
           )}
+          {invoices.hasMore ? <Button label={t('common.showMore')} variant="plain" loading={invoices.loadingMore} onPress={() => setPages(n => n + 1)} /> : null}
+          {invoices.moreError ? <Hint danger>{errorText(t, invoices.moreError)}</Hint> : null}
           {balance.data?.fromCache ? <Hint>{t('common.savedCopy', { time: formatTime(balance.data.savedAt, lang) })}</Hint> : null}
         </>
       )}

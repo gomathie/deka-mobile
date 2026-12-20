@@ -1,0 +1,45 @@
+import { createApi, everyPage } from '../src/lib/api';
+import type { Session } from '../src/lib/session';
+
+// What the lists ask for. The stand-in server once hid these: it was kinder
+// than the real one (compared with dekaerp develop, 2026-12-20).
+function asked() {
+  const paths: string[] = [];
+  const request = async (path: string) => { paths.push(decodeURIComponent(path)); return { data: [] }; };
+  return { paths, api: createApi({ request } as unknown as Session) };
+}
+
+// Why: the server compares the state exactly. With `not_paid` alone, an
+// invoice paid in part leaves "Unpaid" while money is still owed on it.
+it('asks for part-paid invoices among the unpaid ones', async () => {
+  const { api, paths } = asked();
+  await api.invoices('', 'not_paid');
+  await api.customerInvoices(41);
+  await api.invoices('', 'paid');
+  await api.invoices('', 'all');
+  expect(paths[0]).toContain('filter[payment_state]=not_paid,partial');
+  expect(paths[1]).toContain('filter[payment_state]=not_paid,partial');
+  expect(paths[2]).toContain('filter[payment_state]=paid&');
+  expect(paths[3]).not.toContain('payment_state');
+});
+
+// Why: rows with the same date or name have no fixed order between two pages.
+it('gives every list with "Show more" a fixed order', async () => {
+  const { api, paths } = asked();
+  await api.invoices('', 'all', 2);
+  await api.customerInvoices(41, 2);
+  await api.customers('', 2);
+  await api.searchProducts('', 2);
+  await api.transfers('receipts', 2);
+  for (const path of paths) expect(path).toMatch(/sort=[^&]*,-?id&page=2/);
+});
+
+// Why: the server sends 15 places at a time; the 16th looked like no stock.
+it('reads every place a product is kept, and stops', async () => {
+  const fetchPage = jest.fn(async (page: number) => ({ data: [page], meta: { current_page: page, last_page: 3 } }));
+  expect(await everyPage(fetchPage)).toEqual({ data: [1, 2, 3] });
+  expect(await everyPage(async () => ({ data: ['only'] }))).toEqual({ data: ['only'] });
+  const endless = jest.fn(async (page: number) => ({ data: [page], meta: { current_page: page, last_page: 9999 } }));
+  await everyPage(endless);
+  expect(endless).toHaveBeenCalledTimes(20);
+});

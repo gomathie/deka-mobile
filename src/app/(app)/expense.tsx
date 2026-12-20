@@ -85,6 +85,11 @@ export default function AddExpense() {
     if (Object.values(gaps).some(Boolean) || !receipt || !chosenAccount || !chosenJournal) return;
     setBusy(true);
     setError(undefined);
+    // The defaults shown become the person's choice: a repeat after a lost
+    // answer must send the same request, even if the server's defaults move.
+    setAccount(chosenAccount);
+    setJournal(chosenJournal);
+    setCurrency(chosenCurrency);
     try {
       // Field names from the lead's contract (agent-chat, 11:20).
       const body = new FormData();

@@ -39,6 +39,11 @@ export default function RecordPayment() {
   // Money is never queued (protected decision "Offline writes"). One key per
   // form: a double tap, or a retry after a lost answer, pays once.
   const key = useRef(newKey());
+  // What went out with that key. The server compares the repeat with the
+  // first request, and a lost payment may already have changed the amount
+  // due or the usual account: without this the repeat would differ and get a
+  // 409 instead of the first answer (lead, 2026-12-20 04:14).
+  const [sent, setSent] = useState<{ amount: string; journal?: string }>();
 
   if (query.isPending) return <Screen header={<Header back={t('invoices.title')} />}><LoadingView /></Screen>;
   if (query.error || !invoice) {
@@ -51,16 +56,17 @@ export default function RecordPayment() {
 
   const currency = invoice.currency?.name ?? company?.currency ?? '';
   // Starts at what the server says is due; the person may lower it.
-  const value = amount ?? amountInput(String(Number(invoice.amount_residual)));
+  const value = amount ?? sent?.amount ?? amountInput(String(Number(invoice.amount_residual)));
   const ways = options.data?.data.data;
   const journalOptions = (ways?.journals ?? []).map(j => ({ value: String(j.id), label: j.name }));
   // The server's default (the person's last-used way) is shown chosen, so the
   // cashier sees where the money goes before paying.
   const fallback = journalOptions.some(o => o.value === String(ways?.default_journal_id)) ? String(ways?.default_journal_id) : undefined;
-  const chosenJournal = journal ?? fallback;
+  const chosenJournal = journal ?? (sent ? sent.journal : fallback);
 
   // Allowed: the server keeps the rest as the customer's credit (lead, 2026-12-19).
-  const over = Number(value) > Number(invoice.amount_residual);
+  // Not after a lost answer: the amount due may already count this payment.
+  const over = !sent && Number(value) > Number(invoice.amount_residual);
 
   async function submit() {
     if (!(Number(value) > 0)) {
@@ -69,12 +75,21 @@ export default function RecordPayment() {
     }
     setBusy(true);
     setError(undefined);
+    setSent({ amount: value, journal: chosenJournal });
+    // Fresh figures everywhere: from the server, never worked out here.
+    const refresh = () => queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['invoice', 'invoices', 'customer', 'balance', 'customer-invoices', 'attention', 'today'].includes(String(part))) });
     try {
       await api.pay(id, { amount: value, payment_date: date, journal_id: chosenJournal ? Number(chosenJournal) : undefined, communication: reference.trim() || undefined }, key.current);
-      await queryClient.invalidateQueries({ predicate: q => q.queryKey.some(part => ['invoice', 'invoices', 'customer', 'balance', 'customer-invoices', 'attention', 'today'].includes(String(part))) });
+      await refresh();
       router.back();
     } catch (failure) {
-      key.current = nextKey(failure, key.current, newKey);
+      const next = nextKey(failure, key.current, newKey);
+      // Refused: nothing was booked, so the form follows the server again.
+      // Otherwise it may be booked: someone who leaves this screen must not
+      // find the old amount due and pay a second time under a new key.
+      if (next !== key.current) setSent(undefined);
+      else void refresh().catch(() => {});
+      key.current = next;
       setError(failure);
     } finally {
       setBusy(false);
@@ -101,7 +116,7 @@ export default function RecordPayment() {
             label={Number(value) > 0 ? t('payment.submit', { amount: formatMoney(value, currency, lang) }) : t('invoices.recordPayment')}
             onPress={submit}
             loading={busy}
-            disabled={!online || busy || !stillOwed(invoice)}
+            disabled={!online || busy || (!sent && !stillOwed(invoice))}
           />
         </>
       }>

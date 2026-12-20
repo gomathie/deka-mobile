@@ -7,13 +7,15 @@ import type { Invoice, PaymentOptions } from '@/lib/api';
 import { RequestError } from '@/lib/session';
 
 const mockPay = jest.fn();
+const mockRefresh = jest.fn(async () => {});
 const mockBack = jest.fn();
 let mockOnline = true;
 let mockKeys = 0;
-const mockInvoice = {
+let mockInvoice = {
   id: 1048, name: 'INV/2026/0048', invoice_partner_display_name: 'Harbor Supply', state: 'posted', payment_state: 'partial',
   invoice_date: '2026-12-01', invoice_date_due: '2026-12-15', amount_total: '2450.0000', amount_residual: '1200.0000', currency: { id: 1, name: 'GHS' },
 } as unknown as Invoice;
+const mockFirstInvoice = mockInvoice;
 const mockWays: PaymentOptions = {
   journals: [{ id: 1, name: 'Cash', type: 'cash' }, { id: 2, name: 'Bank: Ecobank', type: 'bank' }],
   default_journal_id: 2, amount_due: '1200.0000', currency: 'GHS',
@@ -25,7 +27,7 @@ jest.mock('expo-router', () => ({
   router: { back: () => mockBack(), push: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: '1048' }),
 }));
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn(async () => {}) }) }));
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: mockRefresh }) }));
 jest.mock('@/state/app', () => ({
   useApp: () => ({ api: { pay: mockPay, invoice: jest.fn(), paymentOptions: jest.fn() }, online: mockOnline, newKey: () => `pay-key-${++mockKeys}`, company: { id: 7, currency: 'GHS' } }),
   useServerQuery: (key: string[]) => key[0] === 'invoice'
@@ -35,7 +37,7 @@ jest.mock('@/state/app', () => ({
 
 beforeAll(() => { setupI18n('en'); });
 beforeEach(() => {
-  mockPay.mockReset(); mockBack.mockReset(); mockOnline = true; mockKeys = 0;
+  mockPay.mockReset(); mockRefresh.mockClear(); mockInvoice = mockFirstInvoice; mockBack.mockReset(); mockOnline = true; mockKeys = 0;
   mockOptions = { isPending: false, error: null, data: { data: { data: mockWays } } };
 });
 
@@ -115,4 +117,42 @@ it('keeps the same key after a lost answer', async () => {
   await record();
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(mockPay.mock.calls[1][2]).toBe(mockPay.mock.calls[0][2]);
+});
+
+// The lost payment was booked, so the figures moved before the second tap:
+// nothing due any more, another usual account. The server compares the repeat
+// with the first request, so it must still be the same one (lead, 2026-12-20).
+it('repeats a lost payment exactly, even when the figures have changed since', async () => {
+  mockPay
+    .mockImplementationOnce(async () => {
+      mockInvoice = { ...mockFirstInvoice, amount_residual: '0.0000', payment_state: 'paid' };
+      mockOptions = { isPending: false, error: null, data: { data: { data: { ...mockWays, default_journal_id: 1 } } } };
+      throw new TypeError('Network request failed');
+    })
+    .mockResolvedValueOnce({ data: mockInvoice });
+  await render(<RecordPayment />);
+  await record();
+  expect(await screen.findByText(en.common.noConnection)).toBeTruthy();
+  // Someone who leaves now must find the new amount due, not the old one.
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(en.payment.over)).toBeNull();
+  await record();
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(mockPay.mock.calls[1]).toEqual(mockPay.mock.calls[0]);
+});
+
+it('keeps the server choosing the account when it chose the first time', async () => {
+  mockOptions = { isPending: true, error: null };
+  mockPay
+    .mockImplementationOnce(async () => {
+      mockOptions = { isPending: false, error: null, data: { data: { data: mockWays } } };
+      throw new TypeError('Network request failed');
+    })
+    .mockResolvedValueOnce({ data: mockInvoice });
+  await render(<RecordPayment />);
+  await record();
+  await screen.findByText(en.common.noConnection);
+  await record();
+  await waitFor(() => expect(mockPay).toHaveBeenCalledTimes(2));
+  expect(mockPay.mock.calls[1]).toEqual(mockPay.mock.calls[0]);
 });

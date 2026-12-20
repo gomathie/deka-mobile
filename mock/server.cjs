@@ -293,7 +293,7 @@ function createMockServer(options = {}) {
       return result;
     };
     const page = (rows) => {
-      const perPage = 20;
+      const perPage = 15; // the server's own default
       const current = Math.max(1, Number(q('page') || 1));
       const last = Math.max(1, Math.ceil(rows.length / perPage));
       return { data: rows.slice((current - 1) * perPage, current * perPage), links: { next: current < last ? `?page=${current + 1}` : null }, meta: { current_page: current, last_page: last, per_page: perPage, total: rows.length } };
@@ -352,11 +352,12 @@ function createMockServer(options = {}) {
       if (!can.accounting) return forbid();
       const name = (q('filter[name]') || '').toLowerCase();
       const partner = q('filter[partner_id]');
-      const paymentState = q('filter[payment_state]');
+      // Compared exactly, as on the server; several states are written with commas.
+      const paymentStates = (q('filter[payment_state]') || '').split(',').filter(Boolean);
       return send(200, page(data.invoices.filter(i =>
         (!name || i.name.toLowerCase().includes(name) || i.invoice_partner_display_name.toLowerCase().includes(name))
         && (!partner || i.partner_id === Number(partner))
-        && (!paymentState || i.payment_state === paymentState || (paymentState === 'not_paid' && i.payment_state === 'partial')))));
+        && (!paymentStates.length || paymentStates.includes(i.payment_state)))));
     }
     if (req.method === 'GET' && (m = path.match(/^\/accounts\/invoices\/(\d+)$/))) {
       if (!can.accounting) return forbid();
@@ -445,7 +446,7 @@ function createMockServer(options = {}) {
     if (req.method === 'GET' && path === '/inventories/products') {
       if (!can.inventory) return forbid();
       const name = (q('filter[name]') || '').toLowerCase();
-      return send(200, { data: data.products.filter(p => !name || p.name.toLowerCase().includes(name) || (p.reference || '').toLowerCase().includes(name)) });
+      return send(200, page(data.products.filter(p => !name || p.name.toLowerCase().includes(name) || (p.reference || '').toLowerCase().includes(name))));
     }
     if (req.method === 'GET' && (m = path.match(/^\/inventories\/products\/(\d+)$/))) {
       if (!can.inventory) return forbid();
@@ -460,7 +461,7 @@ function createMockServer(options = {}) {
     if (req.method === 'GET' && path === '/inventories/quantities') {
       if (!can.inventory) return forbid();
       const product = q('filter[product_id]');
-      return send(200, { data: data.quantities.filter(row => !product || row.product_id === Number(product)).map(withQuantityRelations) });
+      return send(200, page(data.quantities.filter(row => !product || row.product_id === Number(product)).map(withQuantityRelations)));
     }
     if (req.method === 'PATCH' && (m = path.match(/^\/inventories\/quantities\/(\d+)$/))) {
       return replay((capture = send) => {

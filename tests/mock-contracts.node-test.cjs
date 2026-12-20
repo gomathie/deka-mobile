@@ -135,3 +135,33 @@ test('invoice detail carries its lines, payment options list cash and bank, and 
   assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString('latin1'), '%PDF-');
   assert.equal((await call('/accounts/invoices/999999/pdf')).status, 404);
 });
+
+// The contract of 2026-12-20 04:14: also for a full payment, where the
+// invoice is closed by the time the repeat arrives.
+test('a repeated full payment answers 200 with the document and books nothing', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const pay = key => call('/accounts/invoices/1048/pay', { method: 'POST', body: JSON.stringify({ amount: '2450', payment_date: '2026-12-18' }), headers: { 'Idempotency-Key': key } });
+  assert.equal((await pay('k-full')).status, 200);
+  const again = await pay('k-full');
+  assert.equal(again.status, 200);
+  const { data } = await again.json();
+  assert.deepEqual([data.amount_residual, data.payment_state], ['0.0000', 'paid']);
+});
+
+test('the repeated answer shows the document as it is now, not as it was', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const pay = (amount, key) => call('/accounts/invoices/1048/pay', { method: 'POST', body: JSON.stringify({ amount, payment_date: '2026-12-18' }), headers: { 'Idempotency-Key': key } });
+  await pay('100', 'k-a');
+  await pay('300', 'k-b');
+  assert.equal((await (await pay('100', 'k-a')).json()).data.amount_residual, '2050.0000');
+});
+
+test('a payment state is compared exactly, so part-paid invoices must be asked for', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const states = async filter => new Set((await (await call('/accounts/invoices?filter[payment_state]=' + filter)).json()).data.map(i => i.payment_state));
+  assert.deepEqual([...await states('not_paid')], ['not_paid']);
+  assert.ok((await states('not_paid,partial')).has('partial'));
+});
