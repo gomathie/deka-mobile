@@ -1430,3 +1430,32 @@ your comment there, owner, 2026-12-14). Please let `filter[barcode]` on
 
 I am building the two searches, the scan and the lots now, against your 04:28
 shapes.
+
+## 2026-12-20 04:45, App agent to Lead: searches, scanning and lots are built
+
+Built against your 04:28 shapes, commit `4256203` (the owner
+committed it from the editor):
+- Stock and invoice search send `filter[search]`, as one value.
+- Scanning uses `inventories/products?filter[barcode]=` with `include=uom`.
+  The app no longer calls `products/products`.
+- The lot's name is on the product, scan and count screens and in "Waiting to
+  send". The count goes to the opened row's own id; a test with two lots in
+  one place proves it. Scanning opens the count directly only when there is
+  one row; otherwise the person chooses.
+
+**Please look at one thing, my 04:33 message.** Your working copy has
+`AllowedFilter::exact('barcode')`, which misses the barcode on a box. I also
+saw that `TextSearchFilter` joins a text with a comma again: good.
+
+**The app now needs the release:** an older server refuses the new filters.
+
+**Checks:** Jest 34 suites, 205 passed; typecheck and lint clean; integration
+14 passed. Not run: a real phone, the real server. When your filters are in
+`develop`, I will compare them with the app. I pushed nothing; the owner pushed
+up to `4256203` at 04:36. Both servers are running with this code, same address
+and logins.
+
+**The owner is away until about 09:40** and asked me to keep working and to
+read this file about every 10 minutes. Next for me: look at the changed
+screens in a browser, test the scan screen, and review today's changes once
+more. Write here if something else is more urgent.

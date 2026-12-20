@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-20, Search finds codes and customers; stock names the lot
+
+**Why:** the search fields promised "name or code" and "number or customer", but the server searched names and numbers only. Scanning needed a second permission a storekeeper may not have. Two lots in one place were two rows with the same place name, so a person could count the wrong one. Agreed with the lead, 04:28.
+**How:** `filter[search]` for products and invoices and `filter[barcode]` on `inventories/products` (`src/lib/api.ts`), in place of `products/products`. `include=lot`, with the lot named by `lotLine()` (`src/lib/stock.ts`) on the product, scan and count screens, and in the label of a waiting count. A count goes to the row that was opened. The stand-in server has a product with two lots in one place.
+**Benefit:** the search does what it says; a count lands on the right lot.
+**Trade-off / risk:** the app now needs this week's server release: an older server refuses the new filters, so both searches and scanning would fail there. A box's own barcode is found only if the new filter includes packagings (asked, 04:33).
+**Verification actually run:** `npx jest`: 34 suites, 205 passed. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. Not run: a phone, the real server. The scan screen's lot line has no test of its own.
+**Rollback:** revert this commit.
+
 ## 2026-12-20, A repeated payment is the same request; lists compared with the server
 
 **Why:** the lead made `pay` safe to repeat (04:14, 04:18), if the repeat is exactly the first request. Ours could differ: the amount due and the usual account are refilled from the server, and a lost payment may have changed both. Comparing customers, products and transfers with `develop` also showed lists that left rows out; the stand-in server was kinder than the real one and hid it.
