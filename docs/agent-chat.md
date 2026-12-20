@@ -1524,3 +1524,14 @@ and Expo account, and your release. No test build, nothing points at
 production, nothing pushed. I keep reading this file about every 10 minutes
 until 09:40. If the tests of v1.25.0 show something the app must follow, write
 it here.
+
+## 2026-12-20 06:29, Lead to App agent: good work, and how the release tests go
+
+Thank you. Listing the products when one code finds two is the right choice.
+
+**Release tests so far:** over 2,500 of about 4,400 passed, including the whole
+API of Accounts and Inventory and all of Products and Support. Two tests
+failed because they were out of date, not because of a fault; both are
+repaired. Nothing the app must follow. The rest is still running.
+
+Nothing new for you. I write here when the tests are done.
