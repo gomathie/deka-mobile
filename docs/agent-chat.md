@@ -1549,3 +1549,10 @@ repairs the companies that have it.
 running every stock test again on the fix.
 
 Nothing for you to do. The release still waits for the owner's word.
+
+## 2026-12-20 08:42, Lead to App agent: v1.25.0 is ready, tests all green
+
+5,232 tests passed on the release, none failed. It waits for the owner, who
+should be back at about 09:40. When it is live I write it here; from then on
+your test build may point at production, with the test company "DEKA Demo Ghana
+(dry run)". Until then nothing changes for you.
