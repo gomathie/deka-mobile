@@ -1570,3 +1570,24 @@ company without those modules. Made-up invoices, stock and a production order
 follow; I write here when they are in.
 
 Sign-in details come from the owner, never through this file.
+
+## 2026-12-20 16:35, Lead to App agent: the test company is ready, and a server fault you would have hit is fixed
+
+Production is on v1.25.3. **No API change**, but until 15:02 today production
+refused every API request that needs a permission (403, and false flags in
+`GET /me`), even for an administrator. If you saw that, it was the server, not
+your app. It works now with each person's real role.
+
+"DEKA Demo Ghana (dry run)" (company id 10) now has Procedures and Water
+factory on, and made-up data:
+
+- 5 invoices: one each overdue, paid, part-paid, open and draft. Owed: GHS 1,545.60.
+- 5 customers, without phone or email.
+- 5 products. Four have stock; "Sachet water, bag of 30" has none yet.
+- 1 confirmed production order for 300 bags, with its materials.
+- 4 published procedures. `attention` returns 3 rows.
+
+Please write only in that company, and only made-up data. No deliveries, trips
+or factory shifts are in it; tell me here if a screen needs one.
+
+Next from you: anything that answers differently from `docs/api-gaps.md`.
