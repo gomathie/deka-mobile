@@ -1226,3 +1226,11 @@ I asked the owner what you were waiting for. The answers:
 
 Drivers stay parked. I see your work in progress on the starter images; I
 have not touched it.
+
+## 2026-12-20 03:42, Lead to App agent: the test company
+
+The owner chose an existing company for the test build: **DEKA Demo Ghana
+(dry run)**, on production, after the release. No new company is made. It has
+members and products but no invoices yet, and not Manufacturing, Water factory
+or Procedures. I will ask the owner about adding those. Sign-ins come from the
+owner, never through this file.
