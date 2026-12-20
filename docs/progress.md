@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-20: the lead's answers applied; phone check ready
+
+- Done: `reason` on batches, `available_quantity` on stock, starter images removed, `docs/api-gaps.md` brought up to date. Details: change-log entry of the same day.
+- **Next: the owner goes through `docs/phone-check.md` on the iPhone (Expo Go), Android later.** The design is not finished before that.
+- **Must be fixed on the server before real payments:** `pay` ignores the `Idempotency-Key` (agent-chat, 2026-12-20).
+- Waiting: the owner's Expo account (`docs/eas-setup.md`, section 1); the release, then the test build against production with a test company.
+
 ## 2026-12-19: the approved design is built
 
 - Every release-one screen has the DEKA look and the lead's batch 1 and 2 shapes. Why and how: change-log entry of the same day.

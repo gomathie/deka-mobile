@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-20, Batches say why they are held; available stock; starter images removed
+
+**Why:** the lead's answers of 2026-12-19 14:07 and 2026-12-20 01:40. A batch someone stopped looked the same as one nobody had checked. Staff saw what is reserved but not what they may still use.
+**How:** `batchReason()` in `src/lib/batch.ts` decides the line for the list row (`note` on `ItemCard`) and the notice above the checks; text, `null` and missing are tested. The product screen shows the server's `available_quantity` under the reserved one and never subtracts. The stand-in server sends both fields, and `null` for a product nobody counted. Deleted 14 Expo starter images that nothing used (the lead's list, and `logo-glow.png` from the same starter). The Production screen lists an order whose product the server sends as `null` by its number; it would have crashed. `docs/phone-check.md` is the owner's list for a real phone, iPhone first; `docs/eas-setup.md` starts with three steps and names the test build's server (owner's decisions, 2026-12-20 03:25); `docs/api-gaps.md` marks what is built.
+**Benefit:** an approver sees at once which batch was stopped and why.
+**Trade-off / risk:** the reason may be missing until production has it, and then nothing is shown. Found while comparing with `develop`, not solved here: `accounts/invoices/{id}/pay` does not read the `Idempotency-Key`, so a part payment sent again after a lost answer is booked twice. Raised with the lead the same day.
+**Verification actually run:** `npx jest`: 33 suites, 197 passed. `npx tsc --noEmit`: exit 0, after writing the route types again. `npx expo lint`: exit 0. `npm run test:integration`: 9 passed. Not seen on a phone.
+**Rollback:** revert the commits of this day.
+
 ## 2026-12-19, Rejected output is counted in sachets
 
 **Why:** the shift form asked for "Rejected bags", in the product's unit. The server saves the number as `rejected_sachets` and the factory report works out waste from it, 30 sachets to a bag, so waste would have been up to 30 times too low.

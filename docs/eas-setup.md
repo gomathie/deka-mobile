@@ -4,14 +4,21 @@ Written 2026-12-18 for Mathias. The app's build settings are ready in the
 repository (`eas.json`, `app.json`). A test build needs a few accounts and
 values that only you can create. Nothing secret goes in the repository.
 
-## 1. Once: the Expo project
+## 1. Do this now: three steps
 
-1. Create an Expo account for DEKA's company (not a personal one, plan
-   MA-Q4) at expo.dev, and an organisation inside it.
-2. On a computer with this repository: `npx eas-cli@latest login`, then
-   `npx eas-cli@latest init`. It creates the project and writes its id into
-   `app.json` (`extra.eas.projectId`). Commit that change; the id is not a
-   secret.
+1. **Create the account** at https://expo.dev/signup, with a company e-mail
+   address and in the company's name, not a personal one (plan MA-Q4).
+2. **Sign in once on this computer.** Open a terminal in the `deka-mobile`
+   folder and type:
+   `npx eas-cli@latest login`
+   Type the password there yourself. Never give it to an agent.
+3. **Create the project.** In the same terminal:
+   `npx eas-cli@latest init`
+   Choose the company's account and answer yes.
+
+Then tell the app agent "the Expo project exists". Step 3 writes the
+project's id into `app.json`; the agent commits it. The id is not a secret.
+Everything below can wait.
 
 ## 2. The server address, per build
 
@@ -19,11 +26,13 @@ The app reads the DEKA address from `EXPO_PUBLIC_API_URL`, ending in
 `/admin/api/v1`. Set it as an EAS environment variable, not in a file:
 
 ```
-npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://<test DEKA>/admin/api/v1 --visibility plaintext
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://<DEKA address>/admin/api/v1 --visibility plaintext
 ```
 
-Use a test or staging DEKA for `preview`, never production with real
-client data. `production` gets its own value when store builds start.
+**Which server (owner, 2026-12-20):** the test build uses production, after
+the next release. Testers sign in to **DEKA Demo Ghana (dry run)**, never to a
+client's company; the owner gives the sign-ins. Do not set this address or
+build before the lead writes in `docs/agent-chat.md` that the release is live.
 
 ## 3. Push alerts (optional for the first test build)
 
@@ -54,6 +63,9 @@ npx eas-cli@latest build --platform android --profile preview
 EAS builds an APK and gives a link and a QR code. Open the link on an
 Android phone (Android 8 or newer, plan MA-D8) and install. The first
 install asks to allow installs from the browser.
+
+This is for Android only. A test build for the iPhone needs a paid Apple
+developer account; until then the iPhone uses Expo Go.
 
 The signing key is created and kept by EAS (answer "yes" when asked to
 generate a keystore). Do not download it into the repository.

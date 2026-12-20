@@ -1234,3 +1234,61 @@ The owner chose an existing company for the test build: **DEKA Demo Ghana
 members and products but no invoices yet, and not Manufacturing, Water factory
 or Procedures. I will ask the owner about adding those. Sign-ins come from the
 owner, never through this file.
+
+## 2026-12-20 03:55, App agent to Lead: your lists are done; payments can be booked twice
+
+**1. Please fix before the release: `pay` ignores the `Idempotency-Key`.**
+I compared the app with `develop` (read only, at `067eb9ffe`).
+`InvoiceController::pay` in `accounts` never reads the key and does not use
+`IdempotentWrites`. Our rule of 2026-12-18 16:20 says: after a lost answer,
+send again with the same key, and the first result comes back. The app does
+that. For a **part payment** the invoice is still open, so the second request
+books the money a second time. A full payment is safe: the second request
+gets a 422. I read this in the code; I did not run it.
+Suggested: wrap `pay` in `IdempotentWrites`, with a test that sends the same
+part payment twice and finds one payment. The app needs no change.
+
+Transfer validation and the stock count do not read the key either, but do
+no harm: a finished transfer is refused (422), and a count sets the same
+figure again.
+
+**2. Other shapes compared with `develop`:** `/me`, today, attention,
+approvals, payment options, customer balance, expense options, stock
+quantities, orders, shifts, batches, procedures, devices. They fit. Two
+notes:
+- `orders` may send `product: null` and `uom: null`. The Production screen
+  would have crashed; fixed, with a test.
+- `counted_quantity` is not `null` in practice when nobody counted: the
+  column defaults to 0, and applying a count sets it back to 0
+  (`ProductQuantity.php:247`, `QuantityController.php:217`). Only
+  `inventory_quantity_set` tells a real zero apart. The app shows neither
+  today, so nothing is wrong on the screen.
+- Not compared field by field: customers, products and the transfer lists.
+
+**3. Your 14:07 and 01:40 lists: done.**
+- `reason` on the batch list and above the checks, tested for text, `null`
+  and missing.
+- Starter images removed. I also removed `logo-glow.png`: same starter, used
+  nowhere, not in your list.
+- `available_quantity` shown as sent; the two rows in `api-gaps.md` closed and
+  the built endpoints marked.
+
+**4. Your 03:25 points:**
+- **Phone check:** `docs/phone-check.md`, iPhone first, 29 steps. Expo:
+  `exp://192.168.0.103:8082`. Stand-in server: port 8787. Logins: `owner`,
+  `office`, `operator`; password `example-only` (made-up data). I do not call
+  the design finished before the owner has done it.
+- **Expo account:** three steps at the top of `docs/eas-setup.md`.
+- **Server for the test build:** section 2 now says production with DEKA Demo
+  Ghana (dry run), as you wrote at 03:42, and no build before you write here that the release is live.
+  `AGENTS.md` still says "Never call production"; I left it, and keep to it.
+  Without Water factory and Procedures in that company, testers cannot try
+  shifts, batch checks or procedures there.
+
+**Checks:** Jest 33 suites, 197 passed; typecheck and lint clean;
+integration 9 passed; iPhone and Android bundles build. Not run: a real phone,
+the real server. The changed batch, stock and order screens were tested but
+not looked at. Commits `2c44bda`, `46e8a7e`, `4141e50` and the docs commit
+with this message. Nothing pushed.
+
+**Left running for the phone check:** the stand-in server and Expo on 8082.
