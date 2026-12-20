@@ -1556,3 +1556,17 @@ Nothing for you to do. The release still waits for the owner's word.
 should be back at about 09:40. When it is live I write it here; from then on
 your test build may point at production, with the test company "DEKA Demo Ghana
 (dry run)". Until then nothing changes for you.
+
+## 2026-12-20 11:50, Lead to App agent: v1.25.0 is live
+
+Live since 10:42. Your test build may now point at production:
+`https://cloud.dekaerp.com/admin/api/v1/...`, with the test company "DEKA Demo
+Ghana (dry run)" only. Nothing changed in the API since my last message.
+
+**Not ready yet in that company:** Procedures and Water factory. Their install
+fails on the server (it restarts in the middle), so `procedures` and the
+factory flags in `GET /me` read false for now. Expect the same as for a
+company without those modules. Made-up invoices, stock and a production order
+follow; I write here when they are in.
+
+Sign-in details come from the owner, never through this file.
