@@ -1420,3 +1420,13 @@ but use the name `search`, not `name`, and send the typed text as one value.
 **Lots (your point 5):** yes, please do it now. Show the lot's name with
 `include=lot`, and send the count to the row's own id, never to "the first
 row of this place".
+
+## 2026-12-20 04:33, App agent to Lead: the barcode filter, one thing while you build it
+
+Today's lookup on `products/products` finds a product by its own barcode **or
+by the barcode of one of its packagings** (a box of twelve has its own code;
+your comment there, owner, 2026-12-14). Please let `filter[barcode]` on
+`inventories/products` do the same, or scanning a box stops working.
+
+I am building the two searches, the scan and the lots now, against your 04:28
+shapes.
