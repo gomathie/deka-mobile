@@ -63,6 +63,15 @@ it('keeps an order in progress when more than planned was made', async () => {
   expect(screen.getAllByText('In progress')).toHaveLength(2);
 });
 
+// Why: the server sends null for a product it cannot give; one such order must not stop the whole screen.
+it('lists an order without a product by its number', async () => {
+  const order = { product: null, quantity: 10, quantity_done: 4, uom: null, scheduled_at: '2026-12-18T06:00:00Z' };
+  mockRows = [{ ...order, id: 105, reference: 'MO/0105', state: 'progress' }, { ...order, id: 106, reference: 'MO/0106', state: 'confirmed' }];
+  await render(<Orders />);
+  expect(screen.getByText('MO/0105')).toBeTruthy();
+  expect(screen.getByText('MO/0106')).toBeTruthy();
+});
+
 it('never draws a bar past its end', async () => {
   const view = await render(<ProgressBar progress={105} />);
   const track = view.toJSON() as unknown as { children: { props: { style: { width: string } } }[] };

@@ -65,8 +65,8 @@ export default function Orders() {
                 <ItemCard
                   key={order.id}
                   icon={order.state === 'done' ? 'checkmark' : 'water-outline'}
-                  title={order.product.name}
-                  subtitle={`${line} · ${formatQuantity(order.quantity, lang)} ${order.uom}`}
+                  title={order.product?.name ?? order.reference}
+                  subtitle={`${line} · ${formatQuantity(order.quantity, lang)} ${order.uom ?? ''}`}
                   chip={chip}
                 />
               );
@@ -77,10 +77,10 @@ export default function Orders() {
                   <Text size={13} color="textSecondary" style={styles.flex}>{line}</Text>
                   <Badge {...chip} />
                 </View>
-                <Text size={18} weight={600}>{order.product.name}</Text>
+                <Text size={18} weight={600}>{order.product?.name ?? order.reference}</Text>
                 <Text size={17} weight={500} color="textSecondary" style={styles.figure}>
                   <Text size={44} weight={600} face="title">{formatQuantity(order.quantity_done, lang)}</Text>
-                  {'  ' + t('manufacturing.ofTotal', { total: formatQuantity(order.quantity, lang), uom: order.uom })}
+                  {'  ' + t('manufacturing.ofTotal', { total: formatQuantity(order.quantity, lang), uom: order.uom ?? '' })}
                 </Text>
                 {/* The bar only draws the server's two figures; no number is shown from it. */}
                 <ProgressBar progress={order.quantity ? (order.quantity_done / order.quantity) * 100 : 0} />

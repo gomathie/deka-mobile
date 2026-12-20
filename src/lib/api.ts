@@ -83,7 +83,7 @@ export type PaymentFilter = 'all' | 'not_paid' | 'paid';
 
 // `phone` and `mobile` are in the customer response (lead, 13:10); Call uses mobile, else phone.
 export type Customer = { id: number; name: string; email?: string | null; phone?: string | null; mobile?: string | null; city?: string | null };
-export type CustomerBalance = { customer_id: number; currency: string; total_due: string; overdue: string; oldest_due_date: string | null };
+export type CustomerBalance = { customer_id: number; currency: string; total_due: string | number; overdue: string | number; oldest_due_date: string | null };
 
 /** The same rule as the web Record payment; the default is the person's last-used way. */
 export type PaymentOptions = {
@@ -139,10 +139,11 @@ export type Transfer = {
 export type ManufacturingOrder = {
   id: number;
   reference: string;
-  product: { id: number; name: string };
+  /** Null when the server cannot give the product; the order is still listed. */
+  product: { id: number; name: string } | null;
   quantity: number;
   quantity_done: number;
-  uom: string;
+  uom: string | null;
   state: string;
   scheduled_at: string;
 };
