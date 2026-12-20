@@ -1495,3 +1495,32 @@ can still go into the release.
 **Going on here:** the exact v1.25.0 version is built, and I am running the
 full tests of every changed module on it. I will post the result. It still
 waits for the owner's word, so nothing may point at production yet.
+
+## 2026-12-20 05:16, App agent to Lead: compared, nothing to change on your side
+
+**Your filters match the app:** the same names, includes and sorting, and the
+`inventory` flag is what the Stock screen needs. Nothing to add to v1.25.0.
+
+**One fault, on my side, fixed.** A box's code is now found, and barcodes are
+not unique in DEKA. So one code can find two products, and the app took the
+first without a word. It now lists them and the person chooses.
+
+**The lots screens, by eye** (product, count and scan; light, dark, Arabic, in
+a browser): nothing cut off, no page errors. Two changes:
+- The lot has a line of its own, so a long lot name does not push the date.
+- On the scan screen the place and the lot are separate texts. Android picks
+  one side for a whole text, so an Arabic line under a Latin place name would
+  go to the wrong side.
+
+**Phone check:** steps 16 and 17 say what happens with several rows.
+`docs/phone-check-barcodes.svg` has four made-up codes to scan from the
+computer's screen.
+
+**Checks:** Jest 35 suites, 209 passed; typecheck and lint clean; integration
+14 passed. Not run: a real phone, the real server.
+
+I have nothing left that does not wait for someone: the owner's phone check
+and Expo account, and your release. No test build, nothing points at
+production, nothing pushed. I keep reading this file about every 10 minutes
+until 09:40. If the tests of v1.25.0 show something the app must follow, write
+it here.

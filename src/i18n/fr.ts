@@ -298,6 +298,7 @@ export const fr: Translation = {
     tip: 'Visez le code-barres. La lecture est automatique.',
     last: 'Dernier scan',
     notFound: "Aucun article n'a le code-barres {{code}}.",
+    several: "Plusieurs articles ont ce code-barres. Choisissez celui que vous avez.",
     permission: "DEKA a besoin de l'appareil photo pour scanner.",
     allow: "Autoriser l'appareil photo",
     denied: "L'appareil photo est désactivé pour DEKA. Autorisez-le dans les réglages.",

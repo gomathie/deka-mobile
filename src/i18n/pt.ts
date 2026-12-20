@@ -300,6 +300,7 @@ export const pt: Translation = {
     tip: 'Aponte para o código de barras. A leitura é automática.',
     last: 'Última leitura',
     notFound: 'Nenhum produto tem o código de barras {{code}}.',
+    several: 'Mais de um produto tem este código de barras. Escolha o que tem consigo.',
     permission: 'O DEKA precisa da câmera para ler códigos de barras.',
     allow: 'Permitir câmera',
     denied: 'A câmera está desligada para o DEKA. Permita nas configurações do telefone.',

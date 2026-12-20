@@ -301,6 +301,7 @@ export const es: Translation = {
     tip: 'Apunte al código de barras. Se lee solo.',
     last: 'Último escaneo',
     notFound: 'Ningún producto tiene el código de barras {{code}}.',
+    several: 'Más de un producto tiene este código de barras. Elija el que tiene.',
     permission: 'DEKA necesita la cámara para escanear códigos de barras.',
     allow: 'Permitir cámara',
     denied: 'La cámara está desactivada para DEKA. Permítala en los ajustes del teléfono.',

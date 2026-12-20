@@ -297,6 +297,7 @@ export const sw: Translation = {
     tip: 'Elekeza kamera kwenye msimbopau. Inasoma yenyewe.',
     last: 'Iliyochanganuliwa mwisho',
     notFound: 'Hakuna bidhaa yenye msimbopau {{code}}.',
+    several: 'Zaidi ya bidhaa moja ina msimbopau huu. Chagua uliyo nayo.',
     permission: 'DEKA inahitaji kamera ili kuchanganua msimbopau.',
     allow: 'Ruhusu kamera',
     denied: 'Kamera imezimwa kwa DEKA. Iruhusu kwenye mipangilio ya simu yako.',

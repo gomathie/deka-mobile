@@ -3,13 +3,22 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-20, A barcode that two products share
+
+**Why:** the server's new `filter[barcode]` (`../dekaerp` `a2ec55ec5`) also finds the code of a box. DEKA does not keep barcodes unique, so one code can find two products. The scan screen took the first without a word, and a person could count the wrong stock. Found while comparing the app with `develop`.
+**How:** `src/app/(app)/scan.tsx` lists the products when there is more than one (`scan.several`, seven languages) and asks for the stock only after the choice. The stand-in server has box codes, one of them shared, and the barcode sheet for the phone check has that code too.
+**Benefit:** the same rule as for lots: the app never guesses what is being counted.
+**Trade-off / risk:** one more tap for a shared code. After a wrong choice, close the scanner and scan again.
+**Verification actually run:** `npx jest`: 35 suites, 209 passed. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. The list was looked at in a browser in light, dark and Arabic. ZXing read the four codes of the sheet back. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-20, Search finds codes and customers; stock names the lot
 
 **Why:** the search fields promised "name or code" and "number or customer", but the server searched names and numbers only. Scanning needed a second permission a storekeeper may not have. Two lots in one place were two rows with the same place name, so a person could count the wrong one. Agreed with the lead, 04:28.
 **How:** `filter[search]` for products and invoices and `filter[barcode]` on `inventories/products` (`src/lib/api.ts`), in place of `products/products`. `include=lot`, with the lot named by `lotLine()` (`src/lib/stock.ts`) on the product, scan and count screens, and in the label of a waiting count. A count goes to the row that was opened. The stand-in server has a product with two lots in one place.
 **Benefit:** the search does what it says; a count lands on the right lot.
-**Trade-off / risk:** the app now needs this week's server release: an older server refuses the new filters, so both searches and scanning would fail there. A box's own barcode is found only if the new filter includes packagings (asked, 04:33).
-**Verification actually run:** `npx jest`: 34 suites, 205 passed. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. Not run: a phone, the real server. The scan screen's lot line has no test of its own.
+**Trade-off / risk:** the app now needs this week's server release: an older server refuses the new filters, so both searches and scanning would fail there. A box's own barcode is found only if the new filter includes packagings (asked, 04:33; it does, see the entry above).
+**Verification actually run:** `npx jest`: 34 suites, 205 passed. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. Not run: a phone, the real server. **Later the same night:** `tests/screens/scan.test.tsx` covers the scan screen (one place, two lots, unknown code, lost connection). The product, count and scan screens were looked at in a browser in light, dark and Arabic; the lot then got a line of its own, and on the scan screen a text of its own, because Android picks one side for a whole text and would put an Arabic line under a Latin name on the wrong side (`TextLayoutManager.kt`, `getTextAlignment`). `docs/phone-check-barcodes.svg` gives the phone check real codes to scan; ZXing read all three back.
 **Rollback:** revert this commit.
 
 ## 2026-12-20, A repeated payment is the same request; lists compared with the server

@@ -296,6 +296,7 @@ export const en = {
     tip: 'Point at the barcode. It reads by itself.',
     last: 'Last scanned',
     notFound: 'No product has the barcode {{code}}.',
+    several: 'More than one product has this barcode. Choose the one you have.',
     permission: 'DEKA needs the camera to scan barcodes.',
     allow: 'Allow camera',
     denied: 'The camera is off for DEKA. Allow it in your phone settings.',

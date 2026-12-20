@@ -5,7 +5,7 @@
 - Done: `reason` on batches, `available_quantity` on stock, starter images removed, `docs/api-gaps.md` brought up to date. Details: change-log entry of the same day.
 - **Next: the owner goes through `docs/phone-check.md` on the iPhone (Expo Go), Android later.** The design is not finished before that.
 - Payments: the server fix is in `develop`, not in production. No real payments from the app before the release.
-- Lists compared with `develop` and corrected (change-log, same day). The searches, scanning and lots are built against the lead's shapes of 04:28 and need this week's release: `docs/api-gaps.md`, last section.
+- Lists compared with `develop` and corrected (change-log, same day). The searches, scanning and lots match `develop` (`a2ec55ec5`, compared 05:15) and need v1.25.0: `docs/api-gaps.md`, last section. A code that two products share now gives a choice.
 - Waiting: the owner's Expo account (`docs/eas-setup.md`, section 1); the release, then the test build against production with a test company.
 
 ## 2026-12-19: the approved design is built

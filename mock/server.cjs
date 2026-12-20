@@ -131,6 +131,12 @@ function seed() {
       { id: 504, name: 'Sachet film roll', reference: 'SF-500', barcode: '6001234500048', uom: { name: 'kg' } },
       { id: 505, name: 'Bottle cap, blue', reference: 'BC-28', barcode: '6001234500055', uom: { name: 'units' } },
     ],
+    // A box has its own code, and nothing keeps a code unique (BarcodeFilter in DEKA ERP).
+    packagings: [
+      { product_id: 501, barcode: '6001234500918' },
+      { product_id: 501, barcode: '6001234500925' },
+      { product_id: 503, barcode: '6001234500925' },
+    ],
     locations: { 1: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, 2: { id: 2, name: 'Shelf B', full_name: 'Main warehouse/Shelf B' }, 3: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock' }, 8: { id: 8, name: 'Suppliers', full_name: 'Partners/Suppliers' }, 9: { id: 9, name: 'Customers', full_name: 'Partners/Customers' } },
     // Nobody counted: null, or 0 after an earlier count was applied (9004). Only
     // `inventory_quantity_set` says whether a 0 is a real count.
@@ -449,7 +455,7 @@ function createMockServer(options = {}) {
       if (!can.inventory) return forbid();
       const text = (q('filter[search]') || '').toLowerCase();
       const code = q('filter[barcode]');
-      return send(200, page(data.products.filter(p => (!code || p.barcode === code)
+      return send(200, page(data.products.filter(p => (!code || p.barcode === code || data.packagings.some(box => box.barcode === code && box.product_id === p.id))
         && (!text || [p.name, p.reference, p.barcode].some(value => (value || '').toLowerCase().includes(text))))));
     }
     if (req.method === 'GET' && (m = path.match(/^\/inventories\/products\/(\d+)$/))) {

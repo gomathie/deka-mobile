@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ButtonPair } from '@/components/button';
 import { Card, Heading } from '@/components/card';
 import { Ionicons, type IconName } from '@/components/icon';
+import { ListRow } from '@/components/list';
 import { Notice } from '@/components/notice';
 import { OfflineBanner, useBanner } from '@/components/offline-banner';
 import { Text } from '@/components/text';
@@ -20,7 +21,9 @@ import { useApp } from '@/state/app';
 
 type Result =
   | { code: string; product: Product; places: StockQuantity[] }
-  | { code: string; product?: undefined; error?: unknown };
+  /** More than one product has this code. */
+  | { code: string; product?: undefined; choices: Product[] }
+  | { code: string; product?: undefined; choices?: undefined; error?: unknown };
 
 // Retail and warehouse codes; QR is left out so a stray QR never looks like a product.
 const TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'itf14'] as const;
@@ -42,16 +45,26 @@ export default function Scan() {
   async function scanned(event: BarcodeScanningResult) {
     const code = event.data?.trim();
     if (!code || busy.current || code === lastCode.current) return;
-    busy.current = true;
     lastCode.current = code;
+    await lookUp(code, async () => {
+      const found = (await api.productByBarcode(code)).data;
+      // DEKA does not keep barcodes unique, and a box's code counts too: two
+      // products can share one. Taking the first would count the wrong stock
+      // without a word, so the person chooses.
+      if (found.length > 1) return { code, choices: found };
+      return found[0] ? withPlaces(code, found[0]) : { code };
+    });
+  }
+
+  async function withPlaces(code: string, product: Product): Promise<Result> {
+    return { code, product, places: access.inventory ? (await api.quantities(product.id)).data : [] };
+  }
+
+  async function lookUp(code: string, find: () => Promise<Result>) {
+    if (busy.current) return;
+    busy.current = true;
     try {
-      const found = (await api.productByBarcode(code)).data[0];
-      if (!found) {
-        setResult({ code });
-        return;
-      }
-      const places = access.inventory ? (await api.quantities(found.id)).data : [];
-      setResult({ code, product: found, places });
+      setResult(await find());
     } catch (error) {
       setResult({ code, error });
       // A failed lookup (no connection, server trouble) may be tried again
@@ -115,7 +128,11 @@ export default function Scan() {
                   </View>
                   {result.places.map(place => (
                     <View key={place.id} style={[styles.place, { borderTopColor: colors.border }]}>
-                      <Text color="textSecondary" style={styles.flex}>{[place.location?.full_name ?? place.location?.name, lotLine(t, place)].filter(Boolean).join('\n')}</Text>
+                      {/* Two texts: Android picks one side for a whole text, so an Arabic line under a Latin name would go to the wrong side. */}
+                      <View style={styles.flex}>
+                        <Text color="textSecondary">{place.location?.full_name ?? place.location?.name}</Text>
+                        {lotLine(t, place) ? <Text weight={500}>{lotLine(t, place)}</Text> : null}
+                      </View>
                       <Text weight={600}>{`${formatQuantity(place.quantity, lang)} ${uom}`.trim()}</Text>
                     </View>
                   ))}
@@ -132,6 +149,23 @@ export default function Scan() {
                   />
                 )]}</ButtonPair>
               ) : <OpenProduct id={product.id} />}
+            </>
+          ) : result.choices ? (
+            <>
+              <Text weight={500}>{t('scan.several')}</Text>
+              <ScrollView style={styles.places}>
+                <Card style={styles.card}>
+                  {result.choices.map(choice => (
+                    <ListRow
+                      key={choice.id}
+                      icon="cube-outline"
+                      title={choice.name}
+                      subtitle={choice.reference ?? undefined}
+                      onPress={() => void lookUp(result.code, () => withPlaces(result.code, choice))}
+                    />
+                  ))}
+                </Card>
+              </ScrollView>
             </>
           ) : (
             <Notice

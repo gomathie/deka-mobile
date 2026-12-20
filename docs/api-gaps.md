@@ -75,12 +75,12 @@ The questions as asked:
 
 ## Found by comparing with `develop`, 2026-12-20
 
-Agreed by the lead (04:28), in this week's release. Built in the app and the
-stand-in server; **not in `develop` yet** when this was written.
+Agreed by the lead (04:28). **In `develop`** since 05:05 (`a2ec55ec5`), in
+v1.25.0. Compared with the app at 05:15: the same names, includes and sorting.
 
 | Screen | Agreed |
 | --- | --- |
 | Stock search | `inventories/products?filter[search]=`: part of the name, `reference` or `barcode`, capitals do not matter |
-| Scan a barcode | `inventories/products?filter[barcode]=`: exact, with the Stock screen's own permission; replaces `products/products`. Asked at 04:33: a packaging's barcode must be found too |
+| Scan a barcode | `inventories/products?filter[barcode]=`: exact, with the Stock screen's own permission; replaces `products/products`. A packaging's barcode is found too. Barcodes are not unique: the app lets the person choose when there are several products |
 | Invoice search | `accounts/invoices?filter[search]=`: part of the number or the customer's name |
 | Work menu: Stock | The `inventory` flag also asks for `view_any_inventory_product` |

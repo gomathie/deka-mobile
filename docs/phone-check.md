@@ -65,11 +65,17 @@ is also useful.
 
 ## D. Stock and factory
 
-- [ ] 16. Work, Stock, the barcode button. The camera opens. Scan any product
-  at hand: it says it does not know the code, and does not stop working.
+- [ ] 16. On the computer, open `docs/phone-check-barcodes.svg` (it opens in the
+  browser). On the phone: Work, Stock, the barcode button. Scan the codes from
+  the computer's screen.
+  - Packing tape: it shows two places.
+  - Sachet film roll: it shows two lots in one place. "Count it" opens the
+    product, where you choose the lot.
+  - A shared code: it lists Packing tape and Pallet wrap, and you choose.
+  - Not in DEKA: it says it does not know the code, and keeps working.
 - [ ] 17. Packing tape shows what is there, what is reserved and what is
   available. Search for SF-500: it finds Sachet film roll, with two lots in
-  one place. Count one: the screen names that lot.
+  one place. Tap the second lot: the count screen names that lot.
 - [ ] 18. New, Record production. Choose Sachet water, fill in everything, and
   save. Use the plus and minus with work gloves if you have them.
 - [ ] 19. Batch checks. LOT-205 says why it is held, LOT-204 does not. Mark one

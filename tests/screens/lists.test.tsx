@@ -60,8 +60,8 @@ it('names the lot of each row in a place', async () => {
   const row = { quantity: 5, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z', location: { id: 1, name: 'Shelf A' } };
   mockRows = [{ ...row, id: 1, lot: { id: 71, name: 'FILM-0071' } }, { ...row, id: 2, lot: { id: 72, name: 'FILM-0072' } }, { ...row, id: 3, lot: null }];
   await render(<ProductStock />);
-  expect(screen.getByText(/^Lot: FILM-0071 · Updated/)).toBeTruthy();
-  expect(screen.getByText(/^Lot: FILM-0072 · Updated/)).toBeTruthy();
+  expect(screen.getByText(/^Lot: FILM-0071\sUpdated/)).toBeTruthy();
+  expect(screen.getByText(/^Lot: FILM-0072\sUpdated/)).toBeTruthy();
   expect(screen.getByText(/^Updated/)).toBeTruthy();
 });
 

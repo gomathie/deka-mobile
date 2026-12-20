@@ -173,6 +173,9 @@ test('one text finds a product by name, code or barcode, and an invoice by numbe
   for (const text of ['packing', 'pt-100', '4500017']) assert.deepEqual(await found('/inventories/products?filter[search]=' + text), [501]);
   assert.deepEqual(await found('/inventories/products?filter[barcode]=6001234500017'), [501]);
   assert.deepEqual(await found('/inventories/products?filter[barcode]=60012345'), []);
+  // A box's own code finds its product; one code may belong to two products.
+  assert.deepEqual(await found('/inventories/products?filter[barcode]=6001234500918'), [501]);
+  assert.deepEqual((await found('/inventories/products?filter[barcode]=6001234500925')).sort(), [501, 503]);
   assert.ok((await found('/accounts/invoices?filter[search]=oak')).includes(1048));
   assert.deepEqual(await found('/accounts/invoices?filter[search]=1048'), [1048]);
 });

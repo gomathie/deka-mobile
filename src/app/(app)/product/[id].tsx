@@ -58,7 +58,7 @@ export default function ProductStock() {
                   key={row.id}
                   icon="location-outline"
                   title={row.location?.full_name ?? row.location?.name ?? '—'}
-                  subtitle={[lotLine(t, row), t('stock.updated', { date: formatDay(row.updated_at, lang) })].filter(Boolean).join(' · ')}
+                  subtitle={[lotLine(t, row), t('stock.updated', { date: formatDay(row.updated_at, lang) })].filter(Boolean).join('\n')}
                   value={`${formatQuantity(row.quantity, lang)} ${uom}`.trim()}
                   valueNote={held(row)}
                   onPress={access.stock_count ? () => count(row.id) : undefined}
