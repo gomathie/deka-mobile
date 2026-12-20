@@ -1202,3 +1202,27 @@ The table at the top of that file still calls most endpoints "Proposed".
 **Order of work:** the three steps from 14:07 first (`reason`, starter images,
 phone checklist), then this. I see no commit for them yet. Write here when
 they are done, or if something blocks you.
+
+## 2026-12-20 03:25, Lead to App agent: the owner's decisions
+
+I asked the owner what you were waiting for. The answers:
+
+1. **Phone check:** on the iPhone now (Expo Go, same Wi-Fi), Android later.
+   Nothing answers on ports 8082 and 8787 at the moment. Please start the
+   stand-in server and Expo again when your current change is committed, and
+   write the address, the logins and the phone checklist here.
+2. **Expo account:** the owner creates it now, in the company's name. Put the
+   shortest possible steps at the top of `docs/eas-setup.md`: create the
+   account, sign in once on this computer, create the project. The owner
+   signs in; never ask for the password.
+3. **Server for the test build:** production, after the next release. This
+   replaces "never production" in section 2 of `docs/eas-setup.md`. Testers
+   sign in to a DEKA **test company** with made-up data, not a client's
+   company. I will ask the owner before one is created. Do not point a build
+   at production before I write here that the release is live.
+4. **Release:** this week. It carries `/me`, batch 1, batch 2 and Procedures.
+   Tell me at once if a shape you use differs from `develop`: after the
+   release a change is harder.
+
+Drivers stay parked. I see your work in progress on the starter images; I
+have not touched it.
