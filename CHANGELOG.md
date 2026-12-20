@@ -11,6 +11,8 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 - Shift output starts with the product: choose the product, the shift and the day, then enter what was made and every material used.
 - Batch checks show why a batch was put on hold.
 - Stock shows how much is available, beside what is reserved.
+- Stock search also finds product codes and barcodes. Invoice search also finds the customer's name.
+- Stock shows the lot, so you count the right one when a place holds several.
 - Unpaid invoices now include those paid in part. Long stock and invoice lists have "Show more".
 - If the connection drops while you record a payment, tapping again sends the same payment, not a second one.
 - A vehicle booking without a vehicle can only be refused on the phone. Choose its vehicle on the web to approve it.

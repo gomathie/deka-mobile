@@ -55,6 +55,16 @@ it("shows the server's available quantity, and leaves it out when it is not sent
   expect(screen.getByText('6 reserved')).toBeTruthy();
 });
 
+// Why: without the lot, two rows of one place look the same and the wrong one is counted.
+it('names the lot of each row in a place', async () => {
+  const row = { quantity: 5, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z', location: { id: 1, name: 'Shelf A' } };
+  mockRows = [{ ...row, id: 1, lot: { id: 71, name: 'FILM-0071' } }, { ...row, id: 2, lot: { id: 72, name: 'FILM-0072' } }, { ...row, id: 3, lot: null }];
+  await render(<ProductStock />);
+  expect(screen.getByText(/^Lot: FILM-0071 · Updated/)).toBeTruthy();
+  expect(screen.getByText(/^Lot: FILM-0072 · Updated/)).toBeTruthy();
+  expect(screen.getByText(/^Updated/)).toBeTruthy();
+});
+
 // Why: the state says whether an order is finished, not the bar (lead, 2026-12-20).
 it('keeps an order in progress when more than planned was made', async () => {
   mockRows = [{ id: 104, reference: 'MO/0104', product: { id: 601, name: 'Sachet water' }, quantity: 1200, quantity_done: 1260, uom: 'bags', state: 'progress', scheduled_at: '2026-12-18T06:00:00Z' }];

@@ -43,3 +43,17 @@ it('reads every place a product is kept, and stops', async () => {
   await everyPage(endless);
   expect(endless).toHaveBeenCalledTimes(20);
 });
+
+// The lead's shapes of 2026-12-20 04:28. `name` would miss codes and
+// customers, and products/products needs a permission a storekeeper may lack.
+it('searches by text, scans on the stock list, and asks for the lots', async () => {
+  const { api, paths } = asked();
+  await api.invoices('oak street', 'all');
+  await api.searchProducts('PT-100');
+  await api.productByBarcode('6001234500017');
+  await api.quantities(504);
+  expect(paths[0]).toContain('filter[search]=oak street&');
+  expect(paths[1]).toMatch(/^\/inventories\/products\?filter\[search\]=PT-100&/);
+  expect(paths[2]).toBe('/inventories/products?filter[barcode]=6001234500017&include=uom');
+  expect(paths[3]).toContain('include=product,location,lot&');
+});

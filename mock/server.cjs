@@ -139,7 +139,9 @@ function seed() {
       { id: 9002, product_id: 501, location_id: 3, quantity: 12, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(-1, 17, 5) },
       { id: 9003, product_id: 502, location_id: 1, quantity: 120, reserved_quantity: 20, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
       { id: 9004, product_id: 503, location_id: 2, quantity: 30, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-2, 10, 0) },
-      { id: 9005, product_id: 504, location_id: 1, quantity: 310, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+      // Two lots in one place: two rows with the same place name.
+      { id: 9005, product_id: 504, location_id: 1, lot: { id: 71, name: 'FILM-0071' }, quantity: 190, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
+      { id: 9007, product_id: 504, location_id: 1, lot: { id: 72, name: 'FILM-0072' }, quantity: 120, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
       { id: 9006, product_id: 505, location_id: 1, quantity: 8400, reserved_quantity: 1200, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 6, 30) },
     ],
     transfers: {
@@ -350,7 +352,7 @@ function createMockServer(options = {}) {
     // ---- Accounting -------------------------------------------------------
     if (req.method === 'GET' && path === '/accounts/invoices') {
       if (!can.accounting) return forbid();
-      const name = (q('filter[name]') || '').toLowerCase();
+      const name = (q('filter[search]') || '').toLowerCase();
       const partner = q('filter[partner_id]');
       // Compared exactly, as on the server; several states are written with commas.
       const paymentStates = (q('filter[payment_state]') || '').split(',').filter(Boolean);
@@ -442,21 +444,18 @@ function createMockServer(options = {}) {
     }
 
     // ---- Inventory --------------------------------------------------------
-    const withQuantityRelations = row => ({ ...row, available_quantity: row.quantity - row.reserved_quantity, product: data.products.find(p => p.id === row.product_id) || null, location: data.locations[row.location_id] || null });
+    const withQuantityRelations = row => ({ ...row, available_quantity: row.quantity - row.reserved_quantity, product: data.products.find(p => p.id === row.product_id) || null, location: data.locations[row.location_id] || null, lot: row.lot || null });
     if (req.method === 'GET' && path === '/inventories/products') {
       if (!can.inventory) return forbid();
-      const name = (q('filter[name]') || '').toLowerCase();
-      return send(200, page(data.products.filter(p => !name || p.name.toLowerCase().includes(name) || (p.reference || '').toLowerCase().includes(name))));
+      const text = (q('filter[search]') || '').toLowerCase();
+      const code = q('filter[barcode]');
+      return send(200, page(data.products.filter(p => (!code || p.barcode === code)
+        && (!text || [p.name, p.reference, p.barcode].some(value => (value || '').toLowerCase().includes(text))))));
     }
     if (req.method === 'GET' && (m = path.match(/^\/inventories\/products\/(\d+)$/))) {
       if (!can.inventory) return forbid();
       const product = data.products.find(p => p.id === Number(m[1]));
       return product ? send(200, { data: product }) : send(404, { message: 'Not found.' });
-    }
-    if (req.method === 'GET' && path === '/products/products') {
-      if (!can.inventory) return forbid();
-      const codes = (q('filter[barcode]') || '').split(',').filter(Boolean);
-      return send(200, { data: data.products.filter(p => !codes.length || codes.includes(p.barcode)) });
     }
     if (req.method === 'GET' && path === '/inventories/quantities') {
       if (!can.inventory) return forbid();

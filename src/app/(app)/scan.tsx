@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Product, StockQuantity } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { formatQuantity } from '@/lib/format';
+import { lotLine } from '@/lib/stock';
 import { useApp } from '@/state/app';
 
 type Result =
@@ -114,7 +115,7 @@ export default function Scan() {
                   </View>
                   {result.places.map(place => (
                     <View key={place.id} style={[styles.place, { borderTopColor: colors.border }]}>
-                      <Text color="textSecondary" style={styles.flex}>{place.location?.full_name ?? place.location?.name}</Text>
+                      <Text color="textSecondary" style={styles.flex}>{[place.location?.full_name ?? place.location?.name, lotLine(t, place)].filter(Boolean).join('\n')}</Text>
                       <Text weight={600}>{`${formatQuantity(place.quantity, lang)} ${uom}`.trim()}</Text>
                     </View>
                   ))}

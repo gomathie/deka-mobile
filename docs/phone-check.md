@@ -68,7 +68,8 @@ is also useful.
 - [ ] 16. Work, Stock, the barcode button. The camera opens. Scan any product
   at hand: it says it does not know the code, and does not stop working.
 - [ ] 17. Packing tape shows what is there, what is reserved and what is
-  available.
+  available. Search for SF-500: it finds Sachet film roll, with two lots in
+  one place. Count one: the screen names that lot.
 - [ ] 18. New, Record production. Choose Sachet water, fill in everything, and
   save. Use the plus and minus with work gloves if you have them.
 - [ ] 19. Batch checks. LOT-205 says why it is held, LOT-204 does not. Mark one

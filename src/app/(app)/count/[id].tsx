@@ -60,7 +60,8 @@ export default function CountStock() {
         method: 'PATCH',
         path: api.countPath(id),
         body: { counted_quantity: counted },
-        label: t('count.label', { product, quantity: formatQuantity(counted, lang) }),
+        // The lot too: two lots of one product would look the same in "Waiting to send".
+        label: t('count.label', { product: [product, row?.lot?.name].filter(Boolean).join(' · '), quantity: formatQuantity(counted, lang) }),
         key: key.current,
       });
       if (online) {
@@ -88,6 +89,7 @@ export default function CountStock() {
       }>
       <List>
         <ListRow icon="location-outline" title={row.location?.full_name ?? row.location?.name ?? '—'} subtitle={t('count.place')} />
+        {row.lot ? <ListRow icon="pricetag-outline" tone="neutral" title={row.lot.name} subtitle={t('batches.lot')} /> : null}
         <ListRow icon="cube-outline" tone="neutral" title={`${formatQuantity(row.quantity, lang)} ${uom}`.trim()} subtitle={t('count.dekaHas')} />
       </List>
       <Stepper

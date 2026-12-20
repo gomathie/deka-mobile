@@ -18,6 +18,8 @@ const mockQuantity = {
   id: 55, quantity: 40, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: '2026-12-18T06:00:00Z',
   product: { id: 501, name: 'Packing tape' }, location: { id: 8, name: 'Shelf A', full_name: 'WH/Stock/Shelf A' },
 } as unknown as StockQuantity;
+// The same product in the same place, another lot.
+const mockOtherLot = { ...mockQuantity, id: 56, quantity: 12, lot: { id: 72, name: 'FILM-0072' } } as unknown as StockQuantity;
 const mockTransfer: Transfer = {
   id: 14, name: 'WH/IN/0014', state: 'assigned', origin: 'PO0042', scheduled_at: '2026-12-18T09:00:00Z',
   partner: { id: 3, name: 'Harbor Supply' }, source_location: { id: 1, name: 'Vendors' }, destination_location: { id: 8, name: 'Stock' }, moves: [],
@@ -35,7 +37,7 @@ jest.mock('@/state/app', () => ({
     queue: { add: mockAdd, flush: mockFlush }, online: mockOnline, newKey: () => 'write-key',
   }),
   useServerQuery: (key: string[]) => key[0] === 'quantities'
-    ? { isPending: false, error: null, data: { data: { data: [mockQuantity] }, fromCache: false } }
+    ? { isPending: false, error: null, data: { data: { data: [mockQuantity, mockOtherLot] }, fromCache: false } }
     : { isPending: false, error: null, data: { data: { data: mockTransfer }, fromCache: false } },
 }));
 
@@ -63,6 +65,18 @@ describe('stock count', () => {
     await waitFor(() => expect(mockFlush).toHaveBeenCalledTimes(1));
     expect(mockAdd).toHaveBeenCalledWith('stock_count', expect.objectContaining({ body: { counted_quantity: 40 } }));
   });
+});
+
+// Why: two lots in one place look the same. The count must go to the row the
+// person opened, and say which lot it is (lead, 2026-12-20 04:28).
+it('counts the lot that was opened, not the first row of the place', async () => {
+  mockParams = { id: '56', product: '501', uom: 'rolls' };
+  await render(<Count />);
+  expect(screen.getByText('FILM-0072')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save count' }));
+  await waitFor(() => expect(mockAdd).toHaveBeenCalledWith('stock_count', expect.objectContaining({
+    path: '/inventories/quantities/56', body: { counted_quantity: 12 }, label: 'Packing tape · FILM-0072 · 12',
+  })));
 });
 
 describe('transfer validation', () => {

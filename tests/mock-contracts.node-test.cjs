@@ -165,3 +165,21 @@ test('a payment state is compared exactly, so part-paid invoices must be asked f
   assert.deepEqual([...await states('not_paid')], ['not_paid']);
   assert.ok((await states('not_paid,partial')).has('partial'));
 });
+
+test('one text finds a product by name, code or barcode, and an invoice by number or customer', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const found = async path => (await (await call(path)).json()).data.map(row => row.id);
+  for (const text of ['packing', 'pt-100', '4500017']) assert.deepEqual(await found('/inventories/products?filter[search]=' + text), [501]);
+  assert.deepEqual(await found('/inventories/products?filter[barcode]=6001234500017'), [501]);
+  assert.deepEqual(await found('/inventories/products?filter[barcode]=60012345'), []);
+  assert.ok((await found('/accounts/invoices?filter[search]=oak')).includes(1048));
+  assert.deepEqual(await found('/accounts/invoices?filter[search]=1048'), [1048]);
+});
+
+test('stock has one row for each lot, also in the same place', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const rows = (await (await call('/inventories/quantities?filter[product_id]=504&include=product,location,lot')).json()).data;
+  assert.deepEqual(rows.map(r => [r.location.id, r.lot.name]), [[1, 'FILM-0071'], [1, 'FILM-0072']]);
+});

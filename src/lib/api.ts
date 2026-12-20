@@ -117,6 +117,8 @@ export type StockQuantity = {
   updated_at: string;
   product?: { id: number; name: string } | null;
   location?: { id: number; name: string; full_name?: string | null } | null;
+  /** One row for each lot, so one place can come more than once. */
+  lot?: { id: number; name: string } | null;
 };
 
 export type TransferKind = 'receipts' | 'deliveries' | 'internal-transfers';
@@ -239,7 +241,7 @@ export function createApi(session: Session) {
 
     invoices: (search: string, payment: PaymentFilter = 'all', page = 1) =>
       get<Page<Invoice>>('/accounts/invoices' + query({
-        'filter[state]': 'posted', 'filter[name]': search, 'filter[payment_state]': payment === 'all' ? undefined : payment === 'not_paid' ? UNPAID : payment,
+        'filter[state]': 'posted', 'filter[search]': search, 'filter[payment_state]': payment === 'all' ? undefined : payment === 'not_paid' ? UNPAID : payment,
         include: 'partner,currency', sort: '-invoice_date,-id', page,
       })),
     customerInvoices: (customerId: number, page = 1) =>
@@ -260,11 +262,13 @@ export function createApi(session: Session) {
     expenseOptions: () => get<One<ExpenseFormOptions>>('/invoices/expenses/form-options'),
     createExpense: (form: FormData, key: string) => session.request<One<{ id: number }>>('/invoices/expenses', { body: form, key }),
 
-    searchProducts: (name: string, page = 1) => get<Page<Product>>('/inventories/products' + query({ 'filter[name]': name, include: 'uom', sort: 'name,id', page })),
-    productByBarcode: (code: string) => get<{ data: Product[] }>('/products/products' + query({ 'filter[barcode]': code })),
+    // `search` finds part of the name, the reference or the barcode (lead, 2026-12-20 04:28).
+    searchProducts: (text: string, page = 1) => get<Page<Product>>('/inventories/products' + query({ 'filter[search]': text, include: 'uom', sort: 'name,id', page })),
+    // Not products/products: that needs a second permission a storekeeper may not have.
+    productByBarcode: (code: string) => get<{ data: Product[] }>('/inventories/products' + query({ 'filter[barcode]': code, include: 'uom' })),
     product: (id: number) => get<One<Product>>(`/inventories/products/${id}` + query({ include: 'uom' })),
     quantities: (productId: number) =>
-      everyPage(page => get<Page<StockQuantity>>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location', sort: 'id', page }))),
+      everyPage(page => get<Page<StockQuantity>>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location,lot', sort: 'id', page }))),
     countPath: (quantityId: number) => `/inventories/quantities/${quantityId}`,
 
     transfers: (kind: TransferKind, page = 1) =>

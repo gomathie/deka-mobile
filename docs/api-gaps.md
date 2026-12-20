@@ -75,11 +75,12 @@ The questions as asked:
 
 ## Found by comparing with `develop`, 2026-12-20
 
-Waiting for the lead. The stand-in server still answers these as the app hopes.
+Agreed by the lead (04:28), in this week's release. Built in the app and the
+stand-in server; **not in `develop` yet** when this was written.
 
-| Screen | On the server now | Asked |
-| --- | --- | --- |
-| Stock: "Search name or code" | `inventories/products` searches `name` only | A filter that also finds `reference` and `barcode` |
-| Invoices: "Search by number or customer" | `accounts/invoices` searches `name` (the number) only | A filter that also finds the customer's name |
-| Scan a barcode | `products/products` needs `view_any_product_product` | The same filter on `inventories/products`, so a storekeeper with only inventory permissions can scan |
-| Work menu: Stock | The `inventory` flag asks for stock quantities only; the screen starts with `inventories/products` (`view_any_inventory_product`) | The flag also asks for that permission |
+| Screen | Agreed |
+| --- | --- |
+| Stock search | `inventories/products?filter[search]=`: part of the name, `reference` or `barcode`, capitals do not matter |
+| Scan a barcode | `inventories/products?filter[barcode]=`: exact, with the Stock screen's own permission; replaces `products/products`. Asked at 04:33: a packaging's barcode must be found too |
+| Invoice search | `accounts/invoices?filter[search]=`: part of the number or the customer's name |
+| Work menu: Stock | The `inventory` flag also asks for `view_any_inventory_product` |

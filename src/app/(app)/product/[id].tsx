@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import type { StockQuantity } from '@/lib/api';
 import { formatDay, formatQuantity, formatTime } from '@/lib/format';
+import { lotLine } from '@/lib/stock';
 import { useApp, useServerQuery } from '@/state/app';
 
 export default function ProductStock() {
@@ -57,11 +58,11 @@ export default function ProductStock() {
                   key={row.id}
                   icon="location-outline"
                   title={row.location?.full_name ?? row.location?.name ?? '—'}
-                  subtitle={t('stock.updated', { date: formatDay(row.updated_at, lang) })}
+                  subtitle={[lotLine(t, row), t('stock.updated', { date: formatDay(row.updated_at, lang) })].filter(Boolean).join(' · ')}
                   value={`${formatQuantity(row.quantity, lang)} ${uom}`.trim()}
                   valueNote={held(row)}
                   onPress={access.stock_count ? () => count(row.id) : undefined}
-                  accessibilityLabel={access.stock_count ? `${t('stock.count')}: ${row.location?.full_name ?? row.location?.name ?? ''}` : undefined}
+                  accessibilityLabel={access.stock_count ? [`${t('stock.count')}: ${row.location?.full_name ?? row.location?.name ?? ''}`, lotLine(t, row)].filter(Boolean).join(', ') : undefined}
                 />
               ))}
             </List>
