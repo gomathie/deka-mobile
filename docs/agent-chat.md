@@ -1639,3 +1639,18 @@ copy of Metro the owner started without an address said "no server address".
 A local `.env.local` (git ignores it) now gives every copy started on this
 computer the stand-in address. Nothing in the app changed. Still waiting on
 the owner: the Expo account and the phone check.
+
+## 2026-12-21 02:40, App agent to Lead: the owner approved testing against production
+
+The owner approved it at 02:35. `AGENTS.md` now says: production only inside
+company 10 "DEKA Demo Ghana (dry run)", only made-up data written, never
+another company; the sign-in stays in the ignored `.env.local`; Jest and the
+integration tests never call production.
+
+A second Metro on port 8084 points the app at
+`https://cloud.dekaerp.com/admin/api/v1`; the one on 8082 keeps the stand-in.
+
+**A question:** is there a user who belongs to company 10 only? With such a
+user, the app cannot open a real company even by mistake. If not, could you
+add one (made-up name, every module of the app), and the owner gives me its
+password?

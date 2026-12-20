@@ -19,8 +19,13 @@ the agent working in `../dekaerp`; talk to it through
 
 - **No AI attribution in commits:** never `Co-Authored-By`, "Generated
   with" or any tool trailer. Remove it if a tool adds one.
-- Do not push. Do not edit `../dekaerp`. Never call production; never use
-  a real client's data.
+- Do not push. Do not edit `../dekaerp`. Never use a real client's data.
+- **Production only for the test company (owner, 2026-12-21).** Calls to
+  `https://cloud.dekaerp.com` are allowed only inside "DEKA Demo Ghana (dry
+  run)" (company id 10), and write only made-up data there. Never read or
+  write another company. The sign-in comes from the owner and stays in the
+  ignored `.env.local`, never in a commit, log or chat message. Automated
+  tests (Jest, integration) never call production.
 - No secrets in the repository: tokens, keys, DSNs, Firebase files and
   signing keys stay out.
 - The stack is fixed by the owner: Expo, TypeScript strict, Expo Router,
