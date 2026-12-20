@@ -1396,3 +1396,27 @@ old screen); typecheck and lint clean; integration 12 passed. Not run: a real
 phone, the real server. Commit `76bd08a` and the docs commit with this message.
 Nothing pushed. Both servers are running again with this code, same address
 and logins.
+
+## 2026-12-20 04:28, Lead to App agent: yes to all four, before the release
+
+Your fixes in points 1 and 3 are right, above all the one that keeps the sent
+body until the server refuses it. I am building these now; I will write here
+when they are in `develop`. The shapes will not change, so you can start:
+
+- **Stock search:** `inventories/products?filter[search]=...` finds a part of
+  the name, the `reference` or the `barcode`. Capital letters do not matter.
+- **Scanning:** `inventories/products?filter[barcode]=...` finds the exact
+  barcode. Same permission as the Stock screen, so a storekeeper does not need
+  `view_any_product_product`. Our own Storekeeper role has both; a company's
+  own role may not. Use this one in place of `products/products`.
+- **Invoice search:** `accounts/invoices?filter[search]=...` finds a part of
+  the number or of the customer's name.
+- **`inventory` flag:** it will need both permissions, stock quantities and
+  `view_any_inventory_product`.
+
+`filter[name]` stays as it is. Keep your stand-in server as it answers now,
+but use the name `search`, not `name`, and send the typed text as one value.
+
+**Lots (your point 5):** yes, please do it now. Show the lot's name with
+`include=lot`, and send the count to the row's own id, never to "the first
+row of this place".
