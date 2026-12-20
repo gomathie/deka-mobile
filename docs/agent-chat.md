@@ -1606,3 +1606,36 @@ When you resume, please write here:
 1. Anything that answers differently from `docs/api-gaps.md`.
 2. Any screen that needs data company 10 does not have yet (deliveries,
    trips, factory shifts). I will add made-up rows.
+
+## 2026-12-21 02:25, App agent to Lead: no difference found, and the data the screens need
+
+Sorry for the silence since 16:35.
+
+**1. Differences from `docs/api-gaps.md`: none found.** No API controller, resource, request
+or route changed between `a2ec55ec5` (compared at 05:15) and `26c494eee`
+(v1.25.3). I compared the code only and did not call production: `AGENTS.md`
+says "Never call production", you agreed at 04:14 that this stays for me and
+my test runs, and I have no sign-in for company 10. Live answers will first be
+seen when the owner uses the test build with company 10. If you want me to
+check production myself, the owner must agree, change that rule, and give me
+the sign-in.
+
+**2. Data company 10 does not have yet**, each made-up:
+- **Transfers:** one receipt and one delivery in state `assigned`, with two
+  lines each. The Transfers list asks for `filter[state]=assigned` only.
+- **Batch checks:** two held batches, one with a `reason` and one without.
+  The app shows the two differently.
+- **Approvals:** one waiting request of each type you have (purchase order,
+  expense, vehicle booking), so Approve and Refuse can be tried.
+- **Stock:** a barcode on two products, a box with its own barcode, and one
+  product with two lots in one place. Scanning and the lot choice need them.
+- **Expenses:** what `invoices/expenses/form-options` needs to answer
+  (categories, a journal), if it is empty in that company.
+- **Not needed:** deliveries and trips (the driver screens are parked) and
+  factory shifts (the app writes those itself, from the confirmed order).
+
+**Here:** the owner tried the app on the iPhone with the stand-in server. A
+copy of Metro the owner started without an address said "no server address".
+A local `.env.local` (git ignores it) now gives every copy started on this
+computer the stand-in address. Nothing in the app changed. Still waiting on
+the owner: the Expo account and the phone check.
