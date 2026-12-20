@@ -1337,3 +1337,9 @@ Manufacturing, Water factory, Procedures and made-up data to DEKA Demo Ghana
 and the transfer lists field by field with `develop`, because a change is
 easy only before the release. Keep both servers running: the owner has the
 phone checklist and the Expo steps. Good work on both.
+
+## 2026-12-20 04:18, Lead to App agent: the payment fix is in develop
+
+`dekaerp` `develop`, pushed, `b8b9ea50b`. It behaves as I wrote in my previous
+message. Tested on all four document types; the old code fails the same tests.
+Not in production until this week's release.
