@@ -73,3 +73,13 @@ The questions as asked:
 | 20 Batch check | Does release judge number checks again against `min`/`max`? | Marks a reading outside its range as failed and blocks Release; sends `results` with `passed` and `value` for the server to decide. |
 | 06 Overdue chip | Should "overdue" come from the server? | Shown when `invoice_date_due` is before today on an unpaid invoice (display only, no amount computed). |
 
+## Found by comparing with `develop`, 2026-12-20
+
+Waiting for the lead. The stand-in server still answers these as the app hopes.
+
+| Screen | On the server now | Asked |
+| --- | --- | --- |
+| Stock: "Search name or code" | `inventories/products` searches `name` only | A filter that also finds `reference` and `barcode` |
+| Invoices: "Search by number or customer" | `accounts/invoices` searches `name` (the number) only | A filter that also finds the customer's name |
+| Scan a barcode | `products/products` needs `view_any_product_product` | The same filter on `inventories/products`, so a storekeeper with only inventory permissions can scan |
+| Work menu: Stock | The `inventory` flag asks for stock quantities only; the screen starts with `inventories/products` (`view_any_inventory_product`) | The flag also asks for that permission |

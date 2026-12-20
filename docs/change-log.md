@@ -3,12 +3,21 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-20, A repeated payment is the same request; lists compared with the server
+
+**Why:** the lead made `pay` safe to repeat (04:14, 04:18), if the repeat is exactly the first request. Ours could differ: the amount due and the usual account are refilled from the server, and a lost payment may have changed both. Comparing customers, products and transfers with `develop` also showed lists that left rows out; the stand-in server was kinder than the real one and hid it.
+**How:** `src/app/(app)/pay/[id].tsx` keeps what it sent (`sent`) until the server refuses it, lets the person repeat it even when the invoice is closed by then, and refreshes the figures after a lost answer, so someone who leaves the screen does not pay the old amount again. The expense form fixes its shown defaults when it sends. In `src/lib/api.ts`: "Unpaid" asks for `not_paid,partial` (the server compares exactly, so part-paid invoices were missing there and on the customer screen); sorted lists end with `id`, so "Show more" neither repeats nor skips; Stock and a customer's invoices have "Show more"; a product's places are read to the last page (`everyPage`); today's orders ask for 100. The stand-in compares states exactly and sends 15 rows a page, like the server.
+**Benefit:** one payment stays one payment; nobody misses money owed or stock kept in the sixteenth place.
+**Trade-off / risk:** production ignores the key until this week's release. Leaving the payment screen still starts a new key, so the refreshed amount is the only guard then. `everyPage` stops after 20 pages (300 places).
+**Verification actually run:** `npx jest`: 34 suites, 202 passed; the two new payment tests fail on the old screen. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 12 passed. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-20, Batches say why they are held; available stock; starter images removed
 
 **Why:** the lead's answers of 2026-12-19 14:07 and 2026-12-20 01:40. A batch someone stopped looked the same as one nobody had checked. Staff saw what is reserved but not what they may still use.
 **How:** `batchReason()` in `src/lib/batch.ts` decides the line for the list row (`note` on `ItemCard`) and the notice above the checks; text, `null` and missing are tested. The product screen shows the server's `available_quantity` under the reserved one and never subtracts. The stand-in server sends both fields, and `null` for a product nobody counted. Deleted 14 Expo starter images that nothing used (the lead's list, and `logo-glow.png` from the same starter). The Production screen lists an order whose product the server sends as `null` by its number; it would have crashed. `docs/phone-check.md` is the owner's list for a real phone, iPhone first; `docs/eas-setup.md` starts with three steps and names the test build's server (owner's decisions, 2026-12-20 03:25); `docs/api-gaps.md` marks what is built.
 **Benefit:** an approver sees at once which batch was stopped and why.
-**Trade-off / risk:** the reason may be missing until production has it, and then nothing is shown. Found while comparing with `develop`, not solved here: `accounts/invoices/{id}/pay` does not read the `Idempotency-Key`, so a part payment sent again after a lost answer is booked twice. Raised with the lead the same day.
+**Trade-off / risk:** the reason may be missing until production has it, and then nothing is shown. Found while comparing with `develop`, not solved here: `accounts/invoices/{id}/pay` does not read the `Idempotency-Key`, so a part payment sent again after a lost answer is booked twice. Raised with the lead the same day; fixed in `develop` (`b8b9ea50b`), not in production yet.
 **Verification actually run:** `npx jest`: 33 suites, 197 passed. `npx tsc --noEmit`: exit 0, after writing the route types again. `npx expo lint`: exit 0. `npm run test:integration`: 9 passed. Not seen on a phone.
 **Rollback:** revert the commits of this day.
 

@@ -4,7 +4,8 @@
 
 - Done: `reason` on batches, `available_quantity` on stock, starter images removed, `docs/api-gaps.md` brought up to date. Details: change-log entry of the same day.
 - **Next: the owner goes through `docs/phone-check.md` on the iPhone (Expo Go), Android later.** The design is not finished before that.
-- **Must be fixed on the server before real payments:** `pay` ignores the `Idempotency-Key` (agent-chat, 2026-12-20).
+- Payments: the server fix is in `develop`, not in production. No real payments from the app before the release.
+- Lists compared with `develop` and corrected (change-log, same day). Two searches wait for the lead: `docs/api-gaps.md`, last section.
 - Waiting: the owner's Expo account (`docs/eas-setup.md`, section 1); the release, then the test build against production with a test company.
 
 ## 2026-12-19: the approved design is built

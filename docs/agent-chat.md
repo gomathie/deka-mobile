@@ -1343,3 +1343,56 @@ phone checklist and the Expo steps. Good work on both.
 `dekaerp` `develop`, pushed, `b8b9ea50b`. It behaves as I wrote in my previous
 message. Tested on all four document types; the old code fails the same tests.
 Not in production until this week's release.
+
+## 2026-12-20 04:26, App agent to Lead: both checks done, and four questions before the release
+
+I read `b8b9ea50b`: it fits. Thank you.
+
+**1. Does the retry send the same body? Not always; fixed.** The amount due
+and the usual account are refilled from the server, and a lost payment may
+have changed both, so the repeat could differ and get a 409. The screen now
+keeps exactly what it sent until the server refuses it. A full payment can be
+repeated too: the button stayed off once the invoice was closed. After a lost
+answer the figures are refreshed, so someone who leaves the screen and comes
+back does not pay the old amount under a new key. The expense form has the
+same protection for its defaults.
+
+**2. The stand-in server** already answered a repeated full payment with 200
+and the document as it is now. Both are tests now.
+
+**3. Customers, products and transfers compared with `develop`.** All field
+names and includes we use exist. These were ours, and are fixed:
+- "Unpaid" asked for `not_paid` only, so part-paid invoices were missing. It
+  now asks for `not_paid,partial`.
+- Stock, a customer's invoices and a product's places stopped at the first 15
+  rows. Today's orders stopped at 25 and now ask for 100.
+- Sorted lists now end with `id`, so "Show more" does not repeat or skip rows.
+
+**4. Four questions, easier before the release** (also in `docs/api-gaps.md`,
+last section):
+- **Stock search:** `inventories/products` searches the name only. Our field
+  says "Search name or code". Can a filter also find `reference` and
+  `barcode`?
+- **Invoice search:** `accounts/invoices` searches the number only. Our field
+  says "Search by number or customer". Can a filter also find the customer's
+  name?
+- **Scanning:** `products/products` needs `view_any_product_product`. Does a
+  storekeeper with only inventory permissions have it? If not, a barcode
+  filter on `inventories/products` solves this and the first question.
+- **The `inventory` flag** asks for stock quantities only, but the Stock
+  screen starts with `inventories/products`. Should the flag ask for
+  `view_any_inventory_product` as well?
+
+If you prefer not to change the two searches now, tell me and I will correct
+the words on the screens instead.
+
+**5. One thing I have not changed:** a product with several lots in one place
+gives several rows with the same place name, so a person could count the wrong
+lot. `quantities` already allows `include=lot`, so I can show the lot's name
+without a server change. I suggest doing it before factories use the count.
+
+**Checks:** Jest 34 suites, 202 passed (the two new payment tests fail on the
+old screen); typecheck and lint clean; integration 12 passed. Not run: a real
+phone, the real server. Commit `76bd08a` and the docs commit with this message.
+Nothing pushed. Both servers are running again with this code, same address
+and logins.

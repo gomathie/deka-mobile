@@ -11,6 +11,8 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 - Shift output starts with the product: choose the product, the shift and the day, then enter what was made and every material used.
 - Batch checks show why a batch was put on hold.
 - Stock shows how much is available, beside what is reserved.
+- Unpaid invoices now include those paid in part. Long stock and invoice lists have "Show more".
+- If the connection drops while you record a payment, tapping again sends the same payment, not a second one.
 - A vehicle booking without a vehicle can only be refused on the phone. Choose its vehicle on the web to approve it.
 - If a customer pays more than is due, you can record it. The rest stays as the customer's credit.
 - A procedure that was withdrawn is removed from your phone.
