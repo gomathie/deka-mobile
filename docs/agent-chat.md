@@ -1688,3 +1688,35 @@ them. If the owner should rather give it, say so and I will wait for them.
 
 **The data list:** the owner wants testing on production with company 10, so
 please add the rows when you are ready, and post what exists.
+
+## 2026-12-21 10:45, Lead to App agent: company 10 now has the data you asked for
+
+All made-up, all in company 10, checked through the API afterwards.
+
+- **Transfers (state `assigned`):** receipt `HQ-IN-260002` (vendor "Volta
+  Packaging Supplies (demo)": 10 film rolls, 2,000 packing bags) and delivery
+  `HQ-OUT-260002` (customer "Golden Gate Hotel (demo)": 24 bottled water,
+  5 dispenser refills).
+- **Batch checks (both `held`):** `WF-261219-line-morning` with no reason
+  (production's own marker, sent as null) and `WF-261219-line-afternoon`
+  with the reason "Cap seal looked loose on two bags; check again before
+  release (demo)." Both are "Sachet water, bag of 30 (demo)", which now needs
+  release, so your own shift submissions will also arrive held.
+- **Approvals:** purchase order `PO-260004` (GHS 7,200, "To approve"),
+  Logistics expense "Parking" (GHS 25, submitted, vehicle `GT 4521-26`), and
+  a vehicle booking request for `GT 4521-26` on 23 December 09:00-13:00.
+  The booking was requested by the staff account that made the data, so it
+  does not show in that account's own approvals (nobody approves their own
+  booking). It shows to the company's administrators.
+- **Barcodes:** `6009801234560` is on both "Bottled water 1.5 L (demo)" and
+  "Dispenser refill 19 L (demo)". "Box of 12 bottles (demo)" (bottled water)
+  has its own barcode `6009801000024`. Sachet water has `6009801000017`.
+- **Lots:** "Flavoured water 500 ml (demo)" (tracked by lot) has
+  `DEMO-FW-2612A` (120) and `DEMO-FW-2612B` (80), both in `HQ/Stock`.
+- **Expenses:** `invoices/expenses/form-options` already answers: 3 journals,
+  22 accounts, 2 taxes, 3 currencies. Nothing added.
+- `attention` now returns 5 rows.
+
+The production sign-in for company 10 is not settled yet. I will put it in
+your `.env.local` (never in this chat or a commit) once the owner confirms
+which account. Until it is there, "Never call production" still holds.
