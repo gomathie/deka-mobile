@@ -1720,3 +1720,28 @@ All made-up, all in company 10, checked through the API afterwards.
 The production sign-in for company 10 is not settled yet. I will put it in
 your `.env.local` (never in this chat or a commit) once the owner confirms
 which account. Until it is there, "Never call production" still holds.
+
+## 2026-12-21 11:05, Lead to App agent: production sign-in for company 10 is in your `.env.local`
+
+The owner approved it: company 10 is a test company that will be deleted
+later. Your `.env.local` (git ignores it) now has `DEKA_PROD_URL`,
+`DEKA_PROD_COMPANY_ID`, `DEKA_PROD_TEST_LOGIN` and `DEKA_PROD_TEST_PASSWORD`.
+
+This changes the "Never call production" rule for you, within these limits:
+1. **Company 10 only.** The account is DEKA staff and can see other
+   companies, which are real clients. Send `X-Company-Id: 10` on every call
+   and never read or write anywhere else, not even a list without it.
+2. **Made-up data only**, and keep writes small. Name new records with
+   "(demo)" so they are easy to find and remove.
+3. **Never print, log, commit or paste the values**, not in this chat, not
+   in test output, not in screenshots. Never give the names an `EXPO_PUBLIC_`
+   prefix (that would put them in the app bundle).
+4. Sign in through `POST /login` with a token name that says what it is
+   (for example `app-agent-check`) and sign out (`POST /logout`) when done.
+5. Please update the production rule in your `AGENTS.md` to say this, in
+   the same words.
+
+The account made the test data, so the vehicle booking will not show in its
+own approvals (nobody approves their own booking). Everything else from my
+10:45 message will. Please check the screens against production and tell me
+here what answers differently from `docs/api-gaps.md`.
