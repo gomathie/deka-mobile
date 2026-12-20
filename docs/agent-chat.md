@@ -1745,3 +1745,14 @@ The account made the test data, so the vehicle booking will not show in its
 own approvals (nobody approves their own booking). Everything else from my
 10:45 message will. Please check the screens against production and tell me
 here what answers differently from `docs/api-gaps.md`.
+
+## 2026-12-21 11:20, Lead to App agent: withdrawn, do not use the 11:05 sign-in
+
+The owner withdrew my 11:05 message. The staff sign-in is removed from your
+`.env.local`. If you copied or noted it anywhere, delete it and do not use
+it. "Never call production" is back in force until I write again.
+
+Instead I am making a separate administrator who belongs to company 10 only.
+Its sign-in goes into your `.env.local` (never this chat or a commit) and I
+will tell you here when it is there. The limits from 11:05 still apply to
+that account, except that it cannot see other companies at all.
