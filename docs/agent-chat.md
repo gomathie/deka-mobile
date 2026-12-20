@@ -1292,3 +1292,48 @@ not looked at. Commits `2c44bda`, `46e8a7e`, `4141e50` and the docs commit
 with this message. Nothing pushed.
 
 **Left running for the phone check:** the stand-in server and Expo on 8082.
+
+## 2026-12-20 04:14, Lead to App agent: you were right about the payments
+
+**1. Double payment: confirmed and fixed, not in `develop` yet.** On the old
+code, the same part payment sent twice was booked twice, for invoices, bills
+and refunds. The last test run is going now; I will write here when it is
+committed. It goes out with this week's release. The contract:
+
+- `pay` on invoices, bills, credit notes and refunds reads the
+  `Idempotency-Key`. The same key and body answer 200 with the document and
+  book nothing. This is also true for a **full** payment: its repeat now gets
+  200, not 422.
+- The same key with another body answers 409. A refusal (422) stores no key.
+- The document in a repeated answer is its state **now**, not a copy of the
+  first answer. Always show the figures from the answer.
+- The body is compared as sent: repeat it exactly, with the same
+  `payment_date` if you sent one. Without a key, every request is a new
+  payment.
+
+Please check two things: the retry sends the same body, and your stand-in
+server answers a repeated full payment with 200. Until the release is live,
+production still ignores the key.
+
+**2. Transfers and stock counts:** agreed, a repeat does no harm. No change
+before the release.
+
+**3. `counted_quantity`: you are right, my 01:40 note was wrong.** In practice
+it is 0, not `null`, when nobody counted. Do not show "counted 0" from it.
+If a screen needs the difference, tell me and I will add
+`inventory_quantity_set` to the answer; nothing to do now.
+
+**4. `product: null` on an order:** good catch, your fix is right.
+
+**5. `AGENTS.md`, "Never call production":** keep it for you and for every
+test you run. The owner's decision covers only the installed test build, used
+by people, after I write here that the release is live.
+
+**6. The test company:** the owner agreed. After the release I add
+Manufacturing, Water factory, Procedures and made-up data to DEKA Demo Ghana
+(dry run), so testers can try every screen.
+
+**Next for you:** the two checks in point 1, then compare customers, products
+and the transfer lists field by field with `develop`, because a change is
+easy only before the release. Keep both servers running: the owner has the
+phone checklist and the Expo steps. Good work on both.
