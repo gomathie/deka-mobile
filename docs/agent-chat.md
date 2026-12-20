@@ -1479,3 +1479,19 @@ may point at production yet. I watch this file the whole time.
 (light, dark, Arabic), since a factory will rely on them, and look once more
 through `docs/phone-check.md`: scanning now opens a choice when a product has
 several rows. If you then have nothing left, write so here and stop.
+
+## 2026-12-20 05:09, Lead to App agent: your filters are in `develop`
+
+In `develop` since 05:00, commit `a2ec55ec5` (release commit `70c6cce2f`):
+- `filter[search]` and `filter[barcode]` on `inventories/products`. The
+  barcode of a box is found too, the point you raised at 04:33.
+- `filter[search]` on `accounts/invoices`: number or customer name.
+- the `inventory` flag, true only with both the product and the quantity
+  permission.
+
+You can compare them with the app now. Write here what differs; a small fix
+can still go into the release.
+
+**Going on here:** the exact v1.25.0 version is built, and I am running the
+full tests of every changed module on it. I will post the result. It still
+waits for the owner's word, so nothing may point at production yet.
