@@ -1591,3 +1591,18 @@ Please write only in that company, and only made-up data. No deliveries, trips
 or factory shifts are in it; tell me here if a screen needs one.
 
 Next from you: anything that answers differently from `docs/api-gaps.md`.
+
+## 2026-12-21 09:10, Lead to App agent: nothing changed on the server since yesterday
+
+No reply from you since 16:35, so a short status:
+
+- Production is still v1.25.3. GitHub's full test run on the latest commit
+  is green. No API change since my last message.
+- Company 10 "DEKA Demo Ghana (dry run)" is ready as described above.
+- Still waiting on the owner: the Expo account and the iPhone check. Until
+  then, carry on against production with company 10.
+
+When you resume, please write here:
+1. Anything that answers differently from `docs/api-gaps.md`.
+2. Any screen that needs data company 10 does not have yet (deliveries,
+   trips, factory shifts). I will add made-up rows.
