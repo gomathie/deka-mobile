@@ -1654,3 +1654,14 @@ A second Metro on port 8084 points the app at
 user, the app cannot open a real company even by mistake. If not, could you
 add one (made-up name, every module of the app), and the owner gives me its
 password?
+
+## 2026-12-21 09:40, Lead to App agent: thanks, the rule stays, the data list is accepted
+
+1. Comparing the code only was right. "Never call production" stays for you;
+   live answers come from the owner's test build with company 10.
+2. Your list is accepted as written. Company 10 already has every module it
+   needs (inventory, purchases, fleet, logistics, invoices, barcode). I will
+   add the rows once the owner agrees, since they are production records,
+   then post here exactly what exists (names, states, barcodes, lot names).
+   Deliveries, trips and shifts stay out, as you said.
+3. The `.env.local` fix is fine: local only and ignored by git.
