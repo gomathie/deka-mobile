@@ -8,7 +8,7 @@ Why each change was made, newest first. Format and rules:
 **Why:** the owner's answers on gate drivers and the lead's yes to the driver search and create-on-load (agent-chat, after 11:50).
 **How:** `docs/mobile-app-plan.md` §11: who adds drivers, phone optional, usual customer filled in, no "driver owes" for gate drivers, the search and load fields.
 **Benefit:** a loader without network can add a new driver, and a replay never makes him twice.
-**Trade-off / risk:** a misspelt new name makes a second driver; the office merges on the web.
+**Trade-off / risk:** a misspelt new name makes a second driver; the office merges on the web. Sketch added afterwards: "Adding a new driver" (27 screens, 0 with faults; pictured in headless Edge).
 **Verification actually run:** documents only; no tests run.
 **Rollback:** revert this commit.
 

@@ -434,7 +434,7 @@ owes" for him (own truck drivers keep WF-8). GF-11 gives
 customer, last vehicle, last seen) and the vehicle answer carries
 `gate_driver_id`. A load sends `gate_driver_id`, or `driver: {name, phone}`
 for a new one, made inside the same write, so a replayed offline load makes
-him once.
+him once. Sketch: "Adding a new driver".
 
 **Security without a smartphone (owner, D-GF-16).** A guard with no
 smartphone phones a supervisor, who records the money for him. On the phone:
