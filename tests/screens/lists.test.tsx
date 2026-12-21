@@ -87,3 +87,12 @@ it('never draws a bar past its end', async () => {
   const track = view.toJSON() as unknown as { children: { props: { style: { width: string } } }[] };
   expect(track.children[0].props.style.width).toBe('100%');
 });
+
+// Why: unfinished orders from earlier days are listed too, so the day must
+// show, or yesterday's order reads as planned for today (lead, 2026-12-21).
+it('names the day of an order planned before today', async () => {
+  mockRows = [{ id: 102, reference: 'MO/0102', product: { id: 602, name: 'Bottled water' }, quantity: 300, quantity_done: 180, uom: 'packs', state: 'confirmed', scheduled_at: '2026-12-18T14:00:00Z' }];
+  await render(<Orders />);
+  expect(screen.getByText(/^MO\/0102 · Planned for Dec 18, /)).toBeTruthy();
+  expect(screen.queryByText('Done')).toBeNull();
+});

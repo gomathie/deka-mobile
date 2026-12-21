@@ -67,3 +67,21 @@ it('keeps only real places among a product\'s stock', async () => {
   const api = createApi({ request } as unknown as Session);
   expect((await api.quantities(64)).data.map(row => row.id)).toEqual([1, 6]);
 });
+
+// Why: an order planned for yesterday and not finished is still today's work;
+// `filter[scheduled]=today` hid it (lead, 2026-12-21 15:10). Every page, so
+// a busy factory's later orders are not cut off.
+it('asks for every unfinished order, whatever day it was planned for', async () => {
+  const paths: string[] = [];
+  const request = async (path: string) => {
+    paths.push(path);
+    const page = Number(new URL(path, 'http://x').searchParams.get('page'));
+    return { data: [{ id: page }], meta: { current_page: page, last_page: 2 } };
+  };
+  const api = createApi({ request } as unknown as Session);
+  expect((await api.orders()).data.map(order => order.id)).toEqual([1, 2]);
+  const asked = new URL(paths[0], 'http://x').searchParams;
+  expect(asked.get('filter[state]')).toBe('confirmed,progress,to_close');
+  expect(asked.has('filter[scheduled]')).toBe(false);
+  expect(paths).toHaveLength(2);
+});

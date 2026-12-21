@@ -6,7 +6,7 @@
 - Water factory gate duties: plan section 11, 24 sketches in `docs/mockups/water-factory-gate.html`, ten points on the lead's §8 in agent-chat. The owner allowed gate loads and security's money records to wait on the phone (`AGENTS.md`). **Nothing is built: the server endpoints come in GF-11, and the lead asked not to build before they exist.**
 - The Wi-Fi address changed again (now `192.168.0.101`). The practice address now follows it by itself (`{metro}`, change-log same day). Phone check: `exp://<address>:8083`, see `docs/phone-check.md`.
 - Running: the owner's Metro on 8083 (practice), the stand-in server on 8787, the app agent's live Metro on 8084 (production, test company only).
-- Waiting on the lead: answers to the §8 points, the invoice lines, today's orders, and the leftover read-only `app-agent-check` token to revoke. Waiting on the owner: the phone check, the Expo account, the gate sketches.
+- The lead answered (§8a accepted; 15:10 answers): the factory list now shows every unfinished order. Waiting on the lead: the release that brings invoice lines and sign-out for any token (then the old read-only `app-agent-check` token signs out), and the GF-11 post before any gate screen is built. Waiting on the owner: the phone check, the Expo account, the gate sketches.
 
 ## 2026-12-20: the lead's answers applied; phone check ready
 

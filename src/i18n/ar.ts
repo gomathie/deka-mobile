@@ -361,10 +361,10 @@ export const ar: Translation = {
     all: 'الكل',
     states: { progress: 'قيد التنفيذ', confirmed: 'جاهز', done: 'تم', draft: 'مسودة', cancel: 'ملغى', to_close: 'للإغلاق' },
     ofTotal: 'من {{total}} {{uom}}',
-    starts: 'البدء {{time}}',
+    starts: 'المخطط: {{time}}',
     record: 'تسجيل إنتاج الوردية',
-    empty: 'لا أوامر لليوم',
-    emptyBody: 'تظهر هنا الأوامر المخطط لها اليوم.',
+    empty: 'لا أوامر قيد العمل',
+    emptyBody: 'تظهر الأوامر هنا حتى تكتمل.',
   },
   shift: {
     title: 'إنتاج الوردية',

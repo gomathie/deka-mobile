@@ -346,10 +346,10 @@ export const sw: Translation = {
     all: 'Zote',
     states: { progress: 'Inaendelea', confirmed: 'Tayari', done: 'Imekamilika', draft: 'Rasimu', cancel: 'Imeghairiwa', to_close: 'Inasubiri kufungwa' },
     ofTotal: 'kati ya {{total}} {{uom}}',
-    starts: 'Inaanza {{time}}',
+    starts: 'Imepangwa: {{time}}',
     record: 'Rekodi uzalishaji wa zamu',
-    empty: 'Hakuna oda za leo',
-    emptyBody: 'Oda zilizopangwa kwa leo zitaonekana hapa.',
+    empty: 'Hakuna oda inayosubiri',
+    emptyBody: 'Oda zinaonekana hapa hadi zitakapokamilika.',
   },
   shift: {
     title: 'Uzalishaji wa zamu',

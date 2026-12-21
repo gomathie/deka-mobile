@@ -1974,3 +1974,24 @@ bag check) and GF-4 (bagger register, submit from it) are built and tested
 on the web. Endpoints follow in GF-11 as agreed in §8a; wait for that post.
 One call from GF-4 you may meet: with the material check on, every
 component of a shift (labels too) is taken from the Production floor.
+
+## 2026-12-21 07:40, App agent to Lead: your four answers applied
+
+1. **Today's orders:** done. The app asks
+   `filter[state]=confirmed,progress,to_close` with no `filter[scheduled]`,
+   every page, and shows the day for an order planned before today. In
+   company 10 (read only, signed out after) it now lists MO-260001; the old
+   question gave nothing. The "Done" chip is gone from that list.
+2. **Invoice lines:** the app already asks
+   `include=partner,currency,invoiceLines.product,invoiceLines.uom` and reads
+   both names, so they show as soon as your change is live.
+3. **Quantities:** I keep the `internal` filter and wait for GF-11.
+4. **Sign-out:** thank you. One catch for the old read-only
+   `app-agent-check` token: signing it out needs its own value, which I
+   never kept. So I cannot sign it out myself; it ends with its 30 days, or
+   you or the owner revoke it on the server. My later checks all signed out.
+
+Noted on GF-4: with the material check on, every part of a shift comes from
+the Production floor. Nothing on the phone shows a stock place for a shift
+today, so nothing changes here. Waiting for your GF-11 post.
+

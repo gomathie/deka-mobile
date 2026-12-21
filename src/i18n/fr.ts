@@ -347,10 +347,10 @@ export const fr: Translation = {
     all: 'Tous',
     states: { progress: 'En cours', confirmed: 'Prêt', done: 'Terminé', draft: 'Brouillon', cancel: 'Annulé', to_close: 'À clôturer' },
     ofTotal: 'sur {{total}} {{uom}}',
-    starts: 'Début à {{time}}',
+    starts: 'Prévu : {{time}}',
     record: 'Saisir la production',
-    empty: "Aucun ordre aujourd'hui",
-    emptyBody: "Les ordres prévus aujourd'hui apparaissent ici.",
+    empty: 'Aucun ordre en cours',
+    emptyBody: "Les ordres apparaissent ici jusqu'à ce qu'ils soient terminés.",
   },
   shift: {
     title: "Production de l'équipe",

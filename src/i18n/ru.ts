@@ -352,10 +352,10 @@ export const ru: Translation = {
     all: 'Все',
     states: { progress: 'В работе', confirmed: 'Готов', done: 'Выполнен', draft: 'Черновик', cancel: 'Отменён', to_close: 'К закрытию' },
     ofTotal: 'из {{total}} {{uom}}',
-    starts: 'Начало в {{time}}',
+    starts: 'План: {{time}}',
     record: 'Записать выпуск смены',
-    empty: 'На сегодня заказов нет',
-    emptyBody: 'Здесь появятся заказы, запланированные на сегодня.',
+    empty: 'Незавершённых заказов нет',
+    emptyBody: 'Заказы видны здесь, пока не будут завершены.',
   },
   shift: {
     title: 'Выпуск за смену',

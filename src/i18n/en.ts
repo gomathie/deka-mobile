@@ -345,10 +345,10 @@ export const en = {
     all: 'All',
     states: { progress: 'In progress', confirmed: 'Ready', done: 'Done', draft: 'Draft', cancel: 'Cancelled', to_close: 'To close' },
     ofTotal: 'of {{total}} {{uom}}',
-    starts: 'Starts {{time}}',
+    starts: 'Planned for {{time}}',
     record: 'Record shift output',
-    empty: 'No orders for today',
-    emptyBody: 'Orders planned for today appear here.',
+    empty: 'No unfinished orders',
+    emptyBody: 'Orders appear here until they are finished.',
   },
   shift: {
     title: 'Shift output',

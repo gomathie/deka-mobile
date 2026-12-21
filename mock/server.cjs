@@ -167,6 +167,7 @@ function seed() {
       ],
     },
     orders: [
+      { id: 102, reference: 'MO/2026/0102', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 300, quantity_done: 180, uom: 'packs', state: 'progress', scheduled_at: today(-1, 14) },
       { id: 104, reference: 'MO/2026/0104', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1200, quantity_done: 540, uom: 'bags', state: 'progress', scheduled_at: today(0, 6) },
       { id: 105, reference: 'MO/2026/0105', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 400, quantity_done: 0, uom: 'packs', state: 'confirmed', scheduled_at: today(0, 14) },
       { id: 103, reference: 'MO/2026/0103', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1000, quantity_done: 1000, uom: 'bags', state: 'done', scheduled_at: today(0, 0, 30) },
@@ -504,7 +505,14 @@ function createMockServer(options = {}) {
     // ---- Manufacturing ----------------------------------------------------
     if (req.method === 'GET' && path === '/manufacturing/orders') {
       if (!can.manufacturing) return forbid();
-      return send(200, { data: data.orders });
+      // Like the server: exact states (comma list), a day, earliest first, paged.
+      const states = q('filter[state]') ? q('filter[state]').split(',') : null;
+      const onDay = q('filter[scheduled]') === 'today' ? day(0) : q('filter[scheduled]');
+      const rows = data.orders
+        .filter(o => !states || states.includes(o.state))
+        .filter(o => !onDay || o.scheduled_at.slice(0, 10) === onDay)
+        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at) || a.id - b.id);
+      return send(200, page(rows));
     }
     if (req.method === 'GET' && path === '/water-factory/shifts/form-options') {
       if (!can.manufacturing) return forbid();

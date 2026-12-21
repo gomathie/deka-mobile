@@ -15,11 +15,13 @@ import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Text } from '@/components/text';
 import { useListBack } from '@/hooks/use-list-back';
 import { formatDate, formatQuantity, formatTime } from '@/lib/format';
+import { when } from '@/lib/when';
 import { useToday } from '@/lib/use-today';
 import { useApp, useServerQuery } from '@/state/app';
 
 const TONE: Record<string, Tone> = { progress: 'neutral', confirmed: 'good', done: 'good', to_close: 'neutral', draft: 'sand', cancel: 'sand' };
-type Filter = 'all' | 'progress' | 'confirmed' | 'done';
+// No "done" chip: the list holds only unfinished orders (see api.orders).
+type Filter = 'all' | 'progress' | 'confirmed';
 
 export default function Orders() {
   const { t, i18n } = useTranslation();
@@ -41,7 +43,7 @@ export default function Orders() {
       header={
         <Header back={back} title={t('manufacturing.title')} subtitle={formatDate(today, lang)}>
           <FilterChips
-            options={(['all', 'progress', 'confirmed', 'done'] as Filter[]).map(value => ({ value, label: value === 'all' ? t('manufacturing.all') : stateLabel(value) }))}
+            options={(['all', 'progress', 'confirmed'] as Filter[]).map(value => ({ value, label: value === 'all' ? t('manufacturing.all') : stateLabel(value) }))}
             value={filter}
             onChange={value => setFilter(value as Filter)}
           />
@@ -58,7 +60,7 @@ export default function Orders() {
       ) : (
         <>
           {shown.map(order => {
-            const line = `${order.reference} · ${t('manufacturing.starts', { time: formatTime(order.scheduled_at, lang) })}`;
+            const line = `${order.reference} · ${t('manufacturing.starts', { time: when(order.scheduled_at, lang, today) })}`;
             const chip = { label: stateLabel(order.state), tone: TONE[order.state] ?? 'sand' };
             if (order.state !== 'progress') {
               return (

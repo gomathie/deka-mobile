@@ -350,10 +350,10 @@ export const es: Translation = {
     all: 'Todas',
     states: { progress: 'En progreso', confirmed: 'Lista', done: 'Hecha', draft: 'Borrador', cancel: 'Cancelada', to_close: 'Por cerrar' },
     ofTotal: 'de {{total}} {{uom}}',
-    starts: 'Empieza a las {{time}}',
+    starts: 'Previsto: {{time}}',
     record: 'Registrar producción del turno',
-    empty: 'No hay órdenes para hoy',
-    emptyBody: 'Las órdenes previstas para hoy aparecen aquí.',
+    empty: 'Ninguna orden pendiente',
+    emptyBody: 'Las órdenes aparecen aquí hasta que se terminan.',
   },
   shift: {
     title: 'Producción del turno',

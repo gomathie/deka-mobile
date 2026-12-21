@@ -232,6 +232,9 @@ export async function everyPage<T>(fetchPage: (page: number) => Promise<Page<T>>
 // exactly, so a part-paid invoice would leave the list while money is owed.
 const UNPAID = 'not_paid,partial';
 
+// A manufacturing order that still needs work; `filter[state]` compares exactly.
+const UNFINISHED = 'confirmed,progress,to_close';
+
 // Sorted lists end with `id`: rows that share a date or a name have no fixed
 // order otherwise, and "Show more" would repeat one and skip another.
 export function createApi(session: Session) {
@@ -286,7 +289,10 @@ export function createApi(session: Session) {
     validate: (kind: TransferKind, id: number, key: string) =>
       session.request<One<Transfer>>(`/inventories/${kind}/${id}/validate`, { body: {}, key }),
 
-    orders: () => get<{ data: ManufacturingOrder[] }>('/manufacturing/orders' + query({ 'filter[scheduled]': 'today', per_page: 100 })),
+    // Today's work is every unfinished order, also one planned for an earlier
+    // day: an order started yesterday and not done is still on the floor (lead,
+    // 2026-12-21 15:10). The server sorts them earliest first.
+    orders: () => everyPage(page => get<Page<ManufacturingOrder>>('/manufacturing/orders' + query({ 'filter[state]': UNFINISHED, per_page: 100, page }))),
     shiftOptions: () => get<One<ShiftFormOptions>>('/water-factory/shifts/form-options'),
     shiftPath: '/water-factory/shifts',
     // "held" is the server's word for waiting: a batch is held until someone releases it.

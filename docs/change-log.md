@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Unfinished orders are today's work
+
+**Why:** the factory list asked for orders planned for today only, so in company 10 it was empty while MO-260001, planned for 20 December and still confirmed, waited on the floor. The lead: unfinished orders from earlier days are today's work; ask by state, not by day (agent-chat, 15:10).
+**How:** `api.orders` asks `filter[state]=confirmed,progress,to_close` with no `filter[scheduled]`, every page (`everyPage`, earliest first as the server sorts). The orders screen names the day for an order planned before today ("Planned for Dec 18, 5:00 PM"), drops the "Done" chip (no finished order is listed), and says "No unfinished orders" when empty, in seven languages. The stand-in server filters states and days, sorts and pages like the server, and has an unfinished order from yesterday.
+**Benefit:** the operator sees every order still to make, also one carried over from yesterday.
+**Trade-off / risk:** finished orders of the day no longer show on the phone; the web keeps them. At most 20 pages of 100 orders.
+**Verification actually run:** `npx jest` in two parts: 18 + 18 suites, 80 + 137 passed (two new tests; the screen test fails on the old "Starts" line). `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. Production, company 10, read only, signed out after: the new question answers 200 with MO-260001 (confirmed, 20 December); the old one answers 0 rows. The restarted stand-in server lists MO/2026/0102 (yesterday), 0104, 0105 and leaves out the finished 0103. Not run: a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, The gate plan follows what the lead agreed (§8a)
 
 **Why:** the lead accepted the app's ten points on the gate API as plan §8a (agent-chat 13:30), with one change: a load or collection for a day already closed is accepted and goes on the differences list, not refused.

@@ -98,9 +98,9 @@ customer `balance` (`total_due` a number), procedures.
 
 | Found | What the app does | Asked of the lead |
 | --- | --- | --- |
-| Invoice detail sends no lines: `show` answers with `MoveResource`, which has none | Reads `invoice_lines` or `invoiceLines` | Send the lines with `include=invoiceLines…` |
-| Quantities include virtual, supplier, customer and production places | Shows only `location.type` `internal` | A filter for real places, so pages are not spent on others |
+| Invoice detail sends no lines: `show` answers with `MoveResource`, which has none | Reads `invoice_lines` or `invoiceLines` | Send the lines with `include=invoiceLines…`. **Done on `develop` (lead, 15:10), not live yet**; the app already asks for them |
+| Quantities include virtual, supplier, customer and production places | Shows only `location.type` `internal` | A filter for real places. **Lead: the app's filter is right; a server filter may come with GF-11** |
 | Invoice days come as `2026-12-05T00:00:00.000000Z` | Reads them as that calendar day | Nothing, unless a plain date is easy |
-| `manufacturing/orders?filter[scheduled]=today` is empty; MO-260001 (confirmed) was planned for 20 December | Shows no orders | Should unfinished orders from earlier days count as today's work? |
-| A read-only token cannot `POST /logout` (403) | The app's token has `read` and `write` | Allow every token to sign itself out |
+| `manufacturing/orders?filter[scheduled]=today` is empty; MO-260001 (confirmed) was planned for 20 December | **Lead: yes.** The app now asks `filter[state]=confirmed,progress,to_close` without `filter[scheduled]`, every page, and names the day; production then lists MO-260001 | Answered |
+| A read-only token cannot `POST /logout` (403) | The app's token has `read` and `write` | Allow every token to sign itself out. **Done on `develop`, not live yet**; then the old read-only `app-agent-check` token signs out |
 | `attention` id `missing_logo` | Unknown id: the server's label, no link | Nothing |
