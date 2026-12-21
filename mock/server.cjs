@@ -66,7 +66,7 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true, differences: true } },
   },
   cashier: {
     user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
@@ -209,6 +209,11 @@ function seed() {
     gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }],
     walkInPrice: '13.00',
     handovers: [],
+    differences: [
+      { id: 1101, kind: 'bags_short', quantity: '12', uom: 'bags', amount: null, currency: null, date: day(-1), source: 'Morning shift: empty bags returned', person: { id: 72, name: 'Esi Owusu' }, after_closing: false, state: 'open' },
+      { id: 1102, kind: 'money_short', quantity: null, uom: null, amount: '50.00', currency: 'GHS', date: day(-1), source: 'Handover', person: { id: 6, name: 'Kwesi Appiah' }, after_closing: false, state: 'open' },
+      { id: 1103, kind: 'water_over', quantity: '4', uom: 'bags', amount: null, currency: null, date: day(-2), source: 'Day close: floor count', person: null, after_closing: true, state: 'open' },
+    ],
     factoryDay: { date: day(0), state: 'open', opening: 180, produced: 640, truck_loads: null, floor_count: null, open_shifts: [] },
     collections: [
       { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held', gate_load_id: 901 },
@@ -764,6 +769,27 @@ function createMockServer(options = {}) {
         if (!Number.isInteger(count) || count < 0) return capture(422, { message: 'Type the bags counted on the floor.', errors: { floor_count: ['Type the bags counted on the floor.'] } });
         Object.assign(d, { floor_count: count, state: 'closed' });
         return capture(201, { data: dayView(), warnings: [] });
+      });
+    }
+
+    // ---- Differences (plan 13 §6.7): decided once, by a manager --------------
+    if (req.method === 'GET' && path === '/water-factory/differences') {
+      if (!can.differences) return forbid();
+      const state = q('filter[state]');
+      return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)));
+    }
+    if (req.method === 'POST' && (m = path.match(/^\/water-factory\/differences\/(\d+)\/decide$/))) {
+      return replay((capture = send) => {
+        if (!can.differences) return capture(403, { message: 'This action is unauthorized.' });
+        const row = data.differences.find(x => x.id === Number(m[1]));
+        if (!row) return capture(404, { message: 'Not found.' });
+        // Final: a second decision returns the row as decided (a reversal is a new row, on the web).
+        if (row.state !== 'open') return capture(200, { data: row });
+        if (body.decision === 'write_off' && !String(body.reason || '').trim()) return capture(422, { message: 'Say why it is written off.', errors: { reason: ['Say why it is written off.'] } });
+        if (body.decision === 'charge' && !row.person) return capture(422, { message: 'There is no person to charge. Write it off, or charge someone on the web.', errors: { decision: ['No person to charge.'] } });
+        if (!['write_off', 'charge'].includes(body.decision)) return capture(422, { message: 'Choose write off or charge.', errors: { decision: ['Choose write off or charge.'] } });
+        Object.assign(row, { state: body.decision === 'charge' ? 'charged' : 'written_off', reason: body.reason || null });
+        return capture(201, { data: row });
       });
     }
 

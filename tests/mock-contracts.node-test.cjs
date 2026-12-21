@@ -292,3 +292,18 @@ test('a factory day closes once on the floor count', async () => {
   assert.equal((await (await signIn('cashier'))('/water-factory/days/today', {}, 9)).status, 403);
 });
 
+// Why: plan 13 §6.7: each difference is decided once; a write-off needs a
+// reason, a charge needs a person, and only a manager may decide.
+test('a difference is decided once, by a manager', async () => {
+  server.reset();
+  const call = await signIn('supervisor');
+  const open = (await (await call('/water-factory/differences?filter[state]=open', {}, 9)).json()).data;
+  const noPerson = open.find(row => !row.person);
+  const decide = (id, body, key) => call(`/water-factory/differences/${id}/decide`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await decide(noPerson.id, { decision: 'charge' }, 'f-0')).status, 422);
+  assert.equal((await decide(noPerson.id, { decision: 'write_off' }, 'f-1')).status, 422);
+  assert.equal((await (await decide(noPerson.id, { decision: 'write_off', reason: 'Counting error' }, 'f-2')).json()).data.state, 'written_off');
+  assert.equal((await (await decide(noPerson.id, { decision: 'charge' }, 'f-3')).json()).data.state, 'written_off');
+  assert.equal((await (await signIn('cashier'))('/water-factory/differences', {}, 9)).status, 403);
+});
+

@@ -39,6 +39,10 @@ beforeEach(() => {
   };
 });
 
+// Why: the form offers the shift running now; pin it so the test does not
+// fail between 14:00 and 22:00, when Afternoon is already chosen.
+jest.mock('@/lib/shifts', () => ({ ...jest.requireActual('@/lib/shifts'), likelyShift: () => 'morning' }));
+
 const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save shift' }));
 async function choose(field: RegExp, option: string) {
   await fireEvent.press(screen.getByLabelText(field));

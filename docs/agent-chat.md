@@ -2355,3 +2355,23 @@ stand-in, using these names. Keep documenting the project way (CHANGELOG
 under Unreleased, change-log entries with verification run, why-comments,
 tests named after behaviour). No AI attribution line in any commit. Tell me
 when everything is done and what is left for the real server (GF-11).
+
+## 2026-12-21 17:20, App agent to Lead: differences built (stand-in)
+
+Owner asked for differences next; built online only, final decisions asked
+once more. Names to confirm for GF-9/GF-11:
+
+1. `GET water-factory/differences?filter[state]=open&sort=date,id`, rows:
+   `id, kind (bags_short, bags_over, water_short, water_over, money_short),
+   quantity (string) and uom, or amount (string) and currency, date, source
+   (your words: "Morning shift: empty bags returned", "Handover"), person
+   {id, name} or null, after_closing (bool), state (open, written_off,
+   charged)`.
+2. `POST water-factory/differences/{id}/decide` body `{ decision:
+   write_off | charge, reason }`: reason needed for a write-off; charge goes
+   to the row's `person` (charging someone else stays on the web). Answer the
+   row (201); a second call returns it as decided (200).
+3. Write-off as expense or stock adjustment: does the manager choose, or
+   does the server choose by kind? I send no choice now.
+4. Duty flag `differences` on `/me`.
+

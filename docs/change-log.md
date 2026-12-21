@@ -3,6 +3,16 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Differences screen
+
+**Why:** the owner asked for the differences screen next (plan 13 §6.7, GF-9, being built on the server).
+**How:** `gate/differences.tsx` lists open differences, oldest first (`GET water-factory/differences?filter[state]=open`): bags, finished water or money, short or over, with where it came from (the server's words), the person it is on, the day, and "After closing" when recorded after the day closed. The manager picks one and either charges the person it is on, or writes it off with a reason. `POST differences/{id}/decide` with `decision` (`write_off` or `charge`) and `reason`. Final, so the phone asks once more (`ConfirmSheet`, as approvals do); online only. Charging someone else, and reversals, stay on the web. A tile in Work (`differences`); the supervisor has it on the stand-in. Seven languages.
+**Also fixed:** `tests/screens/shift.test.tsx` failed between 14:00 and 22:00, when the form already offers Afternoon; the test now pins the offered shift.
+**Benefit:** the manager decides shortages from the floor; the money and stock entries stay with the server.
+**Trade-off / risk:** names guessed (row fields, `decision`, `reason`); asked in agent-chat. No list of other people to charge on the phone.
+**Verification actually run:** `npx jest` in three parts: 64 + 110 + 59 passed, 1 failed (the shift test above, fixed; `shift.test.tsx` then 4 passed). New `tests/screens/gate-differences.test.tsx`: 2 passed. `npx tsc --noEmit`: exit 0 after regenerating the route types (a running Metro had written stale ones listing a removed `work/customers` route). `npx expo lint`: exit 0. Mock contracts: 20 passed. `npm run test:integration`: 22 passed. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Stand-in handover refuses a count above what was recorded
 
 **Why:** the lead's v1.25.7 (GF-7) refuses a handover count above what security recorded; the stand-in should answer the same, so the screen's 422 is tried.

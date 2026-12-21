@@ -337,6 +337,10 @@ export function createApi(session: Session) {
     gateDay: () => get<One<FactoryDay>>('/water-factory/days/today'),
     /** Online only: floor count and close; refused while a shift is open (plan 13 §6.6). */
     closeDay: (date: string, body: unknown, key: string) => session.request<One<FactoryDay> & { warnings?: string[] }>(`/water-factory/days/${date}/close`, { body, key }),
+    /** Open differences, oldest first: bags, finished water and money (plan 13 §6.7). */
+    differences: () => everyPage(page => get<Page<Difference>>('/water-factory/differences' + query({ 'filter[state]': 'open', sort: 'date,id', page }))),
+    /** Online only, final: write off with a reason, or charge the person the difference is on. */
+    decideDifference: (id: number, body: unknown, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/decide`, { body, key }),
     handover: (body: unknown, key: string) => session.request<One<Handover>>('/water-factory/handovers', { body, key }),
     gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
     gateLoadPath: '/water-factory/gate/loads',
@@ -398,6 +402,13 @@ export type FactoryDay = {
   opening: number; produced: number; loaded_with_invoice: number; loaded_without_invoice: number; truck_loads: number | null;
   expected_closing: number; floor_count: number | null; difference: number | null;
   open_shifts: Named[]; waiting_for_invoice: number;
+};
+/** Plan 13 §6.7: one list for bags, finished water and money; `source` is the server's words for where it came from. */
+export type Difference = {
+  id: number; kind: 'bags_short' | 'bags_over' | 'water_short' | 'water_over' | 'money_short';
+  quantity: string | null; uom: string | null; amount: string | null; currency: string | null;
+  date: string; source: string; person: Named | null; after_closing: boolean;
+  state: 'open' | 'written_off' | 'charged';
 };
 export type HeldCollection = GateCollection & { collected_by: Named | null };
 export type Handover = { id: number; expected_amount: string; counted_amount: string; difference: string; currency: string };

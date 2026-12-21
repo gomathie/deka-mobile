@@ -351,7 +351,7 @@ lead's plan (`docs/water-factory-gate-plan.md`, server plan 13). **Being
 built against the stand-in server (owner's go-ahead, 2026-12-21)** until the
 server's package GF-11 brings the endpoints. Built: Loading, Gate money,
 Gate sale, Handover, Waiting for invoice (names as the lead confirmed
-§8a, 2026-12-21) and Day close. Next: differences,
+§8a, 2026-12-21) Day close and Differences. Next:
 materials, bagger register.
 Sketch: `docs/mockups/water-factory-gate.html` (24 screens, the approved
 look, not yet approved itself).

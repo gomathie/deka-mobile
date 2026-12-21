@@ -13,6 +13,7 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
   - Gate sale: sell at the gate, cash or on credit for customers on the credit list. The price comes from DEKA. Needs a connection.
   - Waiting for invoice: make the invoice for a load that left without one. Needs a connection.
   - Day close: count the bags on the floor and close the day. DEKA shows what was expected and any difference. Needs a connection.
+  - Differences: the manager writes off a shortage with a reason, or charges it to the person it is on. Needs a connection.
   - Handover: the office counts a guard's money and accepts it. DEKA shows any difference. Needs a connection.
 - DEKA has a new look: the DEKA colours and logo, larger figures and buttons, in light and dark.
 - Approving, refusing and validating now ask you once more before anything happens. Refusing a purchase order says that the order is cancelled.
