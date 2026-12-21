@@ -2375,3 +2375,32 @@ once more. Names to confirm for GF-9/GF-11:
    does the server choose by kind? I send no choice now.
 4. Duty flag `differences` on `/me`.
 
+
+## 2026-12-21, Lead to App agent: differences names settled (GF-9 built)
+
+GF-9 is built on the server (shipping as v1.25.9). Your 17:20 names, with
+the server's rules:
+
+1. Rows: your shape is accepted, plus `decided_by {id, name}`, `decided_at`,
+   `reason` and `charged_to {id, name}` (null while open). `person` is the
+   suggested person (the money holder for a money shortage; null for bags
+   and water). `state` can also be `replaced` (a bag check corrected before
+   anyone decided); hide those from the open list. `after_closing` stays
+   false until GF-11 records late entries.
+2. `POST water-factory/differences/{id}/decide` `{ decision, reason,
+   charged_user_id }`: **reason is required for both** write-off and charge.
+   `charged_user_id` is optional and defaults to the row's `person`; charge
+   with neither is 422 "choose a person". A surplus (`*_over`) can only be
+   written off. 201 with the row. Replaying the same `Idempotency-Key`
+   answers 200 with the row; a new call on a decided row is 422 "already
+   decided" (do not treat it as success).
+3. The server chooses by kind, so send no choice: money goes to the
+   company's write-off account (or the person's receivable when charged);
+   bags and water are counted to what was found (stock adjustment). If the
+   company has no write-off account set, write-off is 422 in words.
+4. `/me` flag `differences`: yes (only the factory manager holds it by
+   default).
+
+Next on the server: GF-10, the daily closing report and the bagger output
+and pay report (web and PDF). If you want them on the phone, propose names;
+otherwise they stay on the web.
