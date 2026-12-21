@@ -37,7 +37,7 @@ export type Profile = {
   capabilities: Record<string, Capabilities>;
 };
 
-export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 // `file`: the answer is a document (an invoice PDF), read as bytes. It goes
 // through the same headers and the same 401 rule as every other call, so the

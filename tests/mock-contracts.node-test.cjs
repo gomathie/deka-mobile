@@ -310,3 +310,29 @@ test('a difference is decided once, by a manager', async () => {
   assert.deepEqual(charged.charged_to, people[0]);
   assert.equal((await (await signIn('cashier'))('/water-factory/differences', {}, 9)).status, 403);
 });
+
+// Why: plan 13 §6.1 to §6.3: a shift opens, gets materials and one bagger line
+// at a time, is submitted once with its waste, and the bag return writes the
+// bag check; a gap goes to the differences list. Every figure is the server's.
+test('a gate-mode shift runs from opening to the bag check', async () => {
+  server.reset();
+  const call = await signIn('supervisor');
+  const day = (await (await call('/water-factory/days/today', {}, 9)).json()).data;
+  const write = (path, body, key, method = 'POST') => call(path, { method, body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  const shift = (await (await write(`/water-factory/days/${day.date}/shifts`, { name: 'afternoon' }, 's-1')).json()).data;
+  assert.equal(shift.state, 'open');
+  assert.equal((await write(`/water-factory/days/${day.date}/shifts`, { name: 'afternoon' }, 's-2')).status, 422);
+  const base = `/water-factory/shifts/${shift.id}`;
+  assert.equal((await write(`${base}/issues`, { operator_id: 5, film_lot_ids: [503], outer_bags: 400 }, 's-3')).status, 201);
+  assert.equal((await write(`${base}/bagger-lines/83`, { assigned: 10, unused: 20 }, 's-4', 'PUT')).status, 422);
+  await write(`${base}/bagger-lines/83`, { assigned: 300, unused: 10 }, 's-5', 'PUT');
+  assert.equal((await write(`${base}/submit`, {}, 's-6')).status, 422);
+  const waste = (await (await write(`${base}/waste`, { waste: 5 }, 's-7', 'PUT')).json()).data;
+  assert.deepEqual([waste.figures.finished, waste.figures.expected_return], ['290', '105']);
+  assert.equal((await (await write(`${base}/submit`, {}, 's-8')).json()).data.state, 'submitted');
+  const checked = (await (await write(`${base}/returns`, { outer_bags: 100 }, 's-9')).json()).data;
+  assert.deepEqual(checked.bag_check, { expected_return: '105', actual_return: '100', difference: '-5' });
+  const open = (await (await call('/water-factory/differences?filter[state]=open', {}, 9)).json()).data;
+  assert.ok(open.some(row => row.kind === 'bags_short' && row.quantity === '5'));
+});
+

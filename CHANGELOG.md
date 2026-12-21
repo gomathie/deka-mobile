@@ -12,6 +12,7 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
   - Money at the gate: security records money taken, also for a guard without a smartphone. It is not a payment until the office accepts it.
   - Gate sale: sell at the gate, cash or on credit for customers on the credit list. The price comes from DEKA. Needs a connection.
   - Waiting for invoice: make the invoice for a load that left without one. Needs a connection.
+  - Shifts: open the day's shift, issue film rolls and outer bags, keep the bagger register and the waste, submit the shift, and count the bags back. DEKA works out every figure. Needs a connection.
   - Day close: count the bags on the floor and close the day. DEKA shows what was expected and any difference. Needs a connection.
   - Differences: the manager writes off a shortage with a reason, or charges it to the person it is on. Needs a connection.
   - Handover: the office counts a guard's money and accepts it. DEKA shows any difference. Needs a connection.

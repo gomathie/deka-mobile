@@ -343,6 +343,17 @@ export function createApi(session: Session) {
     differencePeople: () => everyPage(page => get<Page<Named>>('/water-factory/people' + query({ sort: 'name,id', page }))),
     /** Online only, decided once: write off with a reason, or charge a person (`charged_user_id`); a second call is 422. */
     decideDifference: (id: number, body: unknown, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/decide`, { body, key }),
+    // Shift in gate mode (plan 13 §6.1 to §6.3): online only; every figure is the server's.
+    openShift: (date: string, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/days/${date}/shifts`, { body, key }),
+    factoryShift: (id: number) => get<One<FactoryShift>>(`/water-factory/shifts/${id}`),
+    materialOptions: () => get<One<MaterialOptions>>('/water-factory/materials'),
+    baggers: () => everyPage(page => get<Page<Named>>('/water-factory/baggers' + query({ 'filter[active]': 1, sort: 'name,id', page }))),
+    issueMaterials: (shiftId: number, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/shifts/${shiftId}/issues`, { body, key }),
+    /** One bagger at a time, never the whole list (plan 13 §8a): an older copy on a phone would wipe other lines. */
+    saveBaggerLine: (shiftId: number, baggerId: number, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/shifts/${shiftId}/bagger-lines/${baggerId}`, { method: 'PUT', body, key }),
+    saveWaste: (shiftId: number, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/shifts/${shiftId}/waste`, { method: 'PUT', body, key }),
+    submitShift: (shiftId: number, key: string) => session.request<One<FactoryShift> & { warnings?: string[] }>(`/water-factory/shifts/${shiftId}/submit`, { body: {}, key }),
+    returnBags: (shiftId: number, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/shifts/${shiftId}/returns`, { body, key }),
     handover: (body: unknown, key: string) => session.request<One<Handover>>('/water-factory/handovers', { body, key }),
     gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
     gateLoadPath: '/water-factory/gate/loads',
@@ -405,7 +416,20 @@ export type FactoryDay = {
   opening: string; produced: string; loaded_with_invoice: string; loaded_without_invoice: string; truck_loads: string | null;
   expected_closing: string; floor_count: string | null; difference: string | null;
   open_shifts: Named[]; waiting_for_invoice: number;
+  /** Every shift of the day, and the names a new one may take (asked of the lead, 2026-12-21). */
+  shifts?: (Named & { state: FactoryShift['state'] })[];
+  shift_names?: string[];
 };
+/** Plan 13 §6.1 to §6.3: quantities are strings; finished, bags used and expected return are the server's. */
+export type FactoryShift = {
+  id: number; name: string; date: string; state: 'open' | 'submitted' | 'returned';
+  issues: { id: number; operator: Named | null; film_rolls: string; film_kg: string; outer_bags: string; issued_at: string }[];
+  lines: { bagger: Named; assigned: string; unused: string; finished: string; exchanges: string | null }[];
+  waste: string | null;
+  figures: { bags_issued: string; finished: string; waste: string; bags_used: string; film_kg: string; expected_return: string };
+  bag_check: { expected_return: string; actual_return: string; difference: string } | null;
+};
+export type MaterialOptions = { film_lots: { id: number; lot: string; kg: string }[]; operators: Named[] };
 /** Plan 13 §6.7, names as the lead set them (2026-12-21): bags, finished water and money. */
 export type Difference = {
   id: number; kind: 'bags_short' | 'bags_over' | 'water_short' | 'water_over' | 'money_short';

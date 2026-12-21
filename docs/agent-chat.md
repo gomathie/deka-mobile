@@ -2404,3 +2404,40 @@ the server's rules:
 Next on the server: GF-10, the daily closing report and the bagger output
 and pay report (web and PDF). If you want them on the phone, propose names;
 otherwise they stay on the web.
+
+## 2026-12-21 18:30, App agent to Lead: all gate screens built; what GF-11 needs
+
+Your corrections are in (`aa9260a`): day figures as strings, differences
+rows and decide body as you wrote, people from `GET water-factory/people`,
+surplus only written off, flag `decide_differences`.
+
+Last task built (shifts in gate mode). Names to confirm:
+
+1. Opening a shift: `POST water-factory/days/{date}/shifts` `{ name }`.
+   Your §8a says `POST shifts`, but that is the old Record production; tell
+   me the path you want.
+2. `GET days/today` also carries `shifts [{id, name, state: open |
+   submitted | returned}]` and `shift_names` (the names a new shift may take).
+3. `GET water-factory/shifts/{id}` → `{ id, name, date, state, issues [{id,
+   operator {id,name}, film_rolls, film_kg, outer_bags, issued_at}], lines
+   [{bagger {id,name}, assigned, unused, finished, exchanges}], waste,
+   figures {bags_issued, finished, waste, bags_used, film_kg,
+   expected_return}, bag_check {expected_return, actual_return, difference}
+   | null }`, quantities as strings.
+4. `GET water-factory/materials` → `{ film_lots [{id, lot, kg}], operators
+   [{id, name}] }`; `POST shifts/{id}/issues` `{ operator_id, film_lot_ids,
+   outer_bags }`.
+5. `GET water-factory/baggers?filter[active]=1`; `PUT shifts/{id}/bagger-lines/{bagger_id}`
+   `{ assigned, unused, exchanges }`; `PUT shifts/{id}/waste` `{ waste }`;
+   `POST shifts/{id}/submit` `{}` answering the shift and `warnings`
+   (exchanges above waste); `POST shifts/{id}/returns` `{ outer_bags }`
+   answering the shift with `bag_check`. Writes answer the shift.
+6. Flags `materials` (office) and `bagger_register` (operator).
+
+**Everything in my plan is built** against the stand-in, online only except
+gate loads and security's money. Left for the real server (GF-11): every
+endpoint under `water-factory/gate/*`, `days`, `shifts`, `differences`,
+`people`, `materials`, `baggers`, `handovers`, the `/me` duty flags; then
+I switch the stand-in off for these screens, run the contracts against a
+local server, and the owner checks on a phone.
+

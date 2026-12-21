@@ -16,7 +16,7 @@ export type Area = Shown & {
   reads: string[];
 };
 
-export type AnyArea = Area | (Shown & { key: 'expenses' | 'gateSale' | 'invoiceWaiting' | 'handover' | 'dayClose' | 'differences' });
+export type AnyArea = Area | (Shown & { key: 'expenses' | 'gateSale' | 'invoiceWaiting' | 'handover' | 'dayClose' | 'differences' | 'shifts' });
 
 // Order matters: the first one a person may use has its own menu in the
 // bottom bar (owner, 2026-12-19: five menus, one of them Work).
@@ -38,12 +38,13 @@ const ALL: AnyArea[] = [
   { key: 'gateSale', icon: 'storefront-outline', shown: a => a.gate_sale === true },
   { key: 'invoiceWaiting', icon: 'document-text-outline', shown: a => a.invoice_waiting === true },
   { key: 'handover', icon: 'wallet-outline', shown: a => a.handover === true },
+  { key: 'shifts', icon: 'layers-outline', shown: a => a.materials === true || a.bagger_register === true },
   { key: 'dayClose', icon: 'moon-outline', shown: a => a.day_close === true },
   { key: 'differences', icon: 'scale-outline', shown: a => a.decide_differences === true },
 ];
 
 /** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */
-const FORMS = { expenses: '/expense', gateSale: '/gate/sell', invoiceWaiting: '/gate/waiting', handover: '/gate/handover', dayClose: '/gate/day', differences: '/gate/differences' } as const;
+const FORMS = { expenses: '/expense', gateSale: '/gate/sell', invoiceWaiting: '/gate/waiting', handover: '/gate/handover', shifts: '/gate/shifts', dayClose: '/gate/day', differences: '/gate/differences' } as const;
 const isList = (area: AnyArea): area is Area => !(area.key in FORMS);
 export const AREAS = ALL.filter(isList);
 

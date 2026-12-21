@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Shifts in gate mode: materials, bagger register, bag return
+
+**Why:** the owner, through the lead: "go ahead and finish all remaining tasks" (agent-chat). Plan 13 §6.1 to §6.3 (GF-2 to GF-4).
+**How:** `gate/shifts.tsx` lists the day's shifts (`shifts` and `shift_names` on `GET days/today`) and opens one explicitly (`POST days/{date}/shifts` with `name`; asked of the lead, since `POST shifts` is the old Record production). `gate/shift/[id]/index.tsx` shows the server's figures (`GET shifts/{id}`: bags issued, finished, waste, bags used, film kg, bags to come back), the materials issued, the bagger register, the waste count (`PUT shifts/{id}/waste`) and Submit shift (`POST shifts/{id}/submit`, asked once more, the server's warnings shown, such as exchanges above waste). `issue.tsx`: who receives, film rolls by lot (kg shown), outer bags (`POST shifts/{id}/issues`, options from `GET materials`). `bagger.tsx`: one bagger's line at a time (`PUT shifts/{id}/bagger-lines/{bagger_id}`, plan §8a: never the whole list). `return.tsx`: the office counts the bags back (`POST shifts/{id}/returns`) and sees the server's bag check; a gap goes to differences. What a person sees follows `materials` (office) and `bagger_register` (operator). Online only: not on the offline list. `PUT` added to the session's methods. Seven languages. Stand-in server: shifts, film lots, baggers, operators, every figure worked out there; day production now comes from submitted shifts.
+**Benefit:** the whole gate-mode day can be run from phones: materials out, register, submit, bags back, day close, differences.
+**Trade-off / risk:** names guessed (opening path, shift and materials shapes); asked in agent-chat. No offline for the register: a lost connection means waiting. Film rolls are issued whole (partial rolls later, D-GF-9).
+**Verification actually run:** `npx jest` in three parts: 66 + 110 + 60 passed (new `tests/screens/gate-shift.test.tsx`, 2 tests). `npx tsc --noEmit`: exit 0 with freshly generated route types (a running Metro rewrites them with stale routes; the first run in parallel showed those). `npx expo lint`: no errors or warnings. Mock contracts: 21 passed (new shift test). `npm run test:integration`: 23 passed. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Day close and differences names as the lead set them
 
 **Why:** the lead confirmed day close and set the differences names for GF-9 (agent-chat, "day close names confirmed; go ahead and finish all tasks (owner)").

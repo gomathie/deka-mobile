@@ -8,7 +8,8 @@
 - Also done: Waiting for invoice (online only); the lead's §8a corrections applied (journals, sale cash or credit, handover journal, total held).
 - Also done: Day close (online only).
 - Also done: Differences: write off with a reason, or charge the person (online only, asks once more).
-- Next: differences, materials, bagger register. Then GF-11: check every name against the lead's final §8a.
+- Also done: Shifts in gate mode: materials, bagger register, waste, submit, bag return (online only).
+- Next: GF-11 on the real server: check every name, then the owner's phone pass.
 
 ## 2026-12-21: production read in the test company; gate duties planned
 
