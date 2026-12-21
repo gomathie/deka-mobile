@@ -274,3 +274,19 @@ test('a load without invoice waits, then is invoiced once', async () => {
   assert.equal(again.invoice.name, first.invoice.name);
   assert.equal((await list()).length, before.length - 1);
 });
+
+// Why: plan 13 §6.6: the day closes once on the floor count; the server works
+// out expected and difference, and a second close returns the closed day.
+test('a factory day closes once on the floor count', async () => {
+  server.reset();
+  const call = await signIn('supervisor');
+  const day = (await (await call('/water-factory/days/today', {}, 9)).json()).data;
+  assert.equal(day.state, 'open');
+  const close = (body, key) => call(`/water-factory/days/${day.date}/close`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await close({}, 'd-0')).status, 422);
+  const closed = (await (await close({ floor_count: day.expected_closing - 5 }, 'd-1')).json()).data;
+  assert.deepEqual([closed.state, closed.difference], ['closed', -5]);
+  assert.equal((await close({ floor_count: 1 }, 'd-2')).status, 200);
+  assert.equal((await (await signIn('cashier'))('/water-factory/days/today', {}, 9)).status, 403);
+});
+

@@ -16,7 +16,7 @@ export type Area = Shown & {
   reads: string[];
 };
 
-export type AnyArea = Area | (Shown & { key: 'expenses' | 'gateSale' | 'invoiceWaiting' | 'handover' });
+export type AnyArea = Area | (Shown & { key: 'expenses' | 'gateSale' | 'invoiceWaiting' | 'handover' | 'dayClose' });
 
 // Order matters: the first one a person may use has its own menu in the
 // bottom bar (owner, 2026-12-19: five menus, one of them Work).
@@ -38,10 +38,11 @@ const ALL: AnyArea[] = [
   { key: 'gateSale', icon: 'storefront-outline', shown: a => a.gate_sale === true },
   { key: 'invoiceWaiting', icon: 'document-text-outline', shown: a => a.invoice_waiting === true },
   { key: 'handover', icon: 'wallet-outline', shown: a => a.handover === true },
+  { key: 'dayClose', icon: 'moon-outline', shown: a => a.day_close === true },
 ];
 
 /** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */
-const FORMS = { expenses: '/expense', gateSale: '/gate/sell', invoiceWaiting: '/gate/waiting', handover: '/gate/handover' } as const;
+const FORMS = { expenses: '/expense', gateSale: '/gate/sell', invoiceWaiting: '/gate/waiting', handover: '/gate/handover', dayClose: '/gate/day' } as const;
 const isList = (area: AnyArea): area is Area => !(area.key in FORMS);
 export const AREAS = ALL.filter(isList);
 

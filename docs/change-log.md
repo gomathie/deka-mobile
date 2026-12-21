@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Day close screen
+
+**Why:** the owner asked for the day close screen next (plan 13 §6.6, GF-8).
+**How:** `gate/day.tsx` reads `GET water-factory/days/today` (the newest open day, §8a) and shows the server's figures in bags: opening, made in submitted shifts, loaded with and without invoice, trucks when on, expected on the floor. The manager types the floor count; `POST days/{date}/close` with `floor_count` answers the closed day with the difference, which the screen shows. While a shift is open it says which one and does not send (the server refuses anyway). Loads waiting for an invoice are shown as carrying over. Online only. A tile in Work (`day_close`); the supervisor has it on the stand-in. Seven languages.
+**Benefit:** the manager can close the day from the floor, and the phone works out nothing.
+**Trade-off / risk:** the day's field names are guessed (`opening`, `produced`, `loaded_with_invoice`, `loaded_without_invoice`, `truck_loads`, `expected_closing`, `floor_count`, `difference`, `open_shifts`, `waiting_for_invoice`); asked in agent-chat.
+**Verification actually run:** `npx jest` in three parts: 65 + 109 + 58 passed (`tests/screens/gate-day.test.tsx` new, 2 tests). `npx tsc --noEmit`: no errors. `npx expo lint`: exit 0. Mock contracts: 19 passed. `npm run test:integration`: 21 passed. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Waiting for invoice, and the lead's §8a corrections
 
 **Why:** the owner asked for the waiting-for-invoice screen next (plan 13 §6.4 Route B, GF-6 live on the web in v1.25.6). The lead also confirmed the §8a names and corrected some (agent-chat, "names confirmed for §8a").

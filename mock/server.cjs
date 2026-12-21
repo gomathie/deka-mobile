@@ -66,7 +66,7 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true } },
   },
   cashier: {
     user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
@@ -209,6 +209,7 @@ function seed() {
     gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }],
     walkInPrice: '13.00',
     handovers: [],
+    factoryDay: { date: day(0), state: 'open', opening: 180, produced: 640, truck_loads: null, floor_count: null, open_shifts: [] },
     collections: [
       { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held', gate_load_id: 901 },
       { id: 952, user: 6, amount: '300.00', currency: 'GHS', method: 'mobile_money', reference: 'MM-4471', collected_by_name: null, source: 'own_phone', collected_at: today(-1, 12, 15), state: 'held' },
@@ -737,6 +738,33 @@ function createMockServer(options = {}) {
         });
       }
       return send(404, { message: 'Not found.' });
+    }
+
+    // ---- Factory day (plan 13 §6.6): the server works out every figure ------
+    const dayView = () => {
+      const d = data.factoryDay;
+      const loads = data.gateLoads.filter(l => l.loaded_at.slice(0, 10) === d.date);
+      const withInvoice = loads.filter(l => l.invoice !== 'waiting').reduce((s, l) => s + l.quantity, 0);
+      const without = loads.filter(l => l.invoice === 'waiting').reduce((s, l) => s + l.quantity, 0);
+      const expected = d.opening + d.produced - withInvoice - without - (d.truck_loads || 0);
+      return { date: d.date, state: d.state, uom: 'bags', opening: d.opening, produced: d.produced, loaded_with_invoice: withInvoice, loaded_without_invoice: without, truck_loads: d.truck_loads,
+        expected_closing: expected, floor_count: d.floor_count, difference: d.floor_count === null ? null : d.floor_count - expected,
+        open_shifts: d.open_shifts, waiting_for_invoice: data.gateLoads.filter(l => l.invoice === 'waiting').length };
+    };
+    if (req.method === 'GET' && path === '/water-factory/days/today') return can.day_close ? send(200, { data: dayView() }) : forbid();
+    if (req.method === 'POST' && (m = path.match(/^\/water-factory\/days\/([\d-]+)\/close$/))) {
+      return replay((capture = send) => {
+        if (!can.day_close) return capture(403, { message: 'This action is unauthorized.' });
+        const d = data.factoryDay;
+        if (m[1] !== d.date) return capture(404, { message: 'Not found.' });
+        if (d.state === 'closed') return capture(200, { data: dayView(), warnings: [] });
+        // Closing waits for every shift (plan 13 §6.6); waiting loads carry over and do not block.
+        if (d.open_shifts.length) return capture(422, { message: `Submit ${d.open_shifts.map(s => s.name).join(', ')} first: a shift is still open.`, errors: { day: ['A shift is still open.'] } });
+        const count = Number(body.floor_count);
+        if (!Number.isInteger(count) || count < 0) return capture(422, { message: 'Type the bags counted on the floor.', errors: { floor_count: ['Type the bags counted on the floor.'] } });
+        Object.assign(d, { floor_count: count, state: 'closed' });
+        return capture(201, { data: dayView(), warnings: [] });
+      });
     }
 
     if (req.method === 'POST' && path === '/water-factory/handovers') {

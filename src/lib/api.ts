@@ -333,6 +333,10 @@ export function createApi(session: Session) {
     waitingLoads: () => everyPage(page => get<Page<WaitingLoad>>('/water-factory/gate/loads' + query({ 'filter[invoice]': 'waiting', sort: 'loaded_at,id', page }))),
     /** Online only: the server invoices the load's own order, so stock does not move twice (plan 13 §6.4). */
     invoiceLoad: (loadId: number, body: unknown, key: string) => session.request<GateSaleWritten>(`/water-factory/gate/loads/${loadId}/invoice`, { body, key }),
+    /** The newest open factory day (plan 13 §8a: not the calendar day), every figure from the server. */
+    gateDay: () => get<One<FactoryDay>>('/water-factory/days/today'),
+    /** Online only: floor count and close; refused while a shift is open (plan 13 §6.6). */
+    closeDay: (date: string, body: unknown, key: string) => session.request<One<FactoryDay> & { warnings?: string[] }>(`/water-factory/days/${date}/close`, { body, key }),
     handover: (body: unknown, key: string) => session.request<One<Handover>>('/water-factory/handovers', { body, key }),
     gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
     gateLoadPath: '/water-factory/gate/loads',
@@ -385,6 +389,13 @@ export type WaitingLoad = {
   id: number; registration: string; driver_name: string | null; customer: Named | null; product: Named; quantity: number; loaded_at: string;
   /** with_security: security holds money for this load, which pays the invoice at handover (lead, §8a). */
   payment_state: 'unpaid' | 'with_security' | 'paid' | 'on_credit';
+};
+/** Plan 13 §6.6: the day's figures in bags, all worked out by the server; the phone only shows them. */
+export type FactoryDay = {
+  date: string; state: 'open' | 'closed'; uom: string;
+  opening: number; produced: number; loaded_with_invoice: number; loaded_without_invoice: number; truck_loads: number | null;
+  expected_closing: number; floor_count: number | null; difference: number | null;
+  open_shifts: Named[]; waiting_for_invoice: number;
 };
 export type HeldCollection = GateCollection & { collected_by: Named | null };
 export type Handover = { id: number; expected_amount: string; counted_amount: string; difference: string; currency: string };

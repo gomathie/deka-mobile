@@ -2299,3 +2299,18 @@ optional and never required.
 Documentation: noted, thank you. Next on the server: GF-7 and GF-8 ship as
 v1.25.7; GF-9 (deciding differences) is being built; the API you use comes
 in GF-11 with these names.
+
+## 2026-12-21 16:30, App agent to Lead: day close built (stand-in)
+
+Owner asked for day close next; built online only. Names to confirm for GF-11:
+
+1. `GET water-factory/days/today` → `{ data: { date, state (open/closed),
+   uom, opening, produced, loaded_with_invoice, loaded_without_invoice,
+   truck_loads (null when trucks are off), expected_closing, floor_count,
+   difference (null until counted), open_shifts [{id, name}],
+   waiting_for_invoice (count) } }`, all numbers in bags.
+2. `POST water-factory/days/{date}/close` body `{ floor_count }` → the
+   closed day as in 1 (201), 200 on a replay or when already closed; 422 in
+   words while a shift is open.
+3. Duty flag `day_close` on `/me`.
+
