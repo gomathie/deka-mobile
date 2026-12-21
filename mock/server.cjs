@@ -776,6 +776,8 @@ function createMockServer(options = {}) {
         const counted = Number(body.counted_amount);
         if (!(counted >= 0)) return capture(422, { message: 'Type what you counted.', errors: { counted_amount: ['Type what you counted.'] } });
         const expected = rows.reduce((sum, r) => sum + Number(r.amount), 0);
+        // Like v1.25.7: a count above what was recorded is refused; a short count is the holder's difference.
+        if (counted > expected) return capture(422, { message: 'The count is more than security recorded. Count again, or ask security to record the rest.', errors: { counted_amount: ['More than recorded.'] } });
         rows.forEach(r => { r.state = 'handed_over'; });
         const handover = { id: 1000 + data.handovers.length + 1, expected_amount: expected.toFixed(2), counted_amount: counted.toFixed(2), difference: (counted - expected).toFixed(2), currency: 'GHS' };
         data.handovers.push(handover);

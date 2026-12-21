@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Stand-in handover refuses a count above what was recorded
+
+**Why:** the lead's v1.25.7 (GF-7) refuses a handover count above what security recorded; the stand-in should answer the same, so the screen's 422 is tried.
+**How:** `mock/server.cjs` answers 422 in words; the handover screen already shows a refusal under the button. No app code change.
+**Benefit:** trying the handover on the stand-in matches the real server.
+**Trade-off / risk:** none.
+**Verification actually run:** mock contracts: 19 passed (the handover test now checks the refusal). Not run: Jest (no app code changed), a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Waiting-for-invoice rows as the lead confirmed
 
 **Why:** the lead confirmed the rows of `gate/loads?filter[invoice]=waiting` and said `quantity` is a string, with `gate_driver_id` too.

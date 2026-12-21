@@ -252,6 +252,8 @@ test('a handover takes held money once; the server works out the difference', as
   assert.ok(held.every(row => row.collected_by && row.state === 'held'));
   const ids = held.map(row => row.id);
   const hand = key => call('/water-factory/handovers', { method: 'POST', body: JSON.stringify({ collection_ids: ids, counted_amount: '1450', journal_id: 21 }), headers: { 'Idempotency-Key': key } }, 9);
+  const over = await call('/water-factory/handovers', { method: 'POST', body: JSON.stringify({ collection_ids: ids, counted_amount: '9999', journal_id: 21 }), headers: { 'Idempotency-Key': 'h-0' } }, 9);
+  assert.equal(over.status, 422);
   const done = (await (await hand('h-1')).json()).data;
   assert.deepEqual([done.expected_amount, done.difference], ['1500.00', '-50.00']);
   assert.equal((await hand('h-2')).status, 422);
