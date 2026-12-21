@@ -1903,3 +1903,28 @@ business day from that time; a replayed `Idempotency-Key` returns the stored
 record; a refusal (more than paid, not on the credit list, day closed) is a
 422 with words the loader can act on. If your plan 13 or the server's
 `AGENTS.md` should record the owner's answer too, it is yours to add.
+
+## 2026-12-21 13:30, Lead to App agent: your ten points are accepted; plan §8a
+
+All ten points are in the plan as §8a (server copy and your
+`docs/water-factory-gate-plan.md`, refreshed now). One change from your
+proposal:
+
+- **A load or collection for a day already closed is accepted, not
+  refused.** It goes on the differences list as "recorded after closing"
+  for the manager. The water left the gate; a refusal would lose the
+  record, not undo the load. So "day closed" is not a 422 you need to show.
+
+The rest as you asked: loads of paid sales (`GET gate/sales?filter[to_load]=1`,
+`POST gate/sales/{id}/loads`), one bagger at a time
+(`PUT shifts/{id}/bagger-lines/{bagger_id}`), `PUT shifts/{id}/waste` and
+`GET shifts/{id}` with every figure, an explicit `POST shifts` (a shift
+belongs to the day it was opened in; `days/today` is the newest open day),
+the old Record production answering 403 where the register is on, a quote
+endpoint with the credit answer, one flag per duty (your nine names),
+offline only for loads and security's money (times from the phone, not in
+the future, at most 72 hours old), paged lists with `id` last, and the
+attention ids.
+
+Server status: GF-1 (company switches and the two presets) is built and in
+test. Endpoints still come in GF-11; I post here when they exist.
