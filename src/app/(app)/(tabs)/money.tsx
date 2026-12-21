@@ -14,11 +14,12 @@ import { when } from '@/lib/when';
 import { useToday } from '@/lib/use-today';
 import { useApp, useServerQuery } from '@/state/app';
 
-const STATE_TONE = { held: 'sand', handed_over: 'good', short: 'problem' } as const;
+const STATE_TONE = { held: 'sand', handed_over: 'good' } as const;
 
 // Security's duty (plan 13, A-GF-4): the money held at the gate, also from
 // earlier days, until the office counts it at handover. It is a record, not a
-// payment. The phone adds nothing up: no total is shown until the server sends one.
+// payment. The phone adds nothing up: the total held is the server's `meta.total_held`
+// (lead, §8a confirmed).
 export default function Money() {
   const { t, i18n } = useTranslation();
   const back = useListBack('money');
@@ -27,6 +28,7 @@ export default function Money() {
   const query = useServerQuery(['gate-collections'], api.gateCollections);
   const lang = i18n.language;
   const rows = query.data?.data.data ?? [];
+  const totalHeld = query.data?.data.totalHeld;
   const waiting = outbox.filter(item => item.kind === 'gate_collection' && item.state === 'waiting').length;
 
   return (
@@ -45,6 +47,7 @@ export default function Money() {
         <EmptyState icon="cash-outline" title={t('gate.money.empty')} message={t('gate.money.emptyBody')} />
       ) : (
         <>
+          {totalHeld != null ? <Notice tone="sand" icon="wallet-outline" message={t('gate.money.totalHeld', { amount: formatMoney(totalHeld, company?.currency ?? '', lang) })} /> : null}
           {rows.map(row => (
             <ItemCard
               key={row.id}

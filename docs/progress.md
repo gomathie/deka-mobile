@@ -5,7 +5,8 @@
 - Owner's go-ahead: gate screens built against the stand-in server. Done: Loading (paid sales, load without invoice, vehicle and driver suggestions, new driver) and Gate money (list, record, for a guard). Loads and money records wait on the phone without network.
 - Try it: sign in as `loader`, `guard` or `supervisor` (password `example-only`) on the practice copy (port 8083).
 - Also done: Gate sale and Handover (online only), user `cashier`.
-- Next: waiting for invoice, day close, differences, materials, bagger register. Then GF-11: check every name against the lead's final §8a.
+- Also done: Waiting for invoice (online only); the lead's §8a corrections applied (journals, sale cash or credit, handover journal, total held).
+- Next: day close, differences, materials, bagger register. Then GF-11: check every name against the lead's final §8a.
 
 ## 2026-12-21: production read in the test company; gate duties planned
 

@@ -2,10 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import GateSale from '@/app/(app)/gate/sell';
 import Handover from '@/app/(app)/gate/handover';
+import WaitingForInvoice from '@/app/(app)/gate/waiting';
 import { setupI18n } from '@/i18n';
 
 let mockOnline = true;
 const mockHandover = jest.fn(async () => ({ data: { id: 1, expected_amount: '1500.00', counted_amount: '1450.00', difference: '-50.00', currency: 'GHS' } }));
+const mockInvoiceLoad = jest.fn(async () => ({ data: { id: 901, invoice: { id: 4501, name: 'INV-260901' }, payment: 'paid' }, warnings: [] }));
+const waiting = [
+  { id: 901, registration: 'GR 1187-25', driver_name: 'Kwame Asare', customer: null, product: { id: 601, name: 'Sachet water' }, quantity: 100, loaded_at: '2026-12-20T10:42:00Z', payment_state: 'with_security' },
+];
 const held = [
   { id: 951, amount: '1200.00', currency: 'GHS', method: 'cash', collected_at: '2026-12-21T10:40:00Z', state: 'held', source: 'own_phone', collected_by: { id: 6, name: 'Kwesi Appiah' } },
   { id: 954, amount: '300.00', currency: 'GHS', method: 'cash', collected_at: '2026-12-21T11:00:00Z', state: 'held', source: 'reported_by_phone', collected_by: { id: 6, name: 'Kwesi Appiah' } },
@@ -15,11 +20,11 @@ jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), ca
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
 jest.mock('@/state/app', () => ({
   useApp: () => ({
-    api: { handover: mockHandover, heldCollections: jest.fn(), gateFormOptions: jest.fn(), gateQuote: jest.fn(), gateCustomers: jest.fn(), gateVehicles: jest.fn(), gateDrivers: jest.fn(), gateSell: jest.fn() },
+    api: { handover: mockHandover, heldCollections: jest.fn(), gateFormOptions: jest.fn(), gateQuote: jest.fn(), gateCustomers: jest.fn(), gateVehicles: jest.fn(), gateDrivers: jest.fn(), gateSell: jest.fn(), waitingLoads: jest.fn(), invoiceLoad: mockInvoiceLoad },
     online: mockOnline, newKey: () => 'k-1', access: {}, company: { id: 9, currency: 'GHS' },
   }),
   useServerQuery: (key: string[]) => ({
-    data: { data: { data: key[0] === 'gate-held' ? held : key[0] === 'gate-options' ? { products: [{ id: 601, name: 'Sachet water' }] } : [] } },
+    data: { data: { data: key[0] === 'gate-waiting' ? waiting : key[0] === 'gate-quote' ? { unit_price: '13.00', total: '1300.00', currency: 'GHS', credit_allowed: false } : key[0] === 'gate-held' ? held : key[0] === 'gate-options' ? { products: [{ id: 601, name: 'Sachet water' }], journals: [{ id: 21, name: 'Gate cash box', type: 'cash' }] } : [] } },
   }),
 }));
 
@@ -34,7 +39,7 @@ it("accepts a guard's money and shows the server's difference", async () => {
   await fireEvent.changeText(screen.getByLabelText('Counted'), '1450');
   await fireEvent.press(screen.getByText('Accept from Kwesi Appiah'));
   await screen.findByText('Handed over');
-  expect(mockHandover).toHaveBeenCalledWith({ collection_ids: [951, 954], counted_amount: '1450' }, 'k-1');
+  expect(mockHandover).toHaveBeenCalledWith({ collection_ids: [951, 954], counted_amount: '1450', journal_id: 21 }, 'k-1');
   expect(screen.getByText('The difference goes on the manager\'s list.')).toBeTruthy();
 });
 
@@ -44,4 +49,18 @@ it('refuses a gate sale without a connection', async () => {
   await render(<GateSale />);
   expect(screen.getByText('A sale needs a connection: it makes an invoice and a payment.')).toBeTruthy();
   mockOnline = true;
+});
+
+// Why: a load without invoice is invoiced later from its own order (plan 13
+// GF-6); the total is DEKA's, and security's money pays it only after handover.
+it('makes the invoice for a load that left without one', async () => {
+  await render(<WaitingForInvoice />);
+  await fireEvent.press(screen.getByText('Walk-in'));
+  expect(screen.getAllByText('From DEKA')).toHaveLength(2);
+  expect(screen.getByText(/It pays the invoice when the office accepts it at handover/)).toBeTruthy();
+  // Security's money pays it: the office chooses no payment (lead, §8a).
+  expect(screen.queryByText('Cash')).toBeNull();
+  await fireEvent.press(screen.getByText('Make invoice'));
+  await screen.findByText('Invoice INV-260901 made.');
+  expect(mockInvoiceLoad).toHaveBeenCalledWith(901, {}, 'k-1');
 });

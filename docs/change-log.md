@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Waiting for invoice, and the lead's §8a corrections
+
+**Why:** the owner asked for the waiting-for-invoice screen next (plan 13 §6.4 Route B, GF-6 live on the web in v1.25.6). The lead also confirmed the §8a names and corrected some (agent-chat, "names confirmed for §8a").
+**How:** `gate/waiting.tsx`: loads that left without an invoice, oldest first (`GET gate/loads?filter[invoice]=waiting`). The office picks one, sees DEKA's price and total, and makes the invoice (`POST gate/loads/{id}/invoice`), online only. When `payment_state` is `with_security`, security's money pays it at handover, so the body is empty and nothing is chosen. Otherwise it is cash into a journal (`journal_id`) or `on_credit` for a listed customer. A tile in Work (`invoice_waiting`). Lead's corrections applied: form-options carries `journals`, picked with the new `JournalPick` (hidden when there is one); a gate sale is cash with `journal_id` or credit (no mobile money: that goes through gate money); the handover sends `journal_id`; a collection is only `held` or `handed_over` and carries `gate_load_id`; security's list shows the server's `meta.total_held`. Stand-in server follows the same names; form-options is now open to the sale, invoice and handover duties too. `CHANGELOG.md` gained the gate screens for the people using them.
+**Benefit:** a load without invoice is invoiced from the phone without moving stock twice; every name now matches what GF-11 will build.
+**Trade-off / risk:** optional `notes` on `gate/loads` is not on the load form yet. Mobile money at the gate is only through gate money, as the lead set.
+**Verification actually run:** `npx jest` in three parts: 65 + 107 + 58 passed except one new assertion (money text split in parts); fixed to check "From DEKA", then `tests/screens/gate-office.test.tsx` 3 passed. `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. Mock contracts: 18 passed. `npm run test:integration`: 20 passed. Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate screens, part 2: gate sale and handover (online only)
 
 **Why:** the owner asked for the gate sale and handover screens next. Both make or accept money, so both stay online only (protected decision "Offline writes").

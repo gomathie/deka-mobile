@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { GateSaved } from '@/components/gate-saved';
+import { JournalPick, pickedJournal } from '@/components/journal-pick';
 import { Header } from '@/components/header';
 import { List, ListRow } from '@/components/list';
 import { emptyParty, PartyFields, partyBody, type Party } from '@/components/load-party';
@@ -13,12 +14,13 @@ import { Segmented } from '@/components/segmented';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { Stepper } from '@/components/stepper';
 import { SuggestField } from '@/components/suggest-field';
-import { TextField } from '@/components/text-field';
 import { errorText } from '@/lib/errors';
 import { formatMoney } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
-type How = 'cash' | 'mobile_money' | 'credit';
+// Lead, §8a: a gate sale is cash into a journal, or credit for a listed
+// customer. Mobile money goes through gate money and is checked at handover.
+type How = 'cash' | 'credit';
 
 // Route A (plan 13): the office sells at the gate. The server makes the order,
 // the invoice and the payment, or the credit for a customer on the credit list,
@@ -31,19 +33,21 @@ export default function GateSale() {
   const lang = i18n.language;
   const options = useServerQuery(['gate-options'], api.gateFormOptions);
   const products = options.data?.data.data.products ?? [];
+  const journals = options.data?.data.data.journals ?? [];
+  const [journalId, setJournalId] = useState<number>();
   const [party, setParty] = useState<Party>(emptyParty);
   const [customerText, setCustomerText] = useState('');
   const [customerOpen, setCustomerOpen] = useState(true);
   const [productId, setProductId] = useState<number>();
   const [bags, setBags] = useState('');
   const [how, setHow] = useState<How>('cash');
-  const [reference, setReference] = useState('');
-  const [missing, setMissing] = useState<{ bags?: boolean; product?: boolean; reference?: boolean }>({});
+  const [missing, setMissing] = useState<{ bags?: boolean; product?: boolean; journal?: boolean }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState<{ invoice: string | null; warnings: string[] }>();
   const key = useRef(newKey());
 
+  const journal = pickedJournal(journals, journalId);
   const product = products.length === 1 ? products[0] : products.find(p => p.id === productId);
   const quantity = Number(bags);
   const customerId = party.customer?.id ?? null;
@@ -59,9 +63,9 @@ export default function GateSale() {
   }
 
   async function save() {
-    const gaps = { bags: !(quantity > 0 && Number.isInteger(quantity)), product: !product, reference: how === 'mobile_money' && !reference.trim() };
+    const gaps = { bags: !(quantity > 0 && Number.isInteger(quantity)), product: !product, journal: how === 'cash' && !journal };
     setMissing(gaps);
-    if (gaps.bags || gaps.product || gaps.reference) return;
+    if (gaps.bags || gaps.product || gaps.journal) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -70,7 +74,7 @@ export default function GateSale() {
         product_id: product!.id,
         quantity,
         payment: how,
-        reference: how === 'mobile_money' ? reference.trim() : undefined,
+        journal_id: how === 'cash' ? journal : undefined,
         ...partyBody(party),
       }, key.current);
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('gate-sales') });
@@ -84,7 +88,6 @@ export default function GateSale() {
 
   const methods: { value: How; label: string; tone: 'neutral' }[] = [
     { value: 'cash', label: t('gate.method.cash'), tone: 'neutral' },
-    { value: 'mobile_money', label: t('gate.method.mobile_money'), tone: 'neutral' },
     ...(price?.credit_allowed ? [{ value: 'credit' as const, label: t('gate.credit'), tone: 'neutral' as const }] : []),
   ];
 
@@ -125,9 +128,7 @@ export default function GateSale() {
         </List>
       ) : quote.error ? <Notice tone="problem" message={errorText(t, quote.error)} /> : null}
       <Segmented label={t('gate.sell.how')} options={methods} value={how} onChange={value => setHow(value)} />
-      {how === 'mobile_money' ? (
-        <TextField label={t('gate.money.reference')} value={reference} onChangeText={text => { setReference(text); setMissing({ ...missing, reference: false }); }} error={missing.reference ? t('gate.money.referenceMissing') : undefined} />
-      ) : null}
+      {how === 'cash' ? <JournalPick journals={journals} value={journalId} onChange={id => { setJournalId(id); setMissing({ ...missing, journal: false }); }} missing={missing.journal} /> : null}
     </Screen>
   );
 }

@@ -311,7 +311,16 @@ export function createApi(session: Session) {
     gateVehicles: (search: string) => get<{ data: GateVehicle[] }>('/water-factory/gate/vehicles' + query({ 'filter[search]': search })),
     gateDrivers: (search: string) => get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[search]': search })),
     gateSecurityPeople: () => everyPage(page => get<Page<Named>>('/water-factory/gate/security-people' + query({ sort: 'name,id', page }))),
-    gateCollections: () => everyPage(page => get<Page<GateCollection>>('/water-factory/gate/collections' + query({ mine: 1, sort: '-collected_at,id', page }))),
+    /** Security's own money, with the server's `total_held` (lead, §8a): the phone adds nothing up. */
+    gateCollections: async () => {
+      let totalHeld: string | null = null;
+      const all = await everyPage(async page => {
+        const answer = await get<Page<GateCollection> & { meta?: { total_held?: string } }>('/water-factory/gate/collections' + query({ mine: 1, sort: '-collected_at,id', page }));
+        totalHeld ??= answer.meta?.total_held ?? null;
+        return answer;
+      });
+      return { data: all.data, totalHeld };
+    },
     gateCustomers: (search: string) => get<{ data: Named[] }>('/water-factory/gate/customers' + query({ 'filter[search]': search })),
     gateQuote: (customerId: number | null, productId: number, quantity: number) =>
       get<One<GateQuote>>('/water-factory/gate/quote' + query({ customer_id: customerId ?? undefined, product_id: productId, quantity })),
@@ -320,6 +329,10 @@ export function createApi(session: Session) {
     // The office sees every guard's held money (A-GF-4); mine=1 is security's own list.
     heldCollections: () => everyPage(page => get<Page<HeldCollection>>('/water-factory/gate/collections' + query({ 'filter[state]': 'held', sort: 'collected_at,id', page }))),
     // Online only: accepting security's money is when it becomes the company's (A-GF-4).
+    /** Loads made without invoice (Route B), oldest first, until the office makes the invoice. */
+    waitingLoads: () => everyPage(page => get<Page<WaitingLoad>>('/water-factory/gate/loads' + query({ 'filter[invoice]': 'waiting', sort: 'loaded_at,id', page }))),
+    /** Online only: the server invoices the load's own order, so stock does not move twice (plan 13 §6.4). */
+    invoiceLoad: (loadId: number, body: unknown, key: string) => session.request<GateSaleWritten>(`/water-factory/gate/loads/${loadId}/invoice`, { body, key }),
     handover: (body: unknown, key: string) => session.request<One<Handover>>('/water-factory/handovers', { body, key }),
     gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
     gateLoadPath: '/water-factory/gate/loads',
@@ -350,7 +363,9 @@ export type GateSaleToLoad = {
 };
 export type GateVehicle = { registration: string; driver_name: string | null; gate_driver_id: number | null; customer: Named | null; last_loaded_at: string | null };
 export type GateDriver = { id: number; name: string; phone: string | null; customer: Named | null; last_vehicle: string | null; last_seen_at: string | null };
-export type GateFormOptions = { products: (Named & { uom?: string | null })[] };
+export type Journal = Named & { type: 'cash' | 'bank' };
+/** Lead, §8a confirmed: journals (cash and bank) for the sale, the invoice and the handover. */
+export type GateFormOptions = { products: (Named & { uom?: string | null })[]; journals: Journal[] };
 export type GateCollection = {
   id: number;
   amount: string;
@@ -360,10 +375,17 @@ export type GateCollection = {
   collected_by_name?: string | null;
   source?: 'own_phone' | 'reported_by_phone';
   collected_at: string;
-  state: 'held' | 'handed_over' | 'short';
+  /** Only held or handed over: a short count belongs to the handover, not the row (lead, §8a). */
+  state: 'held' | 'handed_over';
+  gate_load_id?: number | null;
 };
 export type GateQuote = { unit_price: string; total: string; currency: string; credit_allowed: boolean };
 export type GateSaleWritten = { data: { id: number; invoice: { id: number; name: string } | null; payment: 'paid' | 'credit' }; warnings?: string[] };
+export type WaitingLoad = {
+  id: number; registration: string; driver_name: string | null; customer: Named | null; product: Named; quantity: number; loaded_at: string;
+  /** with_security: security holds money for this load, which pays the invoice at handover (lead, §8a). */
+  payment_state: 'unpaid' | 'with_security' | 'paid' | 'on_credit';
+};
 export type HeldCollection = GateCollection & { collected_by: Named | null };
 export type Handover = { id: number; expected_amount: string; counted_amount: string; difference: string; currency: string };
 /** What a gate write answers: the stored record, and the server's warnings in words. */

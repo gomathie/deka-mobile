@@ -227,8 +227,10 @@ test('only someone with the right records money for a guard, by id or by name', 
   assert.equal((await money(boss, { collected_by_id: 6, collected_by_name: 'Kofi' }, 'c-2')).status, 422);
   const made = await (await money(boss, { collected_by_id: 6 }, 'c-3')).json();
   assert.equal(made.data.source, 'reported_by_phone');
-  const mine = (await (await guard('/water-factory/gate/collections?mine=1', {}, 9)).json()).data;
-  assert.ok(mine.some(row => row.id === made.data.id));
+  const answer = await (await guard('/water-factory/gate/collections?mine=1', {}, 9)).json();
+  assert.ok(answer.data.some(row => row.id === made.data.id));
+  // The total held is the server's figure (lead, §8a), a string.
+  assert.equal(typeof answer.meta.total_held, 'string');
 });
 
 test('a gate sale takes the price from DEKA and refuses credit off the list', async () => {
@@ -238,7 +240,8 @@ test('a gate sale takes the price from DEKA and refuses credit off the list', as
   assert.deepEqual([quote.total, quote.credit_allowed], ['115.00', true]);
   const sell = (body, key) => call('/water-factory/gate/sales', { method: 'POST', body: JSON.stringify({ product_id: 601, quantity: 10, ...body }), headers: { 'Idempotency-Key': key } }, 9);
   assert.equal((await sell({ customer_id: 44, payment: 'credit' }, 'x-1')).status, 422);
-  const sold = await (await sell({ customer_id: null, payment: 'cash', registration: 'GR 1', driver: { name: 'Ama' } }, 'x-2')).json();
+  assert.equal((await sell({ customer_id: null, payment: 'mobile_money', reference: 'MM1' }, 'x-3')).status, 422);
+  const sold = await (await sell({ customer_id: null, payment: 'cash', journal_id: 21, registration: 'GR 1', driver: { name: 'Ama' } }, 'x-2')).json();
   assert.ok(sold.data.invoice.name.startsWith('INV-'));
 });
 
@@ -248,8 +251,26 @@ test('a handover takes held money once; the server works out the difference', as
   const held = (await (await call('/water-factory/gate/collections?filter[state]=held', {}, 9)).json()).data;
   assert.ok(held.every(row => row.collected_by && row.state === 'held'));
   const ids = held.map(row => row.id);
-  const hand = key => call('/water-factory/handovers', { method: 'POST', body: JSON.stringify({ collection_ids: ids, counted_amount: '1450' }), headers: { 'Idempotency-Key': key } }, 9);
+  const hand = key => call('/water-factory/handovers', { method: 'POST', body: JSON.stringify({ collection_ids: ids, counted_amount: '1450', journal_id: 21 }), headers: { 'Idempotency-Key': key } }, 9);
   const done = (await (await hand('h-1')).json()).data;
   assert.deepEqual([done.expected_amount, done.difference], ['1500.00', '-50.00']);
   assert.equal((await hand('h-2')).status, 422);
+});
+
+// Why: Route B (plan 13 GF-6): a load without invoice waits, and is invoiced
+// once from its own order; a second call returns it, never a second invoice.
+test('a load without invoice waits, then is invoiced once', async () => {
+  server.reset();
+  const call = await signIn('cashier');
+  const list = async () => (await (await call('/water-factory/gate/loads?filter[invoice]=waiting', {}, 9)).json()).data;
+  const before = await list();
+  assert.ok(before.length >= 1 && before[0].product && 'payment_state' in before[0]);
+  const walkIn = before.find(row => !row.customer);
+  const make = (body, key) => call(`/water-factory/gate/loads/${walkIn.id}/invoice`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal(walkIn.payment_state, 'with_security');
+  assert.equal((await make({ on_credit: true }, 'i-0')).status, 422);
+  const first = (await (await make({}, 'i-1')).json()).data;
+  const again = (await (await make({}, 'i-2')).json()).data;
+  assert.equal(again.invoice.name, first.invoice.name);
+  assert.equal((await list()).length, before.length - 1);
 });

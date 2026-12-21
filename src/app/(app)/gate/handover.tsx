@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
+import { JournalPick, pickedJournal } from '@/components/journal-pick';
 import { List, ListRow } from '@/components/list';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -31,6 +32,10 @@ export default function Handover() {
   const today = useToday(company?.timezone);
   const query = useServerQuery(['gate-held'], api.heldCollections);
   const rows = query.data?.data.data ?? [];
+  const options = useServerQuery(['gate-options'], api.gateFormOptions);
+  const journals = options.data?.data.data.journals ?? [];
+  const [journalId, setJournalId] = useState<number>();
+  const [journalMissing, setJournalMissing] = useState(false);
   const [who, setWho] = useState<string>();
   const [counted, setCounted] = useState('');
   const [missing, setMissing] = useState(false);
@@ -61,10 +66,13 @@ export default function Handover() {
   async function accept() {
     const value = counted.replace(/\s/g, '').replace(',', '.');
     if (!(Number(value) >= 0) || value === '') { setMissing(true); return; }
+    // Lead, §8a: the handover says where the cash goes.
+    const journal = pickedJournal(journals, journalId);
+    if (!journal) { setJournalMissing(true); return; }
     setBusy(true);
     setError(undefined);
     try {
-      const answer = await api.handover({ collection_ids: mine.map(row => row.id), counted_amount: value }, key.current);
+      const answer = await api.handover({ collection_ids: mine.map(row => row.id), counted_amount: value, journal_id: journal }, key.current);
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('gate-held') || q.queryKey.includes('gate-collections') });
       setDone(answer.data);
     } catch (failure) {
@@ -116,6 +124,7 @@ export default function Handover() {
               </List>
               {mine.some(row => row.source === 'reported_by_phone') ? <Notice tone="sand" icon="call-outline" message={t('gate.handover.checkInPerson', { name })} /> : null}
               <TextField label={t('gate.handover.countedField')} value={counted} onChangeText={text => { setCounted(text); setMissing(false); }} keyboardType="decimal-pad" big prefix={currencySymbol(currency, lang)} error={missing ? t('gate.money.amountMissing') : undefined} hint={t('gate.handover.countHint')} />
+              <JournalPick journals={journals} value={journalId} onChange={id => { setJournalId(id); setJournalMissing(false); }} missing={journalMissing} />
             </>
           ) : null}
         </>

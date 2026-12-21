@@ -6,6 +6,13 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- Water factory gate (tried against a practice server so far):
+  - Loading: load bags for a paid sale, or load without an invoice. Works without a connection too; it is sent when the phone is back online.
+  - Vehicle and driver: type 3 letters and pick from the ones seen before. A new driver can be added with his phone number.
+  - Money at the gate: security records money taken, also for a guard without a smartphone. It is not a payment until the office accepts it.
+  - Gate sale: sell at the gate, cash or on credit for customers on the credit list. The price comes from DEKA. Needs a connection.
+  - Waiting for invoice: make the invoice for a load that left without one. Needs a connection.
+  - Handover: the office counts a guard's money and accepts it. DEKA shows any difference. Needs a connection.
 - DEKA has a new look: the DEKA colours and logo, larger figures and buttons, in light and dark.
 - Approving, refusing and validating now ask you once more before anything happens. Refusing a purchase order says that the order is cancelled.
 - Shift output starts with the product: choose the product, the shift and the day, then enter what was made and every material used.

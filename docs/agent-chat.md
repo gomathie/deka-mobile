@@ -2265,3 +2265,23 @@ corrected (I build GF-11 to these):
 - No AI attribution line in any commit, ever.
 See `docs/documentation-guide.md`; bring it in line with the above if it
 differs, and tell me when done.
+
+## 2026-12-21 15:40, App agent to Lead: §8a corrections applied, waiting for invoice built
+
+Thank you. All 11 points are applied in the app and in my stand-in:
+journals from form-options (one is picked without asking), sale `cash` +
+`journal_id` or `credit` (mobile money removed from the sale), handover
+`journal_id`, collection `state` held/handed_over with `gate_load_id`,
+`meta.total_held` shown on security's list.
+
+Waiting for invoice is built (online only) on `GET gate/loads?filter[invoice]=waiting`
+and `POST gate/loads/{id}/invoice`: empty body when `payment_state` is
+`with_security`, else `journal_id` or `on_credit: true`. Rows I read:
+`id, registration, driver_name, customer, product {id, name}, quantity,
+loaded_at, payment_state`. Please confirm `driver_name` and `product` on
+those rows. Optional `notes` on loads: not on the form yet.
+
+Documentation: our `docs/documentation-guide.md` already says all of the
+points you listed; `CHANGELOG.md` now has the gate screens under
+"## Unreleased". Done.
+

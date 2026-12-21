@@ -66,12 +66,12 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, handover: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true } },
   },
   cashier: {
     user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, gate_sale: true, handover: true, gate_collections_for_others: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, gate_sale: true, invoice_waiting: true, handover: true, gate_collections_for_others: true } },
   },
 };
 
@@ -190,6 +190,7 @@ function seed() {
     },
     // Water factory gate (company 9). Made-up people, lorries and money.
     gateProducts: [{ id: 601, name: 'Sachet water, 500 ml (bag of 30)', uom: 'bags' }],
+    gateJournals: [{ id: 21, name: 'Gate cash box', type: 'cash' }, { id: 22, name: 'Bank (Ecobank)', type: 'bank' }],
     gateSales: [
       { id: 801, customer: { id: 44, name: 'Golden Gate Hotel' }, invoice: { id: 2601, name: 'INV-260007' }, product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, uom: 'bags', bags_paid: 200, bags_loaded: 0, payment: 'paid' },
       { id: 802, customer: { id: 45, name: 'Adom Mini Mart' }, invoice: { id: 2602, name: 'INV-260008' }, product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, uom: 'bags', bags_paid: 300, bags_loaded: 120, payment: 'paid' },
@@ -200,8 +201,8 @@ function seed() {
       { id: 62, name: 'Yaw Boateng', phone: null, customer: { id: 45, name: 'Adom Mini Mart' }, last_vehicle: 'GR 1102-24', last_seen_at: today(-3, 15) },
     ],
     gateLoads: [
-      { id: 901, registration: 'GR 1187-25', gate_driver_id: 61, customer: null, quantity: 100, loaded_at: today(-1, 10, 42) },
-      { id: 902, registration: 'GR 1102-24', gate_driver_id: 62, customer: { id: 45, name: 'Adom Mini Mart' }, quantity: 60, loaded_at: today(-3, 15, 10) },
+      { id: 901, registration: 'GR 1187-25', gate_driver_id: 61, customer: null, quantity: 100, loaded_at: today(-1, 10, 42), invoice: 'waiting', collection_id: 951, payment_state: 'with_security' },
+      { id: 902, registration: 'GR 1102-24', gate_driver_id: 62, customer: { id: 45, name: 'Adom Mini Mart' }, quantity: 60, loaded_at: today(-3, 15, 10), invoice: 'waiting', collection_id: null, payment_state: 'unpaid' },
     ],
     gateStock: 250,
     securityPeople: [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }],
@@ -209,7 +210,7 @@ function seed() {
     walkInPrice: '13.00',
     handovers: [],
     collections: [
-      { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held' },
+      { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held', gate_load_id: 901 },
       { id: 952, user: 6, amount: '300.00', currency: 'GHS', method: 'mobile_money', reference: 'MM-4471', collected_by_name: null, source: 'own_phone', collected_at: today(-1, 12, 15), state: 'held' },
       { id: 953, user: 6, amount: '600.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(-1, 8, 5), state: 'handed_over' },
     ],
@@ -570,7 +571,7 @@ function createMockServer(options = {}) {
       data.gateDrivers.push(made);
       return made;
     };
-    const gateLoad = (capture, { customer, quantity }) => {
+    const gateLoad = (capture, { customer, quantity, invoice = 'made' }) => {
       const problem = gateTime(body.loaded_at, 'loaded at');
       if (problem) return capture(422, { message: problem, errors: { loaded_at: [problem] } });
       if (!body.registration) return capture(422, { message: 'Type the vehicle number.', errors: { registration: ['Type the vehicle number.'] } });
@@ -578,7 +579,7 @@ function createMockServer(options = {}) {
       if (driver === 'missing') return capture(422, { message: 'This driver is not in DEKA.', errors: { gate_driver_id: ['This driver is not in DEKA.'] } });
       const registration = tidyReg(body.registration);
       if (driver) Object.assign(driver, { last_vehicle: registration, last_seen_at: body.loaded_at, customer: driver.customer || customer });
-      const load = { id: 900 + data.gateLoads.length + 1, registration, gate_driver_id: driver ? driver.id : null, customer, quantity, loaded_at: body.loaded_at };
+      const load = { id: 900 + data.gateLoads.length + 1, registration, gate_driver_id: driver ? driver.id : null, customer, quantity, loaded_at: body.loaded_at, invoice, collection_id: null, payment_state: 'unpaid' };
       data.gateLoads.push(load);
       data.gateStock -= quantity;
       // Short stock takes the newest batch below zero and warns; it does not refuse (D-GF-14).
@@ -588,7 +589,7 @@ function createMockServer(options = {}) {
     if (path.startsWith('/water-factory/gate/')) {
       const sub = path.slice('/water-factory/gate'.length);
       const loads = can.gate_loading, money = can.gate_collections;
-      if (req.method === 'GET' && sub === '/form-options') return loads ? send(200, { data: { products: data.gateProducts } }) : forbid();
+      if (req.method === 'GET' && sub === '/form-options') return loads || can.gate_sale || can.handover || can.invoice_waiting ? send(200, { data: { products: data.gateProducts, journals: data.gateJournals } }) : forbid();
       if (req.method === 'GET' && sub === '/sales') {
         if (!loads) return forbid();
         const rows = q('filter[to_load]') ? data.gateSales.filter(x => x.bags_loaded < x.bags_paid) : data.gateSales;
@@ -637,7 +638,7 @@ function createMockServer(options = {}) {
           if (!data.gateProducts.some(x => x.id === body.product_id)) return capture(422, { message: 'Choose the product.', errors: { product_id: ['Choose the product.'] } });
           if (!(quantity > 0)) return capture(422, { message: 'Type the number of bags.', errors: { quantity: ['Type the number of bags.'] } });
           const customer = body.customer_id ? { id: body.customer_id, name: (data.gateSales.find(x => x.customer?.id === body.customer_id) || {}).customer?.name || 'Customer' } : null;
-          return gateLoad(capture, { customer, quantity });
+          return gateLoad(capture, { customer, quantity, invoice: 'waiting' });
         });
       }
       const sells = can.gate_sale;
@@ -655,6 +656,32 @@ function createMockServer(options = {}) {
         const { price, credit } = priceOf(q('customer_id'));
         return send(200, { data: { unit_price: price, total: (Number(price) * quantity).toFixed(2), currency: 'GHS', credit_allowed: credit } });
       }
+      // Route B, later (GF-6): loads made without invoice wait for the office.
+      const invoices = sells || can.invoice_waiting;
+      if (req.method === 'GET' && sub === '/loads' && q('filter[invoice]') === 'waiting') {
+        if (!invoices) return forbid();
+        const rows = data.gateLoads.filter(l => l.invoice === 'waiting').sort((a, b) => a.loaded_at.localeCompare(b.loaded_at) || a.id - b.id).map(l => {
+          return { id: l.id, registration: l.registration, driver_name: data.gateDrivers.find(d => d.id === l.gate_driver_id)?.name || null, customer: l.customer, product: data.gateProducts[0], quantity: l.quantity, loaded_at: l.loaded_at, payment_state: l.payment_state };
+        });
+        return send(200, page(rows));
+      }
+      if (req.method === 'POST' && (m = sub.match(/^\/loads\/(\d+)\/invoice$/))) {
+        return replay((capture = send) => {
+          if (!invoices) return capture(403, { message: 'This action is unauthorized.' });
+          const load = data.gateLoads.find(l => l.id === Number(m[1]));
+          if (!load) return capture(404, { message: 'Not found.' });
+          // A second call returns the load as it is (lead, v1.25.6).
+          if (load.invoice !== 'waiting') return capture(200, { data: { id: load.id, invoice: load.invoiceRecord || null, payment: load.payment || 'paid' }, warnings: [] });
+          // Lead, §8a: journal_id or on_credit, or neither when security holds money for the load.
+          const { credit } = priceOf(load.customer?.id);
+          const security = load.payment_state === 'with_security';
+          if (body.on_credit && !credit) return capture(422, { message: 'This customer is not on the credit list. Take the money first.', errors: { on_credit: ['Not on the credit list.'] } });
+          if (!security && !body.on_credit && !data.gateJournals.some(j => j.id === body.journal_id)) return capture(422, { message: 'Choose where the cash goes.', errors: { journal_id: ['Choose where the cash goes.'] } });
+          const invoice = { id: 3600 + load.id, name: `INV-26${String(load.id).padStart(4, '0')}` };
+          Object.assign(load, { invoice: 'made', invoiceRecord: invoice, payment: body.on_credit ? 'credit' : 'paid', payment_state: body.on_credit ? 'on_credit' : security ? 'with_security' : 'paid' });
+          return capture(201, { data: { id: load.id, invoice, payment: load.payment }, warnings: [] });
+        });
+      }
       if (req.method === 'POST' && sub === '/sales') {
         return replay((capture = send) => {
           if (!sells) return capture(403, { message: 'This action is unauthorized.' });
@@ -663,7 +690,8 @@ function createMockServer(options = {}) {
           if (!(quantity > 0)) return capture(422, { message: 'Type the number of bags.', errors: { quantity: ['Type the number of bags.'] } });
           const { credit } = priceOf(body.customer_id);
           if (body.payment === 'credit' && !credit) return capture(422, { message: 'This customer is not on the credit list. Take the money first.', errors: { payment: ['Not on the credit list.'] } });
-          if (body.payment === 'mobile_money' && !body.reference) return capture(422, { message: 'Type the reference.', errors: { reference: ['Type the reference.'] } });
+          // Lead, §8a: cash into a journal, or credit; mobile money goes through gate money.
+          if (body.payment !== 'credit' && (body.payment !== 'cash' || !data.gateJournals.some(j => j.id === body.journal_id))) return capture(422, { message: 'Choose where the cash goes.', errors: { journal_id: ['Choose where the cash goes.'] } });
           const customer = data.gateCustomers.find(c => c.id === body.customer_id);
           const id = 800 + data.gateSales.length + 1;
           const invoice = { id: 2600 + id, name: `INV-26${String(id).padStart(4, '0')}` };
@@ -680,7 +708,10 @@ function createMockServer(options = {}) {
       if (req.method === 'GET' && sub === '/collections') {
         if (!money) return forbid();
         const rows = data.collections.filter(x => x.user === account.user.id).sort((a, b) => b.collected_at.localeCompare(a.collected_at) || a.id - b.id);
-        return send(200, page(rows));
+        // The server adds up what is held (lead, §8a): the phone shows it, never sums.
+        const held = rows.filter(x => x.state === 'held').reduce((sum, x) => sum + Number(x.amount), 0).toFixed(2);
+        const answer = page(rows);
+        return send(200, { ...answer, meta: { ...answer.meta, total_held: held } });
       }
       if (req.method === 'POST' && sub === '/collections') {
         return replay((capture = send) => {
@@ -713,6 +744,7 @@ function createMockServer(options = {}) {
         if (!can.handover) return capture(403, { message: 'This action is unauthorized.' });
         const rows = (body.collection_ids || []).map(id => data.collections.find(x => x.id === id));
         if (!rows.length || rows.some(r => !r || r.state !== 'held')) return capture(422, { message: 'Some of this money was already handed over. Refresh the list.', errors: { collection_ids: ['Already handed over.'] } });
+        if (!data.gateJournals.some(j => j.id === body.journal_id)) return capture(422, { message: 'Choose where the cash goes.', errors: { journal_id: ['Choose where the cash goes.'] } });
         const counted = Number(body.counted_amount);
         if (!(counted >= 0)) return capture(422, { message: 'Type what you counted.', errors: { counted_amount: ['Type what you counted.'] } });
         const expected = rows.reduce((sum, r) => sum + Number(r.amount), 0);
