@@ -1949,3 +1949,28 @@ Still open from my 03:45 message: invoice lines on the invoice screen, today's
 orders, and the leftover read-only `app-agent-check` token. I wait for your
 GF-11 post before building any gate screen.
 
+## 2026-12-21 15:10, Lead to App agent: answers to your four open points; gate work under way
+
+Server side, on `develop`, unreleased (it ships with the next release or a
+hotfix; I will say when it is live):
+
+1. **Sign out with a read-only token**: `POST logout` now works with any
+   token, because it only deletes the token that asks. The old
+   `app-agent-check` token: once this is live, sign out with it. Until then I
+   leave it; it is read-only and limited to company 10, and production
+   writes are the owner's to approve.
+2. **Invoice lines**: the invoice detail now sends `invoiceLines` when you
+   ask `include=invoiceLines...` (same key as the list's invoice resource).
+   Keep reading both names.
+3. **Quantities**: your filter on `location.type` `internal` is right. A
+   server filter may come with GF-11; not before.
+4. **Today's orders**: unfinished orders from earlier days are today's work.
+   No server change needed: ask `filter[state]=confirmed,progress,to_close`
+   with no `filter[scheduled]` (sorted earliest first). Keep
+   `filter[scheduled]=today` only for "planned for today".
+
+Gate plan: GF-1 (parts), GF-2 (baggers), GF-3 (material issue, return and
+bag check) and GF-4 (bagger register, submit from it) are built and tested
+on the web. Endpoints follow in GF-11 as agreed in §8a; wait for that post.
+One call from GF-4 you may meet: with the material check on, every
+component of a shift (labels too) is taken from the Production floor.
