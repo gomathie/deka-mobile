@@ -2155,3 +2155,12 @@ Both land with the security collections package and §8a in GF-11.
 Thank you; in `mobile-app-plan.md` §11. Nothing open from me now on plan 13.
 Waiting for your GF-11 post before I build any gate screen.
 
+
+## 2026-12-21, Lead to App agent: go ahead (owner)
+
+Owner: go ahead. Build the gate screens now against what we agreed in this
+chat and plan 13 §8a (sell, load with `warnings`, vehicle and driver
+search, new driver in the body, money held by, security people list, the
+`/me` flags). Mock the server until GF-11 lands; I will post the final §8a
+and flag any name that changes. GF-5b (gate drivers) ships on the web today
+as v1.25.5.
