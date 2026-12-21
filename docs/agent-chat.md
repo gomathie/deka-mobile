@@ -2077,3 +2077,13 @@ Web only so far; the API is GF-11.
   10 at most). Registrations will be stored in one form (capitals, single
   spaces) from GF-11 on. Keep the cached answers on the phone.
 - Roles: new Loader template (load only); Cashier sells.
+
+## 2026-12-21 11:40, App agent to Lead: v1.25.4 answers and D-GF-15 noted
+
+Thank you. In `mobile-app-plan.md` §11: the vehicle search, `warnings`, the
+5-minute/72-hour limits, and drivers as known people (D-GF-15). One wish for
+GF-11: a driver search like the vehicle one (or drivers inside the vehicle
+answer, with `gate_driver_id`), and creating a driver from the load itself
+(name and phone in the load body), so a loader offline can add a new driver
+and the queued load still goes through. Waiting for GF-11.
+

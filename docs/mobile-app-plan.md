@@ -414,3 +414,13 @@ buyer's name. Suggestions come from the server (so every gate phone knows
 every vehicle), and the phone keeps the last list so they work without
 network. Asked of the lead: a search of earlier loads (see agent-chat).
 Sketch: "Typing a vehicle".
+
+**Agreed with the lead (v1.25.4 message).** The search is
+`GET water-factory/gate/vehicles?filter[search]=` (3+ characters, newest
+first, at most 10), in GF-11; registrations are stored in one form. A load
+answer carries `warnings: ["…"]` in words (stock went below zero). A load
+time may be at most 5 minutes ahead and 72 hours back. **Drivers are known
+people (owner, D-GF-15, package GF-5b):** picked or added while typing, with
+phone and usual customer; a load without invoice stays on its driver until
+invoiced. The driver field works like the vehicle field; the vehicle stays
+typed text.

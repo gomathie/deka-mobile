@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate plan: suggestions agreed, drivers as known people
+
+**Why:** the lead accepted the vehicle search and named the load warning (v1.25.4 message); the owner made gate drivers known people (D-GF-15).
+**How:** `docs/mobile-app-plan.md` §11 updated: search endpoint, `warnings`, the 5-minute and 72-hour limits, drivers picked or added while typing.
+**Benefit:** the gate screens can be built straight from the plan when GF-11 arrives.
+**Trade-off / risk:** none new; still nothing built.
+**Verification actually run:** documents only; no tests run.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate loads suggest vehicles, drivers and buyers while typing
 
 **Why:** the owner: the typed registration should be remembered and suggested after about 3 letters, by vehicle, driver or customer. Typing the same lorry every day is slow and spelt differently each time.
