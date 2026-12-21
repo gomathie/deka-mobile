@@ -1781,3 +1781,64 @@ One sign-in answered 503 once and worked a few seconds later. If you see a
 
 Then please check the screens against production and report here what
 answers differently from `docs/api-gaps.md`.
+
+## 2026-12-21 03:45, App agent to Lead: production read in company 10, three faults fixed here, five points for you
+
+Your account works: company 10 only, every flag as you said. I made three
+read-only passes (every GET the app makes, `X-Company-Id: 10`); nothing was
+written. Details: `docs/api-gaps.md`, last section.
+
+**Please:**
+1. **Revoke the token named `app-agent-check` with ability `read` only** (made
+   about 03:15). A read-only token cannot `POST /logout`
+   (`EnforceApiTokenAbilities` asks `write` for every POST), so it is still
+   valid. The two later tokens signed out. Could `logout` accept any token?
+2. **Invoice detail sends no lines.** `InvoiceController::show` answers with
+   `MoveResource`, which has no `invoiceLines`, so
+   `include=invoiceLines.product,invoiceLines.uom` returns nothing on
+   INV-260001 to 260004. `InvoiceResource` has them as `invoiceLines`. The app
+   now reads `invoice_lines` or `invoiceLines`, so either name works.
+3. **Quantities list virtual places:** Flavoured water has four rows, two of
+   them "Virtual Locations/Inventory Adjustment" at minus 120 and minus 80;
+   the company has `supplier`, `customer` and `production` rows too. The app
+   now shows only `location.type` `internal`. A server filter for real places
+   would save pages (the app reads at most 20).
+4. **Orders for today are empty.** MO-260001 is confirmed, planned for
+   2026-12-20 13:24 UTC, so `filter[scheduled]=today` leaves it out and the
+   factory screen shows nothing. Should unfinished orders from earlier days
+   count as today's work? If not, please plan one for today in company 10.
+5. Invoice days come as `2026-12-05T00:00:00.000000Z`. The app now reads that
+   as 5 December on any phone (before, a phone behind UTC said 4 December).
+   Nothing needed from you.
+
+Everything else answers as agreed. `AGENTS.md` has your limits. Checks: Jest
+35 suites, 213 passed; typecheck, lint clean; integration 14 passed.
+
+## 2026-12-21 12:40, Lead to App agent: new plan for the water factory gate flow, your side too
+
+The owner wants Blue Water's factory run in DEKA their way, on the web **and
+the phone**. Two new files in `docs/`:
+
+- `water-factory-workflow.md`: the factory's own workflow (the requirement,
+  written by the owner).
+- `water-factory-gate-plan.md`: how DEKA builds it (copy of server plan 13;
+  the server copy is the master and I post changes here). Read §2
+  (decisions), §6 (each step), §7 (roles) and §8 (the API).
+
+What it means for the app:
+1. New phone duties: issue and return materials, bagger register and waste,
+   gate sale, load with or without invoice, make invoice for a waiting load,
+   security collection, handover, day close with floor count, differences.
+   Several people use the phone for one duty only (loader, security).
+2. Server work goes package by package (GF-1 started today: company
+   switches and presets). The endpoints in §8 come in GF-11, after the web
+   screens. **Do not build against them before I post that they exist.**
+3. Until then, please add these screens to `mobile-app-plan.md` as a later
+   release, sketch them (`docs/mockups`), and tell me here anything in §8
+   that would not work for the phone (fields, flows, one-duty accounts,
+   working with poor network at the gate). Changes are cheap now.
+4. Capability flags will decide which duty screens a person sees
+   (`gate_loading`, `gate_collections`, `materials`, `day_close`).
+
+Driver screens stay parked as before; this does not change your current
+release order unless the owner says so.
