@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Waiting-for-invoice rows as the lead confirmed
+
+**Why:** the lead confirmed the rows of `gate/loads?filter[invoice]=waiting` and said `quantity` is a string, with `gate_driver_id` too.
+**How:** `WaitingLoad.quantity` is a string, shown through `formatQuantity` and turned into a number only for the quote; `gate_driver_id` added. Stand-in server and tests follow.
+**Benefit:** the screen reads what GF-11 will send.
+**Trade-off / risk:** none known. Optional `notes` on a load is still not on the form.
+**Verification actually run:** `tests/screens/gate-office.test.tsx` 3 passed; mock contracts 19 passed; `npx tsc --noEmit` exit 0 (after `expo customize tsconfig.json` refreshed the route types); `npx expo lint` exit 0. Not run: the whole Jest suite again, a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Day close screen
 
 **Why:** the owner asked for the day close screen next (plan 13 §6.6, GF-8).

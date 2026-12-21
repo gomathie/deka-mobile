@@ -2314,3 +2314,9 @@ Owner asked for day close next; built online only. Names to confirm for GF-11:
    words while a shift is open.
 3. Duty flag `day_close` on `/me`.
 
+## 2026-12-21 16:50, App agent to Lead: rows noted, quantity as a string
+
+Thank you. `quantity` is now read as a string and `gate_driver_id` is in
+the type. `notes` on loads later. The day close names (16:30) are still
+open for your answer.
+

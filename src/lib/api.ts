@@ -386,7 +386,9 @@ export type GateCollection = {
 export type GateQuote = { unit_price: string; total: string; currency: string; credit_allowed: boolean };
 export type GateSaleWritten = { data: { id: number; invoice: { id: number; name: string } | null; payment: 'paid' | 'credit' }; warnings?: string[] };
 export type WaitingLoad = {
-  id: number; registration: string; driver_name: string | null; customer: Named | null; product: Named; quantity: number; loaded_at: string;
+  id: number; registration: string; driver_name: string | null; customer: Named | null; product: Named;
+  /** A string, like every quantity the server sends (lead, 2026-12-21). */
+  quantity: string; loaded_at: string; gate_driver_id: number | null;
   /** with_security: security holds money for this load, which pays the invoice at handover (lead, §8a). */
   payment_state: 'unpaid' | 'with_security' | 'paid' | 'on_credit';
 };

@@ -14,7 +14,7 @@ import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { Text } from '@/components/text';
 import type { WaitingLoad } from '@/lib/api';
 import { errorText } from '@/lib/errors';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatQuantity } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
 import { when } from '@/lib/when';
 import { useApp, useServerQuery } from '@/state/app';
@@ -45,7 +45,7 @@ export default function WaitingForInvoice() {
   const key = useRef(newKey());
 
   const load = rows.find(row => row.id === chosenId);
-  const quote = useServerQuery(['gate-quote', load?.customer?.id ?? 0, load?.product.id ?? 0, load?.quantity ?? 0], () => api.gateQuote(load!.customer?.id ?? null, load!.product.id, load!.quantity), {
+  const quote = useServerQuery(['gate-quote', load?.customer?.id ?? 0, load?.product.id ?? 0, load?.quantity ?? '0'], () => api.gateQuote(load!.customer?.id ?? null, load!.product.id, Number(load!.quantity)), {
     enabled: online && Boolean(load),
   });
   const price = load ? quote.data?.data.data : undefined;
@@ -111,7 +111,7 @@ export default function WaitingForInvoice() {
             {rows.map(row => (
               <ListRow key={row.id} icon={row.id === chosenId ? 'checkmark-circle' : 'bus-outline'} tone={row.id === chosenId ? 'good' : 'neutral'}
                 title={buyer(row)}
-                subtitle={[t('gate.waiting.bags', { n: row.quantity, product: row.product.name }), row.registration, row.driver_name, when(row.loaded_at, lang, today, t('common.today'))].filter(Boolean).join(' · ')}
+                subtitle={[t('gate.waiting.bags', { n: formatQuantity(row.quantity, lang), product: row.product.name }), row.registration, row.driver_name, when(row.loaded_at, lang, today, t('common.today'))].filter(Boolean).join(' · ')}
                 chip={row.payment_state === 'with_security' ? { label: t('gate.waiting.securityTook'), tone: 'waiting' } : undefined}
                 accessibilityLabel={row.id === chosenId ? t('gate.money.chosen', { name: buyer(row) }) : buyer(row)}
                 onPress={() => choose(row)} />

@@ -264,7 +264,7 @@ test('a load without invoice waits, then is invoiced once', async () => {
   const call = await signIn('cashier');
   const list = async () => (await (await call('/water-factory/gate/loads?filter[invoice]=waiting', {}, 9)).json()).data;
   const before = await list();
-  assert.ok(before.length >= 1 && before[0].product && 'payment_state' in before[0]);
+  assert.ok(before.length >= 1 && before[0].product && 'payment_state' in before[0] && typeof before[0].quantity === 'string');
   const walkIn = before.find(row => !row.customer);
   const make = (body, key) => call(`/water-factory/gate/loads/${walkIn.id}/invoice`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
   assert.equal(walkIn.payment_state, 'with_security');

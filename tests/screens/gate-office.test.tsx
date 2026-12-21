@@ -9,7 +9,7 @@ let mockOnline = true;
 const mockHandover = jest.fn(async () => ({ data: { id: 1, expected_amount: '1500.00', counted_amount: '1450.00', difference: '-50.00', currency: 'GHS' } }));
 const mockInvoiceLoad = jest.fn(async () => ({ data: { id: 901, invoice: { id: 4501, name: 'INV-260901' }, payment: 'paid' }, warnings: [] }));
 const waiting = [
-  { id: 901, registration: 'GR 1187-25', driver_name: 'Kwame Asare', customer: null, product: { id: 601, name: 'Sachet water' }, quantity: 100, loaded_at: '2026-12-20T10:42:00Z', payment_state: 'with_security' },
+  { id: 901, registration: 'GR 1187-25', driver_name: 'Kwame Asare', customer: null, product: { id: 601, name: 'Sachet water' }, quantity: '100.00', gate_driver_id: 61, loaded_at: '2026-12-20T10:42:00Z', payment_state: 'with_security' },
 ];
 const held = [
   { id: 951, amount: '1200.00', currency: 'GHS', method: 'cash', collected_at: '2026-12-21T10:40:00Z', state: 'held', source: 'own_phone', collected_by: { id: 6, name: 'Kwesi Appiah' } },

@@ -662,7 +662,7 @@ function createMockServer(options = {}) {
       if (req.method === 'GET' && sub === '/loads' && q('filter[invoice]') === 'waiting') {
         if (!invoices) return forbid();
         const rows = data.gateLoads.filter(l => l.invoice === 'waiting').sort((a, b) => a.loaded_at.localeCompare(b.loaded_at) || a.id - b.id).map(l => {
-          return { id: l.id, registration: l.registration, driver_name: data.gateDrivers.find(d => d.id === l.gate_driver_id)?.name || null, customer: l.customer, product: data.gateProducts[0], quantity: l.quantity, loaded_at: l.loaded_at, payment_state: l.payment_state };
+          return { id: l.id, registration: l.registration, driver_name: data.gateDrivers.find(d => d.id === l.gate_driver_id)?.name || null, customer: l.customer, product: data.gateProducts[0], quantity: String(l.quantity), loaded_at: l.loaded_at, payment_state: l.payment_state, gate_driver_id: l.gate_driver_id };
         });
         return send(200, page(rows));
       }
