@@ -25,7 +25,8 @@ export type Capabilities = {
   gate_collections_for_others?: boolean;
   handover?: boolean;
   day_close?: boolean;
-  differences?: boolean;
+  /** Lead, 2026-12-21: the manager's duty to decide differences. */
+  decide_differences?: boolean;
 };
 
 export type Profile = {

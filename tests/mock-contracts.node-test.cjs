@@ -286,24 +286,27 @@ test('a factory day closes once on the floor count', async () => {
   assert.equal(day.state, 'open');
   const close = (body, key) => call(`/water-factory/days/${day.date}/close`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
   assert.equal((await close({}, 'd-0')).status, 422);
-  const closed = (await (await close({ floor_count: day.expected_closing - 5 }, 'd-1')).json()).data;
-  assert.deepEqual([closed.state, closed.difference], ['closed', -5]);
+  const closed = (await (await close({ floor_count: Number(day.expected_closing) - 5 }, 'd-1')).json()).data;
+  assert.deepEqual([closed.state, closed.difference], ['closed', '-5']);
   assert.equal((await close({ floor_count: 1 }, 'd-2')).status, 200);
   assert.equal((await (await signIn('cashier'))('/water-factory/days/today', {}, 9)).status, 403);
 });
 
-// Why: plan 13 §6.7: each difference is decided once; a write-off needs a
-// reason, a charge needs a person, and only a manager may decide.
+// Why: plan 13 §6.7 (names from the lead, 2026-12-21): decided once with a
+// reason; a surplus is only written off; a charge names a person from the list.
 test('a difference is decided once, by a manager', async () => {
   server.reset();
   const call = await signIn('supervisor');
   const open = (await (await call('/water-factory/differences?filter[state]=open', {}, 9)).json()).data;
-  const noPerson = open.find(row => !row.person);
+  const people = (await (await call('/water-factory/people', {}, 9)).json()).data;
+  const over = open.find(row => row.kind.endsWith('_over'));
+  const short = open.find(row => row.kind === 'money_short');
   const decide = (id, body, key) => call(`/water-factory/differences/${id}/decide`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
-  assert.equal((await decide(noPerson.id, { decision: 'charge' }, 'f-0')).status, 422);
-  assert.equal((await decide(noPerson.id, { decision: 'write_off' }, 'f-1')).status, 422);
-  assert.equal((await (await decide(noPerson.id, { decision: 'write_off', reason: 'Counting error' }, 'f-2')).json()).data.state, 'written_off');
-  assert.equal((await (await decide(noPerson.id, { decision: 'charge' }, 'f-3')).json()).data.state, 'written_off');
+  assert.equal((await decide(over.id, { decision: 'charge', reason: 'x', charged_user_id: people[0].id }, 'f-0')).status, 422);
+  assert.equal((await decide(over.id, { decision: 'write_off' }, 'f-1')).status, 422);
+  assert.equal((await (await decide(over.id, { decision: 'write_off', reason: 'Counting error' }, 'f-2')).json()).data.state, 'written_off');
+  assert.equal((await decide(over.id, { decision: 'write_off', reason: 'Again' }, 'f-3')).status, 422);
+  const charged = (await (await decide(short.id, { decision: 'charge', reason: 'Short at handover', charged_user_id: people[0].id }, 'f-4')).json()).data;
+  assert.deepEqual(charged.charged_to, people[0]);
   assert.equal((await (await signIn('cashier'))('/water-factory/differences', {}, 9)).status, 403);
 });
-

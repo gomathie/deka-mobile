@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Day close and differences names as the lead set them
+
+**Why:** the lead confirmed day close and set the differences names for GF-9 (agent-chat, "day close names confirmed; go ahead and finish all tasks (owner)").
+**How:** day figures are strings (`FactoryDay`), shown through `formatQuantity`; `GET days/{date}` also answered on the stand-in; a future date is refused. Differences rows now carry `found_at`, `decided_by`, `decided_at`, `reason`, `charged_to` (no `source`, `person`, `after_closing`). Deciding sends `{ decision, reason, charged_user_id }`; a reason is always asked; a charge picks the person from `GET water-factory/people` inside the confirm sheet; a surplus (`*_over`) offers only write-off; a second decision is 422 "already decided". The duty flag is `decide_differences`. Stand-in server and tests follow.
+**Benefit:** both screens read and send what GF-9 and GF-11 will build.
+**Trade-off / risk:** the people list is shown in full inside the sheet, with no search; fine for a factory's staff, to revisit if the list is long.
+**Verification actually run:** `tests/screens/gate-differences.test.tsx`, `gate-day.test.tsx`, `areas.test.ts`: 9 passed. Mock contracts: 20 passed. `npx tsc --noEmit`: exit 0 (fresh route types). `npx expo lint`: exit 0. Not run: the full Jest suite again, a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Differences screen
 
 **Why:** the owner asked for the differences screen next (plan 13 §6.7, GF-9, being built on the server).

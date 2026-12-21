@@ -66,7 +66,7 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true, differences: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true, decide_differences: true } },
   },
   cashier: {
     user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
@@ -209,11 +209,13 @@ function seed() {
     gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }],
     walkInPrice: '13.00',
     handovers: [],
+    // Lead, 2026-12-21: the rows as GF-9 sends them.
     differences: [
-      { id: 1101, kind: 'bags_short', quantity: '12', uom: 'bags', amount: null, currency: null, date: day(-1), source: 'Morning shift: empty bags returned', person: { id: 72, name: 'Esi Owusu' }, after_closing: false, state: 'open' },
-      { id: 1102, kind: 'money_short', quantity: null, uom: null, amount: '50.00', currency: 'GHS', date: day(-1), source: 'Handover', person: { id: 6, name: 'Kwesi Appiah' }, after_closing: false, state: 'open' },
-      { id: 1103, kind: 'water_over', quantity: '4', uom: 'bags', amount: null, currency: null, date: day(-2), source: 'Day close: floor count', person: null, after_closing: true, state: 'open' },
+      { id: 1101, kind: 'bags_short', quantity: '12', amount: null, currency: null, state: 'open', found_at: today(-1, 18), decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency: 'GHS', state: 'open', found_at: today(-1, 17, 30), decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, state: 'open', found_at: today(-2, 19), decided_by: null, decided_at: null, reason: null, charged_to: null },
     ],
+    differencePeople: [{ id: 5, name: 'Yaw Darko' }, { id: 6, name: 'Kwesi Appiah' }, { id: 72, name: 'Esi Owusu' }],
     factoryDay: { date: day(0), state: 'open', opening: 180, produced: 640, truck_loads: null, floor_count: null, open_shifts: [] },
     collections: [
       { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held', gate_load_id: 901 },
@@ -752,43 +754,53 @@ function createMockServer(options = {}) {
       const withInvoice = loads.filter(l => l.invoice !== 'waiting').reduce((s, l) => s + l.quantity, 0);
       const without = loads.filter(l => l.invoice === 'waiting').reduce((s, l) => s + l.quantity, 0);
       const expected = d.opening + d.produced - withInvoice - without - (d.truck_loads || 0);
-      return { date: d.date, state: d.state, uom: 'bags', opening: d.opening, produced: d.produced, loaded_with_invoice: withInvoice, loaded_without_invoice: without, truck_loads: d.truck_loads,
-        expected_closing: expected, floor_count: d.floor_count, difference: d.floor_count === null ? null : d.floor_count - expected,
+      // Quantities as strings, like the server (lead, 2026-12-21).
+      const s = n => (n === null || n === undefined ? null : String(n));
+      return { date: d.date, state: d.state, uom: 'bags', opening: s(d.opening), produced: s(d.produced), loaded_with_invoice: s(withInvoice), loaded_without_invoice: s(without), truck_loads: s(d.truck_loads),
+        expected_closing: s(expected), floor_count: s(d.floor_count), difference: d.floor_count === null ? null : s(d.floor_count - expected),
         open_shifts: d.open_shifts, waiting_for_invoice: data.gateLoads.filter(l => l.invoice === 'waiting').length };
     };
-    if (req.method === 'GET' && path === '/water-factory/days/today') return can.day_close ? send(200, { data: dayView() }) : forbid();
+    if (req.method === 'GET' && (path === '/water-factory/days/today' || path === `/water-factory/days/${data.factoryDay.date}`)) return can.day_close ? send(200, { data: dayView() }) : forbid();
     if (req.method === 'POST' && (m = path.match(/^\/water-factory\/days\/([\d-]+)\/close$/))) {
       return replay((capture = send) => {
         if (!can.day_close) return capture(403, { message: 'This action is unauthorized.' });
         const d = data.factoryDay;
+        if (m[1] > d.date) return capture(422, { message: 'This day has not come yet.', errors: { date: ['Future date.'] } });
         if (m[1] !== d.date) return capture(404, { message: 'Not found.' });
         if (d.state === 'closed') return capture(200, { data: dayView(), warnings: [] });
         // Closing waits for every shift (plan 13 §6.6); waiting loads carry over and do not block.
         if (d.open_shifts.length) return capture(422, { message: `Submit ${d.open_shifts.map(s => s.name).join(', ')} first: a shift is still open.`, errors: { day: ['A shift is still open.'] } });
         const count = Number(body.floor_count);
-        if (!Number.isInteger(count) || count < 0) return capture(422, { message: 'Type the bags counted on the floor.', errors: { floor_count: ['Type the bags counted on the floor.'] } });
+        if (body.floor_count === undefined || body.floor_count === '' || !Number.isInteger(count) || count < 0) return capture(422, { message: 'Type the bags counted on the floor.', errors: { floor_count: ['Type the bags counted on the floor.'] } });
         Object.assign(d, { floor_count: count, state: 'closed' });
         return capture(201, { data: dayView(), warnings: [] });
       });
     }
 
-    // ---- Differences (plan 13 §6.7): decided once, by a manager --------------
+    // ---- Differences (plan 13 §6.7, names as the lead set them) --------------
+    const decides = can.decide_differences;
     if (req.method === 'GET' && path === '/water-factory/differences') {
-      if (!can.differences) return forbid();
+      if (!decides) return forbid();
       const state = q('filter[state]');
-      return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)));
+      return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.found_at.localeCompare(b.found_at) || a.id - b.id)));
     }
+    if (req.method === 'GET' && path === '/water-factory/people') return decides ? send(200, page(data.differencePeople)) : forbid();
     if (req.method === 'POST' && (m = path.match(/^\/water-factory\/differences\/(\d+)\/decide$/))) {
       return replay((capture = send) => {
-        if (!can.differences) return capture(403, { message: 'This action is unauthorized.' });
+        if (!decides) return capture(403, { message: 'This action is unauthorized.' });
         const row = data.differences.find(x => x.id === Number(m[1]));
         if (!row) return capture(404, { message: 'Not found.' });
-        // Final: a second decision returns the row as decided (a reversal is a new row, on the web).
-        if (row.state !== 'open') return capture(200, { data: row });
-        if (body.decision === 'write_off' && !String(body.reason || '').trim()) return capture(422, { message: 'Say why it is written off.', errors: { reason: ['Say why it is written off.'] } });
-        if (body.decision === 'charge' && !row.person) return capture(422, { message: 'There is no person to charge. Write it off, or charge someone on the web.', errors: { decision: ['No person to charge.'] } });
+        // Decided once: a second call is refused (lead, 2026-12-21); a reversal is a new row on the web.
+        if (row.state !== 'open') return capture(422, { message: 'This difference is already decided.', errors: { decision: ['Already decided.'] } });
         if (!['write_off', 'charge'].includes(body.decision)) return capture(422, { message: 'Choose write off or charge.', errors: { decision: ['Choose write off or charge.'] } });
-        Object.assign(row, { state: body.decision === 'charge' ? 'charged' : 'written_off', reason: body.reason || null });
+        if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why.', errors: { reason: ['Say why.'] } });
+        let person = null;
+        if (body.decision === 'charge') {
+          if (row.kind.endsWith('_over')) return capture(422, { message: 'A surplus can only be written off.', errors: { decision: ['A surplus can only be written off.'] } });
+          person = data.differencePeople.find(x => x.id === body.charged_user_id);
+          if (!person) return capture(422, { message: 'Choose the person to charge.', errors: { charged_user_id: ['Choose the person to charge.'] } });
+        }
+        Object.assign(row, { state: body.decision === 'charge' ? 'charged' : 'written_off', reason: body.reason, charged_to: person, decided_by: { id: account.user.id, name: account.user.name }, decided_at: new Date().toISOString() });
         return capture(201, { data: row });
       });
     }

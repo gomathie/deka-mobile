@@ -36,7 +36,7 @@ export default function DayClose() {
   if (query.isPending) return <Screen header={back}><LoadingView /></Screen>;
   if (query.error) return <Screen header={back}><ErrorView error={query.error} onRetry={() => query.refetch()} /></Screen>;
   const shown = closed ?? query.data!.data.data;
-  const bags = (n: number) => t('gate.day.bags', { n: formatQuantity(n, lang) });
+  const bags = (n: string) => t('gate.day.bags', { n: formatQuantity(n, lang) });
   const title = t('gate.day.title', { date: formatDate(shown.date, lang) });
 
   async function close() {
@@ -69,7 +69,7 @@ export default function DayClose() {
   );
 
   if (shown.state === 'closed') {
-    const off = shown.difference !== null && shown.difference !== 0;
+    const off = shown.difference !== null && Number(shown.difference) !== 0;
     return (
       <Screen gap={12} header={<Header title={t('gate.day.closed')} subtitle={title} />} footer={<Button label={t('gate.done')} onPress={() => router.back()} />}>
         {figures}

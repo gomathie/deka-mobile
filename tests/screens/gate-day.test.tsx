@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import DayClose from '@/app/(app)/gate/day';
 import { setupI18n } from '@/i18n';
 
-const mockDay = { date: '2026-12-21', state: 'open', uom: 'bags', opening: 180, produced: 640, loaded_with_invoice: 400, loaded_without_invoice: 100, truck_loads: null, expected_closing: 320, floor_count: null, difference: null, open_shifts: [] as { id: number; name: string }[], waiting_for_invoice: 2 };
-const mockClose = jest.fn(async () => ({ data: { ...mockDay, state: 'closed', floor_count: 310, difference: -10 } }));
+const mockDay = { date: '2026-12-21', state: 'open', uom: 'bags', opening: '180', produced: '640', loaded_with_invoice: '400', loaded_without_invoice: '100', truck_loads: null, expected_closing: '320', floor_count: null as string | null, difference: null as string | null, open_shifts: [] as { id: number; name: string }[], waiting_for_invoice: 2 };
+const mockClose = jest.fn(async () => ({ data: { ...mockDay, state: 'closed', floor_count: '310', difference: '-10' } }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), canGoBack: () => true } }));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));

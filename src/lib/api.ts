@@ -338,8 +338,10 @@ export function createApi(session: Session) {
     /** Online only: floor count and close; refused while a shift is open (plan 13 §6.6). */
     closeDay: (date: string, body: unknown, key: string) => session.request<One<FactoryDay> & { warnings?: string[] }>(`/water-factory/days/${date}/close`, { body, key }),
     /** Open differences, oldest first: bags, finished water and money (plan 13 §6.7). */
-    differences: () => everyPage(page => get<Page<Difference>>('/water-factory/differences' + query({ 'filter[state]': 'open', sort: 'date,id', page }))),
-    /** Online only, final: write off with a reason, or charge the person the difference is on. */
+    differences: () => everyPage(page => get<Page<Difference>>('/water-factory/differences' + query({ 'filter[state]': 'open', sort: 'found_at,id', page }))),
+    /** The people a difference may be charged to (lead, 2026-12-21). */
+    differencePeople: () => everyPage(page => get<Page<Named>>('/water-factory/people' + query({ sort: 'name,id', page }))),
+    /** Online only, decided once: write off with a reason, or charge a person (`charged_user_id`); a second call is 422. */
     decideDifference: (id: number, body: unknown, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/decide`, { body, key }),
     handover: (body: unknown, key: string) => session.request<One<Handover>>('/water-factory/handovers', { body, key }),
     gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
@@ -399,16 +401,17 @@ export type WaitingLoad = {
 /** Plan 13 §6.6: the day's figures in bags, all worked out by the server; the phone only shows them. */
 export type FactoryDay = {
   date: string; state: 'open' | 'closed'; uom: string;
-  opening: number; produced: number; loaded_with_invoice: number; loaded_without_invoice: number; truck_loads: number | null;
-  expected_closing: number; floor_count: number | null; difference: number | null;
+  /** Strings, like every quantity the server sends (lead, 2026-12-21); difference is floor minus expected, negative when short. */
+  opening: string; produced: string; loaded_with_invoice: string; loaded_without_invoice: string; truck_loads: string | null;
+  expected_closing: string; floor_count: string | null; difference: string | null;
   open_shifts: Named[]; waiting_for_invoice: number;
 };
-/** Plan 13 §6.7: one list for bags, finished water and money; `source` is the server's words for where it came from. */
+/** Plan 13 §6.7, names as the lead set them (2026-12-21): bags, finished water and money. */
 export type Difference = {
   id: number; kind: 'bags_short' | 'bags_over' | 'water_short' | 'water_over' | 'money_short';
-  quantity: string | null; uom: string | null; amount: string | null; currency: string | null;
-  date: string; source: string; person: Named | null; after_closing: boolean;
-  state: 'open' | 'written_off' | 'charged';
+  quantity: string | null; amount: string | null; currency: string | null;
+  state: 'open' | 'written_off' | 'charged' | 'replaced'; found_at: string;
+  decided_by: Named | null; decided_at: string | null; reason: string | null; charged_to: Named | null;
 };
 export type HeldCollection = GateCollection & { collected_by: Named | null };
 export type Handover = { id: number; expected_amount: string; counted_amount: string; difference: string; currency: string };
