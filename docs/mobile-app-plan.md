@@ -441,4 +441,8 @@ smartphone phones a supervisor, who records the money for him. On the phone:
 "Record money" gets a "Money held by" field (the company's gate security
 people, or a typed name) only for someone with the record-for-others right;
 security's own phone records only for himself. The handover list marks
-these rows "reported by phone" so the office confirms the amount with him. Sketch: "Record money for a guard".
+these rows "reported by phone" so the office confirms the amount with him. Sketch: "Record money for a guard". Agreed with the lead: `/me` flag
+`gate_collections_for_others` shows the field; `GET
+water-factory/gate/security-people` gives the list; `POST gate/collections`
+takes `collected_by_id` or `collected_by_name`, never both; it waits offline
+with its key like security's own record.
