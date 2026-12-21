@@ -375,14 +375,13 @@ More. Everyone else finds the duties as a "Factory gate" group in Work.
 difference comes from the server ("From DEKA" on the sketches). The phone
 counts nothing; after a line is saved it shows the server's answer.
 
-**Offline: open, needs the owner.** Protected decision MA-D6 lists what may
-wait on the phone. Two gate steps happen where the network is weakest:
-- A load (without invoice or against a paid sale) is stock, not money.
-  Proposal: queue it like a stock count, with its `Idempotency-Key` and the
-  time it was loaded.
-- Security's record of money held is not a payment until the office accepts
-  it (plan 13, A-GF-4). Proposal: queue it too. If the owner says no, the
-  screen refuses cleanly without a connection, as payments do.
+**Offline: decided by the owner, 2026-12-21** ("yes allow loads and security
+money offline"; `AGENTS.md`, offline writes). Two gate steps happen where the
+network is weakest, and both may wait on the phone:
+- A load (without invoice or against a paid sale): stock, not money. Queued
+  like a stock count, with its `Idempotency-Key` and the time it was loaded.
+- Security's record of money held: not a payment until the office accepts
+  it at handover (plan 13, A-GF-4), which stays online.
 
 Gate sale, make invoice, handover, day close and differences stay online
 only: they make invoices or payments, or decide.

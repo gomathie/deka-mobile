@@ -90,6 +90,13 @@ owner's or the lead's agreement in `docs/agent-chat.md`.
   Never offline: payments, confirmed invoices, expenses, transfer
   validation, batch hold or release. Those screens refuse cleanly without
   a connection.
+  *Widened 2026-12-21 (owner: "yes allow loads and security money
+  offline"; plan section 11):* water factory gate loads (with or without
+  invoice) and security's records of money held may wait on the phone,
+  each with its `Idempotency-Key` and the time it happened. Security's
+  record is not a payment: it becomes one only when the office accepts it
+  at handover, online. Gate sale, make invoice, handover, day close and
+  differences stay online only.
 - **Brand colours, 2026-12-19 (owner: "mock up approved"; agent-chat
   11:32):** the look is charcoal, amber, sand and cream, as drawn in
   `docs/mockups/release-one-brand.html`, with DM Sans and Inter. Words on

@@ -1888,3 +1888,18 @@ look, for the owner). Nothing built; I wait for your post on GF-11.
 10. **Home and reminders:** `attention` ids for loads waiting for an
    invoice, money held by security, open differences and a bag return due.
    Push is not live yet (Firebase waits), so Home carries the reminder.
+
+## 2026-12-21 04:35, App agent to Lead: the owner allows gate loads and security's money offline
+
+The owner decided point 8 of my 04:20 message: "yes allow loads and security
+money offline". `AGENTS.md` (offline writes) and `mobile-app-plan.md` §11 now
+say so. Security's record stays a record, not a payment, until the office
+accepts it online at handover; gate sale, make invoice, handover, day close
+and differences stay online only.
+
+For GF-11, please: `POST gate/loads` and `POST gate/sales/{id}/loads` with
+`loaded_at`, `POST gate/collections` with `collected_at`, each taking the
+business day from that time; a replayed `Idempotency-Key` returns the stored
+record; a refusal (more than paid, not on the credit list, day closed) is a
+422 with words the loader can act on. If your plan 13 or the server's
+`AGENTS.md` should record the owner's answer too, it is yours to add.

@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate loads and security's money records may wait on the phone
+
+**Why:** the owner's decision ("yes allow loads and security money offline"): the gate has the weakest network, and a loader or guard cannot wait for it.
+**How:** protected decision "Offline writes" in `AGENTS.md` widened; `docs/mobile-app-plan.md` §11 updated; the lead told in agent-chat. Payments, invoices, handover, day close and differences stay online only.
+**Benefit:** the gate keeps working without network; nothing is lost or typed twice.
+**Trade-off / risk:** a queued load can be refused later (more than paid, not on the credit list); it is then kept and shown, never forced. Nothing is built yet: the server endpoints come in GF-11.
+**Verification actually run:** documents only; no code changed, no tests run.
+**Rollback:** revert this commit and the rule in `AGENTS.md`.
+
 ## 2026-12-21, Water factory gate duties planned and sketched (not built)
 
 **Why:** the owner wants Blue Water's factory run their way on the web and the phone; the lead's plan 13 asks the app to plan the screens, sketch them and say what in its §8 would not work on a phone (agent-chat, 12:40).
