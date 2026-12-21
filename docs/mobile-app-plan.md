@@ -405,3 +405,12 @@ as typed text, never a Fleet vehicle picker. A load made before the shift's
 production is recorded takes the newest batch and may take stock below
 zero; the server warns and does not refuse, so the phone has no batch field
 and shows the server's warning in words after saving.
+
+**Suggestions while typing (owner, 2026-12-21).** The registration stays
+free text, but after about 3 letters the form suggests vehicles loaded
+before, each with its driver and buyer; choosing one fills those too, and a
+new vehicle is still fine. The same works when typing a driver's or a
+buyer's name. Suggestions come from the server (so every gate phone knows
+every vehicle), and the phone keeps the last list so they work without
+network. Asked of the lead: a search of earlier loads (see agent-chat).
+Sketch: "Typing a vehicle".

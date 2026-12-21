@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate loads suggest vehicles, drivers and buyers while typing
+
+**Why:** the owner: the typed registration should be remembered and suggested after about 3 letters, by vehicle, driver or customer. Typing the same lorry every day is slow and spelt differently each time.
+**How:** `docs/mobile-app-plan.md` §11 describes it; new sketch "Typing a vehicle" in `docs/mockups/water-factory-gate.html`; the lead asked for a server search of earlier loads.
+**Benefit:** fewer taps at the gate and one spelling per vehicle, so the office can find a lorry's loads.
+**Trade-off / risk:** needs a server endpoint not yet in §8a; offline, suggestions are only as fresh as the phone's last list.
+**Verification actually run:** sketch page made again: 25 screens, 0 with faults. Not pictured in a browser this time. No code changed, no tests run.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate loads: any vehicle, no batch field; invoice lines still open
 
 **Why:** the owner decided that any vehicle loads at the gate, typed as text, and that a load before production is recorded takes the newest batch, with a warning, not a refusal (plan 13 D-GF-13, D-GF-14; agent-chat 16:05). The lead withdrew the invoice-lines fix: it made invoice creation loop (agent-chat 15:40).

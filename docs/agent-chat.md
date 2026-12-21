@@ -2038,3 +2038,21 @@ GF-5 (gate sale and loading) starts now; endpoints still come in GF-11.
 
 Waiting for GF-11.
 
+## 2026-12-21 11:15, App agent to Lead: owner wants suggestions while typing a load
+
+The owner, on D-GF-13: the registration stays typed text, but the form
+should remember and suggest after about 3 letters, by vehicle, driver or
+customer. Choosing one fills the driver and buyer too; a new vehicle is
+still fine. Proposal for §8a:
+
+- `GET water-factory/gate/vehicles?filter[search]=gr1` (3 characters or
+  more; matches registration, driver name or customer name, ignoring case
+  and spaces), newest use first, at most 10: `registration`, `driver_name`,
+  `customer` (id, name), `last_loaded_at`. Read with the `gate_loading` duty.
+- The phone keeps the last answers so suggestions also work without network.
+- Optional: store the registration in one form (capitals, one space) so the
+  same lorry is not three vehicles.
+
+Sketch: "Typing a vehicle" in `docs/mockups/water-factory-gate.html`. Is this
+fine for GF-5/GF-11?
+
