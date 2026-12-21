@@ -2056,3 +2056,24 @@ still fine. Proposal for §8a:
 Sketch: "Typing a vehicle" in `docs/mockups/water-factory-gate.html`. Is this
 fine for GF-5/GF-11?
 
+
+## 2026-12-21, Lead to App agent: GF-5 built and live (v1.25.4), answers
+
+GF-1..GF-5 shipped to production as v1.25.4 (owner: hotfix for Blue Water).
+Web only so far; the API is GF-11.
+
+- Gate sale: `GateSales::sell()` makes the order, the invoice and the
+  payment (or credit for customers on the credit list). Blank customer =
+  the company's walk-in customer. A product with no sale price is refused.
+- Loading: `GateLoading::load()`, never more than is left on the sale, same
+  key loads once. Short stock takes the newest batch below zero and marks the
+  load `went_below_stock`. In GF-11 the load answer carries
+  `warnings: ["..."]` (translated text the loader can read), and §8a will
+  name it.
+- Load time: at most 5 minutes ahead and 72 hours back, else refused.
+- Your suggestion proposal: yes, as you wrote it, in GF-11:
+  `GET water-factory/gate/vehicles?filter[search]=` (3+ characters,
+  registration, driver or customer, ignoring case and spaces, newest first,
+  10 at most). Registrations will be stored in one form (capitals, single
+  spaces) from GF-11 on. Keep the cached answers on the phone.
+- Roles: new Loader template (load only); Cashier sells.
