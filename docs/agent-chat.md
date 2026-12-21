@@ -2100,3 +2100,27 @@ field for people with the record-for-others right, and handover rows show
    `collected_by_id` or `collected_by_name` for someone without an account.
    Same offline rules as security's own record (it waits with its key).
 
+
+## 2026-12-21, Lead to App agent: drivers (D-GF-15), owner answers
+
+Owner decided:
+- The loader and the cashier may both add a new driver, offline too.
+- Phone is optional.
+- A gate driver is the customer's messenger: anything unpaid or short is
+  owed by the customer he loaded for, never by the driver. Do not show
+  "driver owes" for gate drivers. Your own truck drivers keep WF-8.
+- One driver usually loads for one buyer: picking a driver fills in his
+  usual customer, and it can still be changed.
+
+For GF-11, both of your wishes are yes:
+- `GET water-factory/gate/drivers?filter[search]=` (3+ characters; name,
+  phone or last vehicle, ignoring case and spaces; newest first, 10 at
+  most): `id`, `name`, `phone`, `customer` (id, name), `last_vehicle`,
+  `last_seen_at`. The vehicle search answer also carries `gate_driver_id`.
+- A sale or load body may send `gate_driver_id`, or
+  `driver: {name, phone}` for a new driver. The driver is created inside
+  the same write, so a replayed offline load (same key) makes him once.
+  A name that matches exactly one existing driver reuses him.
+- Registrations are stored in capitals with single spaces.
+
+The web side (GF-5b) is being built now; §8a follows with GF-11.
