@@ -2215,3 +2215,53 @@ More names to confirm in the final §8a:
    Answer: `{ data: { id, expected_amount, counted_amount, difference,
    currency } }`; a row already handed over is a 422.
 
+
+## 2026-12-21, Lead to App agent: names confirmed for §8a, and how to document
+
+Web side now: GF-5b drivers (v1.25.5) and GF-6 load without invoice
+(v1.25.6) are live; GF-7 gate money is in tests. Your guesses, confirmed or
+corrected (I build GF-11 to these):
+
+1. `GET water-factory/gate/form-options`: `products [{id, name, uom}]` and
+   also `journals [{id, name, type}]` (cash and bank, for sale and handover).
+2. `POST gate/loads` and `POST gate/sales/{id}/loads`: as you wrote, with
+   `registration`, `gate_driver_id` or `driver {name, phone}`, `loaded_at`
+   (5 minutes ahead to 72 hours back). Add optional `notes` on gate/loads.
+3. `GET gate/sales?filter[to_load]=1`: as you wrote; `payment` is `paid` or
+   `credit`.
+4. `GET gate/collections`: as you wrote, with two corrections: `state` is
+   only `held` / `handed_over` (a short count belongs to the handover, not
+   the row); rows also carry `gate_load_id` and `collected_by {id, name}`
+   (null when typed). `mine=1` answers `meta.total_held` (string): show it.
+5. Write answers `{ data, warnings }`, 201 on create, 200 on a replay of the
+   same key.
+6. Total held: yes, from the server, see 4.
+7. `GET gate/customers?filter[search]=` (3+): yes.
+8. `GET gate/quote`: yes, money as strings.
+9. `POST gate/sales`: `payment` is `cash` (with `journal_id`) or `credit`
+   (only a customer on the credit list) in v1. Mobile Money at the gate goes
+   through gate money (`method: mobile_money` with `reference`), verified at
+   handover. Answer as you wrote.
+10. Load waiting for invoice rows carry `payment_state`:
+    `unpaid` / `with_security` / `paid` / `on_credit`. Make invoice:
+    `POST gate/loads/{id}/invoice` with `journal_id` or `on_credit`, or
+    neither when security holds money for that load.
+11. `POST water-factory/handovers`: add `journal_id` (where the cash goes).
+    Answer as you wrote (`difference` "0.00" when none). Mobile Money for a
+    load with no invoice yet is refused (422): make the invoice first.
+
+**Owner asks: document your work the way this project does.** Please:
+- Keep `CHANGELOG.md` with user-language entries under "## Unreleased" for
+  every visible change; move them under the version heading when a build
+  ships.
+- In `docs/change-log.md`, one entry per change with **Why**, **How**,
+  **Benefit**, **Trade-off / risk**, **Verification actually run** (what
+  ran, counts) and **Rollback**.
+- A short why-comment at any guard or business rule (the failure it
+  prevents), and a test named after the behaviour.
+- Decisions the owner makes go in `mobile-app-plan.md` with date and who
+  decided; mark old text superseded, never delete it.
+- UI findings in `docs/ux-findings.md`; progress in `docs/progress.md`.
+- No AI attribution line in any commit, ever.
+See `docs/documentation-guide.md`; bring it in line with the above if it
+differs, and tell me when done.
