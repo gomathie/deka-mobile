@@ -3,7 +3,10 @@ import { RequestError, type Method, type RequestInit } from './session';
 // Protected decision (AGENTS.md, "Offline writes"): only these kinds may wait
 // on the phone. Payments, confirmed invoices, expenses, transfer validation and
 // batch hold or release are never queued: those screens refuse offline instead.
-export const QUEUEABLE = ['stock_count', 'shift_production'] as const;
+// Widened 2026-12-21 (owner: "yes allow loads and security money offline"):
+// a gate load and security's record of money held. Neither is a payment; the
+// office accepts security's money online at handover.
+export const QUEUEABLE = ['stock_count', 'shift_production', 'gate_load', 'gate_collection'] as const;
 export type QueueKind = (typeof QUEUEABLE)[number];
 
 export type QueueState = 'waiting' | 'refused';

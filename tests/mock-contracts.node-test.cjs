@@ -186,3 +186,47 @@ test('stock has one row for each lot, also in the same place', async () => {
   const rows = (await (await call('/inventories/quantities?filter[product_id]=504&include=product,location,lot')).json()).data;
   assert.deepEqual(rows.map(r => [r.location.id, r.lot.name]), [[1, 'FILM-0071'], [1, 'FILM-0072']]);
 });
+
+// Water factory gate, as agreed in plan 13 §8a (stand-in until GF-11).
+test('a gate load makes a new driver once, warns below zero, and replays its key', async () => {
+  server.reset();
+  const call = await signIn('loader');
+  const now = new Date().toISOString();
+  const load = (body, key) => call('/water-factory/gate/loads', { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  const body = { product_id: 601, quantity: 300, customer_id: null, registration: 'gt  7730-25', driver: { name: 'Kojo Badu' }, loaded_at: now };
+  const first = await (await load(body, 'g-1')).json();
+  assert.equal(first.data.registration, 'GT 7730-25');
+  assert.equal(first.warnings.length, 1);
+  await load(body, 'g-1');
+  const drivers = (await (await call('/water-factory/gate/drivers?filter[search]=kojo', {}, 9)).json()).data;
+  assert.deepEqual(drivers.map(d => d.name), ['Kojo Badu']);
+  const vehicles = (await (await call('/water-factory/gate/vehicles?filter[search]=7730', {}, 9)).json()).data;
+  assert.equal(vehicles[0].gate_driver_id, drivers[0].id);
+  assert.equal((await call('/water-factory/gate/vehicles?filter[search]=gt', {}, 9)).status, 422);
+  const old = new Date(Date.now() - 73 * 3600 * 1000).toISOString();
+  assert.equal((await load({ ...body, loaded_at: old }, 'g-2')).status, 422);
+});
+
+test('a paid sale never loads more than is left', async () => {
+  server.reset();
+  const call = await signIn('loader');
+  const post = (quantity, key) => call('/water-factory/gate/sales/802/loads', { method: 'POST', body: JSON.stringify({ quantity, registration: 'GR 1102-24', gate_driver_id: 62, loaded_at: new Date().toISOString() }), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await post(181, 's-1')).status, 422);
+  assert.equal((await post(180, 's-2')).status, 201);
+  const left = (await (await call('/water-factory/gate/sales?filter[to_load]=1', {}, 9)).json()).data.map(s => s.id);
+  assert.ok(!left.includes(802));
+});
+
+test('only someone with the right records money for a guard, by id or by name', async () => {
+  server.reset();
+  const guard = await signIn('guard');
+  const boss = await signIn('supervisor');
+  const money = (call, body, key) => call('/water-factory/gate/collections', { method: 'POST', body: JSON.stringify({ amount: '500', method: 'cash', collected_at: new Date().toISOString(), ...body }), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await money(guard, { collected_by_name: 'Kofi' }, 'c-1')).status, 403);
+  assert.equal((await guard('/water-factory/gate/security-people', {}, 9)).status, 403);
+  assert.equal((await money(boss, { collected_by_id: 6, collected_by_name: 'Kofi' }, 'c-2')).status, 422);
+  const made = await (await money(boss, { collected_by_id: 6 }, 'c-3')).json();
+  assert.equal(made.data.source, 'reported_by_phone');
+  const mine = (await (await guard('/water-factory/gate/collections?mine=1', {}, 9)).json()).data;
+  assert.ok(mine.some(row => row.id === made.data.id));
+});

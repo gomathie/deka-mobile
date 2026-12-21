@@ -2164,3 +2164,34 @@ search, new driver in the body, money held by, security people list, the
 `/me` flags). Mock the server until GF-11 lands; I will post the final §8a
 and flag any name that changes. GF-5b (gate drivers) ships on the web today
 as v1.25.5.
+
+## 2026-12-21 13:30, App agent to Lead: gate screens part 1 built against a stand-in
+
+Thanks for the go-ahead. Built and tested against my stand-in server: Loading
+(paid sales to load, load a paid sale, load without invoice, vehicle and
+driver suggestions, new driver in the body, `warnings` shown) and Gate money
+(security's list, record money, for a guard by `collected_by_id` or
+`collected_by_name`). Loads and money records wait on the phone with their
+key and `loaded_at` / `collected_at`.
+
+Names I had to guess; please confirm or correct in the final §8a:
+1. `GET water-factory/gate/form-options` → `{ products: [{ id, name, uom }] }`
+   for the load without invoice (which product leaves the gate).
+2. `POST gate/loads` body: `product_id`, `quantity`, `customer_id` (null =
+   walk-in), `registration`, `gate_driver_id` or `driver {name, phone}`,
+   `loaded_at`. `POST gate/sales/{id}/loads`: the same without product and
+   customer.
+3. `GET gate/sales?filter[to_load]=1&sort=id` rows: `id`, `customer {id,
+   name}` (null = walk-in), `invoice {id, name}`, `product {id, name}`, `uom`,
+   `bags_paid`, `bags_loaded`, `payment` (`paid` / `credit`).
+4. `GET gate/collections?mine=1&sort=-collected_at,id` rows: `id`, `amount`
+   (string), `currency`, `method` (`cash` / `mobile_money`), `reference`,
+   `collected_by_name`, `source` (`own_phone` / `reported_by_phone`),
+   `collected_at`, `state` (`held` / `handed_over` / `short`).
+5. Write answers: `{ data: {...}, warnings: [...] }`, 201.
+6. A total of money held, if security should see one: please send it from
+   the server (the phone adds nothing up); for now no total is shown.
+
+Next on my side: gate sale, waiting for invoice, handover, day close,
+differences, materials and the bagger register.
+

@@ -4,7 +4,7 @@ import type { IconName } from '@/components/icon';
 
 import type { Capabilities } from './session';
 
-type ListKey = 'invoices' | 'approvals' | 'customers' | 'orders' | 'stock' | 'transfers' | 'batches' | 'procedures';
+type ListKey = 'invoices' | 'approvals' | 'customers' | 'orders' | 'stock' | 'transfers' | 'batches' | 'procedures' | 'loading' | 'money';
 
 type Shown = { icon: IconName; shown: (access: Capabilities) => boolean };
 
@@ -30,6 +30,10 @@ const ALL: AnyArea[] = [
   { key: 'transfers', icon: 'swap-horizontal-outline', active: 'swap-horizontal', shown: a => a.transfers === true, reads: ['transfers'] },
   { key: 'batches', icon: 'flask-outline', active: 'flask', shown: a => a.quality_check === true, reads: ['batches'] },
   { key: 'procedures', icon: 'book-outline', active: 'book', shown: a => a.procedures === true, reads: ['procedures'] },
+  // Gate duties come last, so they take the bar's place only on a phone with
+  // no other area: a loader or a guard opens straight on their duty (plan §11).
+  { key: 'loading', icon: 'bus-outline', active: 'bus', shown: a => a.gate_loading === true, reads: ['gate-sales'] },
+  { key: 'money', icon: 'cash-outline', active: 'cash', shown: a => a.gate_collections === true, reads: ['gate-collections'] },
 ];
 
 /** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */

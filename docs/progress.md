@@ -1,5 +1,11 @@
 # Mobile app progress and handover
 
+## 2026-12-21, afternoon: gate screens, part 1
+
+- Owner's go-ahead: gate screens built against the stand-in server. Done: Loading (paid sales, load without invoice, vehicle and driver suggestions, new driver) and Gate money (list, record, for a guard). Loads and money records wait on the phone without network.
+- Try it: sign in as `loader`, `guard` or `supervisor` (password `example-only`) on the practice copy (port 8083).
+- Next: gate sale, waiting for invoice, handover, day close, differences, materials, bagger register. Then GF-11: check every name against the lead's final §8a.
+
 ## 2026-12-21: production read in the test company; gate duties planned
 
 - Production (company 10 only, the lead's company-10 administrator in `.env.local`): every screen's reads answer. Three faults fixed (virtual stock places, invoice days, invoice line name). Two wait for the server: invoice lines on the invoice screen, and today's orders. Details: change-log and `docs/api-gaps.md`, same day.

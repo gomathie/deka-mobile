@@ -51,6 +51,23 @@ const USERS = {
     companies: [9],
     capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, inventory: true, stock_count: true } },
   },
+  // Water factory gate (plan 13): phones with one duty, and a supervisor who
+  // may record money for a guard without a smartphone (D-GF-16).
+  loader: {
+    user: { id: 5, name: 'Yaw Darko', email: 'loader@example.test', username: 'loader', language: 'en' },
+    companies: [9],
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, gate_loading: true } },
+  },
+  guard: {
+    user: { id: 6, name: 'Kwesi Appiah', email: 'guard@example.test', username: 'guard', language: 'en' },
+    companies: [9],
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, gate_collections: true, gate_collections_for_others: false } },
+  },
+  supervisor: {
+    user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
+    companies: [9],
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true } },
+  },
 };
 
 // `/me` says only whether someone approves anything (a boolean); which kinds is
@@ -166,6 +183,28 @@ function seed() {
           moves: [{ id: 701, product_id: 501, product: { id: 501, name: 'Packing tape' }, product_uom_qty: 12, quantity: 12, uom: { name: 'rolls' } }] },
       ],
     },
+    // Water factory gate (company 9). Made-up people, lorries and money.
+    gateProducts: [{ id: 601, name: 'Sachet water, 500 ml (bag of 30)', uom: 'bags' }],
+    gateSales: [
+      { id: 801, customer: { id: 44, name: 'Golden Gate Hotel' }, invoice: { id: 2601, name: 'INV-260007' }, product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, uom: 'bags', bags_paid: 200, bags_loaded: 0, payment: 'paid' },
+      { id: 802, customer: { id: 45, name: 'Adom Mini Mart' }, invoice: { id: 2602, name: 'INV-260008' }, product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, uom: 'bags', bags_paid: 300, bags_loaded: 120, payment: 'paid' },
+      { id: 803, customer: { id: 46, name: 'Sunrise School Canteen' }, invoice: null, product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, uom: 'bags', bags_paid: 150, bags_loaded: 0, payment: 'credit' },
+    ],
+    gateDrivers: [
+      { id: 61, name: 'Kwame Asare', phone: '024 555 0101', customer: null, last_vehicle: 'GR 1187-25', last_seen_at: today(-1, 10) },
+      { id: 62, name: 'Yaw Boateng', phone: null, customer: { id: 45, name: 'Adom Mini Mart' }, last_vehicle: 'GR 1102-24', last_seen_at: today(-3, 15) },
+    ],
+    gateLoads: [
+      { id: 901, registration: 'GR 1187-25', gate_driver_id: 61, customer: null, quantity: 100, loaded_at: today(-1, 10, 42) },
+      { id: 902, registration: 'GR 1102-24', gate_driver_id: 62, customer: { id: 45, name: 'Adom Mini Mart' }, quantity: 60, loaded_at: today(-3, 15, 10) },
+    ],
+    gateStock: 250,
+    securityPeople: [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }],
+    collections: [
+      { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held' },
+      { id: 952, user: 6, amount: '300.00', currency: 'GHS', method: 'mobile_money', reference: 'MM-4471', collected_by_name: null, source: 'own_phone', collected_at: today(-1, 12, 15), state: 'held' },
+      { id: 953, user: 6, amount: '600.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(-1, 8, 5), state: 'handed_over' },
+    ],
     orders: [
       { id: 102, reference: 'MO/2026/0102', product: { id: 602, name: 'Bottled water, 750 ml (pack of 12)' }, quantity: 300, quantity_done: 180, uom: 'packs', state: 'progress', scheduled_at: today(-1, 14) },
       { id: 104, reference: 'MO/2026/0104', product: { id: 601, name: 'Sachet water, 500 ml (bag of 30)' }, quantity: 1200, quantity_done: 540, uom: 'bags', state: 'progress', scheduled_at: today(0, 6) },
@@ -500,6 +539,129 @@ function createMockServer(options = {}) {
           return capture(200, { data: transfer });
         });
       }
+    }
+
+    // ---- Water factory gate (plan 13 §8a; stand-in until GF-11) ------------
+    const plain = text => String(text || '').toLowerCase().replace(/\s+/g, '');
+    const tidyReg = text => String(text || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const gateTime = (value, field) => {
+      const at = Date.parse(value || '');
+      if (!Number.isFinite(at)) return `The ${field} field is required.`;
+      if (at > Date.now() + 5 * 60 * 1000) return 'This time is in the future. Check the phone\'s clock.';
+      if (at < Date.now() - 72 * 3600 * 1000) return 'This is more than 72 hours old. Ask the office to enter it on the web.';
+      return null;
+    };
+    // A driver by id, or a new one by name; a name that matches one driver reuses him (lead, 2026-12-21).
+    const gateDriver = () => {
+      if (body.gate_driver_id) return data.gateDrivers.find(d => d.id === body.gate_driver_id) || 'missing';
+      const name = String(body.driver?.name || '').trim();
+      if (!name) return null;
+      const same = data.gateDrivers.filter(d => plain(d.name) === plain(name));
+      if (same.length === 1) return same[0];
+      const made = { id: 60 + data.gateDrivers.length + 10, name, phone: body.driver.phone || null, customer: null, last_vehicle: null, last_seen_at: null };
+      data.gateDrivers.push(made);
+      return made;
+    };
+    const gateLoad = (capture, { customer, quantity }) => {
+      const problem = gateTime(body.loaded_at, 'loaded at');
+      if (problem) return capture(422, { message: problem, errors: { loaded_at: [problem] } });
+      if (!body.registration) return capture(422, { message: 'Type the vehicle number.', errors: { registration: ['Type the vehicle number.'] } });
+      const driver = gateDriver();
+      if (driver === 'missing') return capture(422, { message: 'This driver is not in DEKA.', errors: { gate_driver_id: ['This driver is not in DEKA.'] } });
+      const registration = tidyReg(body.registration);
+      if (driver) Object.assign(driver, { last_vehicle: registration, last_seen_at: body.loaded_at, customer: driver.customer || customer });
+      const load = { id: 900 + data.gateLoads.length + 1, registration, gate_driver_id: driver ? driver.id : null, customer, quantity, loaded_at: body.loaded_at };
+      data.gateLoads.push(load);
+      data.gateStock -= quantity;
+      // Short stock takes the newest batch below zero and warns; it does not refuse (D-GF-14).
+      const warnings = data.gateStock < 0 ? [`Stock went below zero (${data.gateStock} bags). Record the shift's production soon.`] : [];
+      return capture(201, { data: load, warnings });
+    };
+    if (path.startsWith('/water-factory/gate/')) {
+      const sub = path.slice('/water-factory/gate'.length);
+      const loads = can.gate_loading, money = can.gate_collections;
+      if (req.method === 'GET' && sub === '/form-options') return loads ? send(200, { data: { products: data.gateProducts } }) : forbid();
+      if (req.method === 'GET' && sub === '/sales') {
+        if (!loads) return forbid();
+        const rows = q('filter[to_load]') ? data.gateSales.filter(x => x.bags_loaded < x.bags_paid) : data.gateSales;
+        return send(200, page(rows));
+      }
+      if (req.method === 'GET' && sub === '/vehicles') {
+        if (!loads) return forbid();
+        const term = plain(q('filter[search]'));
+        if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
+        const seen = new Map();
+        [...data.gateLoads].sort((a, b) => b.loaded_at.localeCompare(a.loaded_at)).forEach(l => {
+          const driver = data.gateDrivers.find(d => d.id === l.gate_driver_id);
+          const match = [l.registration, driver?.name, l.customer?.name].some(v => plain(v).includes(term));
+          if (match && !seen.has(l.registration)) seen.set(l.registration, { registration: l.registration, driver_name: driver?.name || null, gate_driver_id: driver?.id || null, customer: l.customer, last_loaded_at: l.loaded_at });
+        });
+        return send(200, { data: [...seen.values()].slice(0, 10) });
+      }
+      if (req.method === 'GET' && sub === '/drivers') {
+        if (!loads) return forbid();
+        const term = plain(q('filter[search]'));
+        if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
+        const rows = data.gateDrivers.filter(d => [d.name, d.phone, d.last_vehicle].some(v => plain(v).includes(term)))
+          .sort((a, b) => String(b.last_seen_at).localeCompare(String(a.last_seen_at)));
+        return send(200, { data: rows.slice(0, 10) });
+      }
+      if (req.method === 'POST' && (m = sub.match(/^\/sales\/(\d+)\/loads$/))) {
+        return replay((capture = send) => {
+          if (!loads) return capture(403, { message: 'This action is unauthorized.' });
+          const sale = data.gateSales.find(x => x.id === Number(m[1]));
+          if (!sale) return capture(404, { message: 'Not found.' });
+          const quantity = Number(body.quantity);
+          if (!(quantity > 0)) return capture(422, { message: 'Type the number of bags.', errors: { quantity: ['Type the number of bags.'] } });
+          if (sale.bags_loaded + quantity > sale.bags_paid) {
+            const left = sale.bags_paid - sale.bags_loaded;
+            return capture(422, { message: `Only ${left} bags are left on this sale. Ask the office to add to the sale first.`, errors: { quantity: [`Only ${left} bags are left on this sale.`] } });
+          }
+          const result = gateLoad(capture, { customer: sale.customer, quantity });
+          sale.bags_loaded += quantity;
+          return result;
+        });
+      }
+      if (req.method === 'POST' && sub === '/loads') {
+        return replay((capture = send) => {
+          if (!loads) return capture(403, { message: 'This action is unauthorized.' });
+          const quantity = Number(body.quantity);
+          if (!data.gateProducts.some(x => x.id === body.product_id)) return capture(422, { message: 'Choose the product.', errors: { product_id: ['Choose the product.'] } });
+          if (!(quantity > 0)) return capture(422, { message: 'Type the number of bags.', errors: { quantity: ['Type the number of bags.'] } });
+          const customer = body.customer_id ? { id: body.customer_id, name: (data.gateSales.find(x => x.customer?.id === body.customer_id) || {}).customer?.name || 'Customer' } : null;
+          return gateLoad(capture, { customer, quantity });
+        });
+      }
+      if (req.method === 'GET' && sub === '/security-people') return can.gate_collections_for_others ? send(200, page(data.securityPeople)) : forbid();
+      if (req.method === 'GET' && sub === '/collections') {
+        if (!money) return forbid();
+        const rows = data.collections.filter(x => x.user === account.user.id).sort((a, b) => b.collected_at.localeCompare(a.collected_at) || a.id - b.id);
+        return send(200, page(rows));
+      }
+      if (req.method === 'POST' && sub === '/collections') {
+        return replay((capture = send) => {
+          if (!money) return capture(403, { message: 'This action is unauthorized.' });
+          const forOther = body.collected_by_id !== undefined || body.collected_by_name !== undefined;
+          if (forOther && !can.gate_collections_for_others) return capture(403, { message: 'You may record money only for yourself.' });
+          if (body.collected_by_id !== undefined && body.collected_by_name !== undefined) return capture(422, { message: 'Choose the guard or type his name, not both.', errors: { collected_by_id: ['Choose the guard or type his name, not both.'] } });
+          if (body.collected_by_id !== undefined && !data.securityPeople.some(x => x.id === body.collected_by_id)) return capture(422, { message: 'This person is not gate security.', errors: { collected_by_id: ['This person is not gate security.'] } });
+          if (!(Number(body.amount) > 0)) return capture(422, { message: 'Type the amount.', errors: { amount: ['Type the amount.'] } });
+          if (!['cash', 'mobile_money'].includes(body.method)) return capture(422, { message: 'Choose cash or mobile money.', errors: { method: ['Choose cash or mobile money.'] } });
+          if (body.method === 'mobile_money' && !body.reference) return capture(422, { message: 'Type the reference.', errors: { reference: ['Type the reference.'] } });
+          const problem = gateTime(body.collected_at, 'collected at');
+          if (problem) return capture(422, { message: problem, errors: { collected_at: [problem] } });
+          const person = body.collected_by_id !== undefined ? data.securityPeople.find(x => x.id === body.collected_by_id) : null;
+          const row = {
+            id: 950 + data.collections.length + 1, user: person ? person.id : account.user.id,
+            amount: Number(body.amount).toFixed(2), currency: 'GHS', method: body.method, reference: body.reference || null,
+            collected_by_name: forOther ? (person ? person.name : body.collected_by_name) : null,
+            source: forOther ? 'reported_by_phone' : 'own_phone', collected_at: body.collected_at, state: 'held',
+          };
+          data.collections.push(row);
+          return capture(201, { data: row });
+        });
+      }
+      return send(404, { message: 'Not found.' });
     }
 
     // ---- Manufacturing ----------------------------------------------------

@@ -347,9 +347,11 @@ drivers" and section 4's milestone order where they differ.
 ## 11. Later release: water factory gate duties (2026-12-21)
 
 From the owner's factory workflow (`docs/water-factory-workflow.md`) and the
-lead's plan (`docs/water-factory-gate-plan.md`, server plan 13). **Not
-built and not started:** the endpoints come in the server's package GF-11,
-and nothing is built against them before the lead posts that they exist.
+lead's plan (`docs/water-factory-gate-plan.md`, server plan 13). **Being
+built against the stand-in server (owner's go-ahead, 2026-12-21)** until the
+server's package GF-11 brings the endpoints. Built: Loading and Gate money.
+Next: gate sale, waiting for invoice, handover, day close, differences,
+materials, bagger register.
 Sketch: `docs/mockups/water-factory-gate.html` (24 screens, the approved
 look, not yet approved itself).
 

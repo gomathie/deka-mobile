@@ -306,10 +306,54 @@ export function createApi(session: Session) {
     procedures: (search: string) => get<{ data: ProcedureSummary[] }>('/procedures' + query({ 'filter[search]': search })),
     procedure: (id: number) => get<One<Procedure>>(`/procedures/${id}`),
 
+    gateSalesToLoad: () => everyPage(page => get<Page<GateSaleToLoad>>('/water-factory/gate/sales' + query({ 'filter[to_load]': 1, sort: 'id', page }))),
+    gateFormOptions: () => get<One<GateFormOptions>>('/water-factory/gate/form-options'),
+    gateVehicles: (search: string) => get<{ data: GateVehicle[] }>('/water-factory/gate/vehicles' + query({ 'filter[search]': search })),
+    gateDrivers: (search: string) => get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[search]': search })),
+    gateSecurityPeople: () => everyPage(page => get<Page<Named>>('/water-factory/gate/security-people' + query({ sort: 'name,id', page }))),
+    gateCollections: () => everyPage(page => get<Page<GateCollection>>('/water-factory/gate/collections' + query({ mine: 1, sort: '-collected_at,id', page }))),
+    gateSaleLoadPath: (saleId: number) => `/water-factory/gate/sales/${saleId}/loads`,
+    gateLoadPath: '/water-factory/gate/loads',
+    gateCollectionPath: '/water-factory/gate/collections',
+    /** A gate write sent now, to read the server's warnings; offline it goes to the outbox instead (lib/gate). */
+    gateWrite: (path: string, body: unknown, key: string) => session.request<GateWritten>(path, { body, key }),
+
     registerDevice: (platform: string, token: string) =>
       session.device<One<{ id: number }>>({ body: { platform, token } }),
     removeDevice: (id: number) => session.device({ method: 'DELETE', id }),
   };
 }
+
+
+// ---- Water factory gate (plan 13 §8a; built against the stand-in server
+// until GF-11, owner's go-ahead 2026-12-21). Names follow the agreed §8a.
+type Named = { id: number; name: string };
+export type GateSaleToLoad = {
+  id: number;
+  customer: Named | null;
+  invoice: { id: number; name: string } | null;
+  product: Named | null;
+  uom?: string | null;
+  bags_paid: number;
+  bags_loaded: number;
+  /** "credit" for a customer on the credit list (D-GF-5). */
+  payment: 'paid' | 'credit';
+};
+export type GateVehicle = { registration: string; driver_name: string | null; gate_driver_id: number | null; customer: Named | null; last_loaded_at: string | null };
+export type GateDriver = { id: number; name: string; phone: string | null; customer: Named | null; last_vehicle: string | null; last_seen_at: string | null };
+export type GateFormOptions = { products: (Named & { uom?: string | null })[] };
+export type GateCollection = {
+  id: number;
+  amount: string;
+  currency?: string;
+  method: 'cash' | 'mobile_money';
+  reference?: string | null;
+  collected_by_name?: string | null;
+  source?: 'own_phone' | 'reported_by_phone';
+  collected_at: string;
+  state: 'held' | 'handed_over' | 'short';
+};
+/** What a gate write answers: the stored record, and the server's warnings in words. */
+export type GateWritten = { data: { id: number }; warnings?: string[] };
 
 export type Api = ReturnType<typeof createApi>;

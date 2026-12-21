@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate screens, part 1: loading and security's money (against the stand-in server)
+
+**Why:** the owner's go-ahead (agent-chat, "go ahead (owner)"): build the gate screens now against what was agreed (plan 13 §8a and this chat), with a stand-in server until GF-11. Loading and money come first: they are the two duties that may wait on the phone.
+**How:** two duty areas, Loading and Gate money, last in `src/lib/areas.ts`, so a loader-only or guard-only phone has its duty in the bar and nobody else loses a menu. Screens: `(tabs)/loading.tsx` (paid sales ready to load), `gate/sale/[id].tsx` (load a paid sale, Route A), `gate/load.tsx` (load without invoice, Route B), `(tabs)/money.tsx` (money held, also earlier days) and `gate/money.tsx` (record money, for oneself or, with `gate_collections_for_others`, for a guard by list or typed name). `SuggestField` suggests vehicles and drivers after 3 letters and keeps each search for offline use; a typed new driver goes in the load body. `saveGateWrite` (`src/lib/gate.ts`) sends at once online, so the loader reads the server's `warnings`, and keeps the write in the outbox with its key and time when the network fails (`gate_load`, `gate_collection` added to `QUEUEABLE`, as the protected decision allows). Capabilities for every duty flag. Seven languages. The stand-in server has the gate endpoints and users `loader`, `guard`, `supervisor`.
+**Benefit:** the two offline duties can be tried on a phone today; GF-11 should mostly mean checking names.
+**Trade-off / risk:** built ahead of the real API: some names are the app's guess until §8a is final (form-options for the gate products, list fields and sorts; asked in agent-chat). No totals are shown: the phone adds nothing up. A load replayed later from the outbox loses its warnings (only the server keeps them). Sale, invoice, handover, day close, differences, materials and bagger register are not built yet. The "Money" choice of the sketch (security has it / not paid) is left out until the API has it.
+**Verification actually run:** `npx jest` in two parts: 20 + 19 suites, 93 + 134 passed (new: `tests/gate.test.ts`, `tests/load-party.test.ts`, `tests/screens/gate-money.test.tsx`, one in `tests/areas.test.ts`). `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. `npm run test:integration`: 17 passed (three new gate contracts). Not run: a phone, the real server (GF-11 not there).
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate plan: drivers added at the gate, offline too
 
 **Why:** the owner's answers on gate drivers and the lead's yes to the driver search and create-on-load (agent-chat, after 11:50).

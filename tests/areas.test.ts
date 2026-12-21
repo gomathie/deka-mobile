@@ -32,3 +32,11 @@ it('never offers what the server did not allow', () => {
 it('never gives the expense form a menu of its own', () => {
   expect(split({ expenses: true })).toEqual({ bar: undefined, areas: ['expenses'] });
 });
+
+// Why: a loader or a guard uses the phone for one duty only; the app opens
+// on it (plan §11). Gate duties come last, so nobody else loses their menu.
+it('gives a loader-only or guard-only phone its duty in the bar', () => {
+  expect(split({ gate_loading: true })).toEqual({ bar: 'loading', areas: ['loading'] });
+  expect(split({ gate_collections: true })).toEqual({ bar: 'money', areas: ['money'] });
+  expect(split({ manufacturing: true, gate_loading: true, gate_collections: true }).bar).toBe('orders');
+});

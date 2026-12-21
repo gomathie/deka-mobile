@@ -14,6 +14,18 @@ export type Capabilities = {
   manufacturing?: boolean;
   quality_check?: boolean;
   procedures?: boolean;
+  // Water factory gate, one flag per duty (plan 13 §8, lead 2026-12-21).
+  materials?: boolean;
+  bagger_register?: boolean;
+  gate_sale?: boolean;
+  gate_loading?: boolean;
+  invoice_waiting?: boolean;
+  gate_collections?: boolean;
+  /** May record money for a guard who has no smartphone (D-GF-16). */
+  gate_collections_for_others?: boolean;
+  handover?: boolean;
+  day_close?: boolean;
+  differences?: boolean;
 };
 
 export type Profile = {

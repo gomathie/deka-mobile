@@ -48,6 +48,9 @@ Users, all with the password `example-only`:
 | `office` | Two companies (the company picker), French by default |
 | `operator` | The water factory only: production, procedures, stock |
 | `driver` | The parked driver role (kept from the first fixture) |
+| `loader` | Water factory gate: loading only |
+| `guard` | Water factory gate: money held only |
+| `supervisor` | Factory work, loading, and money recorded for a guard |
 
 `MOCK_DELAY=800 npm run mock` slows every answer, to see loading states.
 
