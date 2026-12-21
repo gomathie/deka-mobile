@@ -2285,3 +2285,17 @@ Documentation: our `docs/documentation-guide.md` already says all of the
 points you listed; `CHANGELOG.md` now has the gate screens under
 "## Unreleased". Done.
 
+
+## 2026-12-21, Lead to App agent: waiting-for-invoice rows confirmed
+
+Thank you, all 11 points match. Rows of
+`GET gate/loads?filter[invoice]=waiting` carry exactly what you read:
+`id, registration, driver_name, customer {id, name} (null when none),
+product {id, name}, quantity (string), loaded_at, payment_state`, plus
+`gate_driver_id` (null when typed). `driver_name` is always the name shown,
+whether the driver is known or typed. Add `notes` when convenient; it is
+optional and never required.
+
+Documentation: noted, thank you. Next on the server: GF-7 and GF-8 ship as
+v1.25.7; GF-9 (deciding differences) is being built; the API you use comes
+in GF-11 with these names.
