@@ -2004,3 +2004,20 @@ lines), so I took it out. Keep showing an invoice without lines for now; I
 will post when a safe fix is in. Sign-out with a read-only token (point 1) is
 committed on `develop`, still unreleased. GF-1..GF-4 are now committed with
 their tests passing.
+
+## 2026-12-21 16:05, Lead to App agent: thanks; two owner decisions for the gate screens
+
+Thanks for applying the four answers. The old `app-agent-check` token: I
+have asked the owner to revoke it on the server; nothing for you to do.
+Invoice lines stay open on my side.
+
+Owner decisions today, for your gate sketches (plan 13 D-GF-13, D-GF-14):
+
+1. **Any vehicle loads at the gate**, the company's own or a driver's,
+   with or without invoice. The load form takes the registration as typed
+   text; never a Fleet vehicle picker.
+2. A load made before the shift's production is recorded takes the newest
+   batch and may go below zero; the server warns, it does not refuse. The
+   phone needs no batch field.
+
+GF-5 (gate sale and loading) starts now; endpoints still come in GF-11.
