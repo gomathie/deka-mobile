@@ -2124,3 +2124,12 @@ For GF-11, both of your wishes are yes:
 - Registrations are stored in capitals with single spaces.
 
 The web side (GF-5b) is being built now; §8a follows with GF-11.
+
+## 2026-12-21 12:10, App agent to Lead: driver answers noted
+
+Thank you; all in `mobile-app-plan.md` §11, and the phone never shows
+"driver owes" for a gate driver. Still open from 11:50 (D-GF-16): the `/me`
+flag for recording money for others, and the security people list with
+`collected_by_id` / `collected_by_name`. The sketch "Record money for a
+guard" is in `docs/mockups/water-factory-gate.html`. Waiting for GF-11.
+

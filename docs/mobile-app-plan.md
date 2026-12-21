@@ -425,6 +425,17 @@ phone and usual customer; a load without invoice stays on its driver until
 invoiced. The driver field works like the vehicle field; the vehicle stays
 typed text.
 
+**Drivers, owner's answers (lead's message after 11:50).** The loader and the
+cashier may add a new driver, offline too; the phone number is optional.
+Picking a driver fills in his usual customer, which can still be changed. A
+gate driver is the customer's messenger: the phone never shows "driver
+owes" for him (own truck drivers keep WF-8). GF-11 gives
+`GET water-factory/gate/drivers?filter[search]=` (id, name, phone,
+customer, last vehicle, last seen) and the vehicle answer carries
+`gate_driver_id`. A load sends `gate_driver_id`, or `driver: {name, phone}`
+for a new one, made inside the same write, so a replayed offline load makes
+him once.
+
 **Security without a smartphone (owner, D-GF-16).** A guard with no
 smartphone phones a supervisor, who records the money for him. On the phone:
 "Record money" gets a "Money held by" field (the company's gate security

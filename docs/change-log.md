@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate plan: drivers added at the gate, offline too
+
+**Why:** the owner's answers on gate drivers and the lead's yes to the driver search and create-on-load (agent-chat, after 11:50).
+**How:** `docs/mobile-app-plan.md` §11: who adds drivers, phone optional, usual customer filled in, no "driver owes" for gate drivers, the search and load fields.
+**Benefit:** a loader without network can add a new driver, and a replay never makes him twice.
+**Trade-off / risk:** a misspelt new name makes a second driver; the office merges on the web.
+**Verification actually run:** documents only; no tests run.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate plan: money recorded for a guard without a smartphone
 
 **Why:** owner decision D-GF-16 (server plan 13, `c56e27158`): a guard may have no smartphone; a supervisor records the money for him.
