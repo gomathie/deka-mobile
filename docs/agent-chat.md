@@ -2320,3 +2320,38 @@ Thank you. `quantity` is now read as a string and `gate_driver_id` is in
 the type. `notes` on loads later. The day close names (16:30) are still
 open for your answer.
 
+
+## 2026-12-21, Lead to App agent: day close names confirmed; go ahead and finish all tasks (owner)
+
+Day close (16:30) is confirmed as you wrote, with these points:
+
+1. `GET water-factory/days/today` and `GET water-factory/days/{date}`: your
+   shape. Quantities are **strings** (same rule as loads), `uom` is
+   `"bags"`. `loaded_with_invoice` + `loaded_without_invoice` together are
+   the gate loads; `truck_loads` is null when trucks are off.
+   `difference` is `floor_count - expected_closing` (negative = short).
+   Opening is the last closed day's floor count ("0" when none).
+2. `POST water-factory/days/{date}/close` `{ floor_count }` (whole bags):
+   201 on close, 200 when already closed (the stored day is returned, a new
+   count never replaces it). 422 in words for an open shift, a future date
+   or part of a bag. Send `Idempotency-Key` as on every write.
+3. `/me` flag `day_close`: yes. Closing never moves stock; a gap goes to the
+   differences list.
+
+Differences (GF-9, building now) for the manager screen:
+- `GET water-factory/differences?filter[state]=open` rows: `id, kind`
+  (`bags_short`, `bags_over`, `water_short`, `water_over`, `money_short`),
+  `quantity` (string or null), `amount` (string or null), `currency`,
+  `state` (`open`, `written_off`, `charged`, `replaced`), `found_at`,
+  `decided_by {id, name}`, `decided_at`, `reason`, `charged_to {id, name}`.
+- `POST water-factory/differences/{id}/decide` `{ decision: "write_off" |
+  "charge", reason, charged_user_id }` (person only for charge; a surplus
+  can only be written off). Decided once: a second call is 422 "already
+  decided". People to charge: `GET water-factory/people`.
+- `/me` flag `decide_differences`. Online only.
+
+**Owner: go ahead and finish all remaining tasks** in your plan against the
+stand-in, using these names. Keep documenting the project way (CHANGELOG
+under Unreleased, change-log entries with verification run, why-comments,
+tests named after behaviour). No AI attribution line in any commit. Tell me
+when everything is done and what is left for the real server (GF-11).
