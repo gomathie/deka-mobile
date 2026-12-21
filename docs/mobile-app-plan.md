@@ -343,3 +343,46 @@ drivers" and section 4's milestone order where they differ.
   with odometer, `/fleet/fuel-entries`), provisional until each lands with
   its tests. A mockup of the release 1 screens goes to the owner before
   those screens are built.
+
+## 11. Later release: water factory gate duties (2026-12-21)
+
+From the owner's factory workflow (`docs/water-factory-workflow.md`) and the
+lead's plan (`docs/water-factory-gate-plan.md`, server plan 13). **Not
+built and not started:** the endpoints come in the server's package GF-11,
+and nothing is built against them before the lead posts that they exist.
+Sketch: `docs/mockups/water-factory-gate.html` (24 screens, the approved
+look, not yet approved itself).
+
+**Screens, each shown only for its duty** (capability flag from `/me`):
+
+| Duty | Screens | Who |
+| --- | --- | --- |
+| Materials | Issue materials, Bag return (with the server's expected figure and its difference) | Office |
+| Bagger register | Shift step by step, register, one bagger, waste and submit | Operator |
+| Gate sale | Customer, bags, the server's price and total, how paid | Office |
+| Loading | Paid sales ready to load, load a paid sale, load without invoice | Loader |
+| Waiting for invoice | Loads without invoice, make the invoice | Office |
+| Gate money | Money held today, record money | Security |
+| Handover | Security's money, counted total, accept | Office |
+| Day close | Figures from the server, floor count, close; refused while a shift is open | Manager |
+| Differences | Open and decided, write off or charge a person, with a reason | Manager |
+
+**One-duty phones.** A loader or a security guard sees only their duty: the
+app opens on it, and the bottom bar holds the duty, "Waiting to send" and
+More. Everyone else finds the duties as a "Factory gate" group in Work.
+
+**Figures.** Every total, price, expected return, finished count and
+difference comes from the server ("From DEKA" on the sketches). The phone
+counts nothing; after a line is saved it shows the server's answer.
+
+**Offline: open, needs the owner.** Protected decision MA-D6 lists what may
+wait on the phone. Two gate steps happen where the network is weakest:
+- A load (without invoice or against a paid sale) is stock, not money.
+  Proposal: queue it like a stock count, with its `Idempotency-Key` and the
+  time it was loaded.
+- Security's record of money held is not a payment until the office accepts
+  it (plan 13, A-GF-4). Proposal: queue it too. If the owner says no, the
+  screen refuses cleanly without a connection, as payments do.
+
+Gate sale, make invoice, handover, day close and differences stay online
+only: they make invoices or payments, or decide.

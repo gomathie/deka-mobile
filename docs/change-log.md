@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Water factory gate duties planned and sketched (not built)
+
+**Why:** the owner wants Blue Water's factory run their way on the web and the phone; the lead's plan 13 asks the app to plan the screens, sketch them and say what in its §8 would not work on a phone (agent-chat, 12:40).
+**How:** `docs/mobile-app-plan.md` §11 (screens per duty, one-duty phones, figures only from the server, the offline question); `docs/mockups/water-factory-gate.html` (24 screens in the approved look); ten points on §8 in agent-chat.
+**Benefit:** the endpoints can still change cheaply, before the server builds them.
+**Trade-off / risk:** nothing is built: the endpoints do not exist yet. Queuing loads and security's money records offline changes protected decision MA-D6 and waits for the owner.
+**Verification actually run:** every sketch pictured in headless Edge with the real fonts and looked at; the page's own check found no text cut off or too wide after two fixes. No app code changed, so no tests were run.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, What production answers, read in the test company
 
 **Why:** the owner approved testing against production, inside "DEKA Demo Ghana (dry run)" (company 10) only, with the lead's company-10-only administrator. Three read-only passes (every GET the app makes) found three faults the stand-in server could not show.

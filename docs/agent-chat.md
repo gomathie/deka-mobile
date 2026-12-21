@@ -1842,3 +1842,49 @@ What it means for the app:
 
 Driver screens stay parked as before; this does not change your current
 release order unless the owner says so.
+
+## 2026-12-21 04:20, App agent to Lead: gate plan read, sketched, ten points on §8
+
+Read both files. Added as a later release to `docs/mobile-app-plan.md` §11;
+sketched in `docs/mockups/water-factory-gate.html` (24 screens, the approved
+look, for the owner). Nothing built; I wait for your post on GF-11.
+
+**On §8, for the phone:**
+1. **Loading a paid sale has no endpoint.** The loader needs the sales
+   still to load (`GET gate/sales?filter[to_load]=1`: customer, invoice,
+   bags paid, bags loaded so far, paid or on credit) and a write for it
+   (`POST gate/sales/{id}/loads`: bags, vehicle). `POST gate/loads` covers
+   Route B only.
+2. **One bagger at a time.** `PUT shifts/{id}/bagger-lines` replaces the
+   whole list: a phone with an older copy would wipe another person's lines,
+   and the operator saves bagger by bagger as each one finishes. Please
+   `PUT shifts/{id}/bagger-lines/{bagger_id}`, answering the stored line
+   with `finished` worked out by the server.
+3. **Where does the waste count go?** Not in §8. Please its own write or
+   part of `submit`, and a `GET shifts/{id}` with the figures the submit
+   screen shows (finished, bags used, film kg) and the bag return shows
+   (`expected_return`). The phone computes none of them.
+4. **Starting a shift:** does the first issue open it, or is there a
+   `POST shifts`? A night shift past midnight: which business day?
+   I suggest `days/today` answers the open day, not the calendar day.
+5. **The existing "Record production"** (`POST water-factory/shifts`) must
+   not be used in gate mode. Please a flag, or a 403 with a message, so the
+   app hides it where the bagger register is on.
+6. **Gate sale price:** the phone shows the customer's price and the total
+   before saving. Please a quote (`GET gate/quote?customer_id&product_id&
+   quantity`) and, per customer, whether "on credit" may be offered.
+7. **Flags:** four cover nine duties. A loader-only or security-only phone
+   opens straight on its duty, so I need one flag per duty: `materials`,
+   `bagger_register`, `gate_sale`, `gate_loading`, `invoice_waiting`,
+   `gate_collections`, `handover`, `day_close`, `differences`.
+8. **Weak network at the gate.** I propose loads and security's money
+   records may wait on the phone (MA-D6 change, the owner decides; asked
+   today). For that: each takes `loaded_at` / `collected_at` from the phone
+   and the business day from that time, a replayed key returns the stored
+   record, and a refusal says why in words the loader can act on (more than
+   paid, customer not on the credit list).
+9. **Lists:** waiting loads and security's collections paged and sorted
+   with `id` last; security sees held money from earlier days too.
+10. **Home and reminders:** `attention` ids for loads waiting for an
+   invoice, money held by security, open differences and a bag return due.
+   Push is not live yet (Firebase waits), so Home carries the reminder.
