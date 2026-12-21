@@ -430,4 +430,4 @@ smartphone phones a supervisor, who records the money for him. On the phone:
 "Record money" gets a "Money held by" field (the company's gate security
 people, or a typed name) only for someone with the record-for-others right;
 security's own phone records only for himself. The handover list marks
-these rows "reported by phone" so the office confirms the amount with him.
+these rows "reported by phone" so the office confirms the amount with him. Sketch: "Record money for a guard".

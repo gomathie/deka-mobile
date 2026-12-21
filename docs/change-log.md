@@ -8,7 +8,7 @@ Why each change was made, newest first. Format and rules:
 **Why:** owner decision D-GF-16 (server plan 13, `c56e27158`): a guard may have no smartphone; a supervisor records the money for him.
 **How:** `docs/mobile-app-plan.md` §11: a "Money held by" field only with the record-for-others right; handover rows marked "reported by phone". Asked the lead how the phone learns the right and the list of security people.
 **Benefit:** no money goes unrecorded because a guard has no phone.
-**Trade-off / risk:** the office must confirm such amounts in person; not sketched yet.
+**Trade-off / risk:** the office must confirm such amounts in person. Sketch added afterwards: "Record money for a guard" (26 screens, 0 with faults; pictured in headless Edge).
 **Verification actually run:** documents only; no tests run.
 **Rollback:** revert this commit.
 
