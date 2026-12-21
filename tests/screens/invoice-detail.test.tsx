@@ -18,13 +18,14 @@ const mockInvoice = {
     line(6, 'payment_term', 'Balance due'),
   ],
 } as unknown as Invoice;
+let mockShown = mockInvoice;
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useLocalSearchParams: () => ({ id: '1048' }) }));
 jest.mock('@/lib/invoice-pdf', () => ({ viewPdf: jest.fn(), sharePdf: jest.fn() }));
 jest.mock('@/state/app', () => ({
   useApp: () => ({ api: { invoice: jest.fn(), invoicePdf: jest.fn() }, access: { payments: true }, online: true, company: { id: 7, currency: 'GHS', timezone: 'Africa/Accra' } }),
-  useServerQuery: () => ({ isPending: false, error: null, data: { data: { data: mockInvoice }, fromCache: false } }),
+  useServerQuery: () => ({ isPending: false, error: null, data: { data: { data: mockShown }, fromCache: false } }),
 }));
 
 beforeAll(() => { setupI18n('en'); });
@@ -44,4 +45,14 @@ it('shows goods under their heading with the discount, and hides the balancing l
 it('marks an unpaid invoice past its due date as overdue', async () => {
   await render(<InvoiceDetail />);
   expect(screen.getByText('Overdue')).toBeTruthy();
+});
+
+// Why: production names the lines `invoiceLines`, the resource's own name
+// (company 10, 2026-12-21); the stand-in and the first answers said `invoice_lines`.
+it('shows the lines under either name', async () => {
+  const { invoice_lines: lines, ...rest } = mockInvoice;
+  mockShown = { ...rest, invoiceLines: lines } as Invoice;
+  await render(<InvoiceDetail />);
+  expect(screen.getByText('Shipping box, large')).toBeTruthy();
+  mockShown = mockInvoice;
 });

@@ -1,4 +1,4 @@
-import { currencySymbol, formatDay, formatMoney, formatPercent, isoWithZone, localDate, moneyParts, todayIn } from '../src/lib/format';
+import { currencySymbol, dateOf, formatDay, formatMoney, formatPercent, isoWithZone, localDate, moneyParts, todayIn } from '../src/lib/format';
 
 it('shows the server amount as it is, in the reader language', () => {
   expect(formatMoney('2450.0000', 'GHS', 'en')).toBe('GH₵\u00a02,450');
@@ -52,4 +52,15 @@ it('keeps the currency sign in one piece in Arabic', () => {
   expect(formatMoney('2450', 'GHS', 'ar')).toContain('\u200eGH₵\u200e');
   expect(currencySymbol('GHS', 'ar')).toBe('\u200eGH₵\u200e');
   expect(currencySymbol('GHS', 'en')).toBe('GH₵');
+});
+
+// Why: production sends an invoice's day as midnight UTC (company 10,
+// 2026-12-21). On a phone behind UTC that was the day before: due 4 Dec.
+// Noon on the phone's own clock keeps the day in every time zone.
+it('reads a day sent as midnight UTC as that day, at noon on the phone', () => {
+  for (const sent of ['2026-12-05T00:00:00.000000Z', '2026-12-05T00:00:00Z', '2026-12-05']) {
+    const day = dateOf(sent);
+    expect([day.getFullYear(), day.getMonth() + 1, day.getDate(), day.getHours()]).toEqual([2026, 12, 5, 12]);
+  }
+  expect(dateOf('2026-12-05T09:30:00Z').toISOString()).toBe('2026-12-05T09:30:00.000Z');
 });

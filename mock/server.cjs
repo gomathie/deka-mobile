@@ -137,11 +137,13 @@ function seed() {
       { product_id: 501, barcode: '6001234500925' },
       { product_id: 503, barcode: '6001234500925' },
     ],
-    locations: { 1: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock' }, 2: { id: 2, name: 'Shelf B', full_name: 'Main warehouse/Shelf B' }, 3: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock' }, 8: { id: 8, name: 'Suppliers', full_name: 'Partners/Suppliers' }, 9: { id: 9, name: 'Customers', full_name: 'Partners/Customers' } },
+    locations: { 1: { id: 1, name: 'Stock', full_name: 'Main warehouse/Stock', type: 'internal' }, 2: { id: 2, name: 'Shelf B', full_name: 'Main warehouse/Shelf B', type: 'internal' }, 3: { id: 3, name: 'Stock', full_name: 'Tema depot/Stock', type: 'internal' }, 7: { id: 7, name: 'Inventory Adjustment', full_name: 'Virtual Locations/Inventory Adjustment', type: 'inventory' }, 8: { id: 8, name: 'Suppliers', full_name: 'Partners/Suppliers', type: 'supplier' }, 9: { id: 9, name: 'Customers', full_name: 'Partners/Customers', type: 'customer' } },
     // Nobody counted: null, or 0 after an earlier count was applied (9004). Only
     // `inventory_quantity_set` says whether a 0 is a real count.
     quantities: [
       { id: 9001, product_id: 501, location_id: 1, quantity: 48, reserved_quantity: 6, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
+      // Production lists virtual places too, with minus quantities: the app leaves them out.
+      { id: 9008, product_id: 501, location_id: 7, quantity: -60, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(-3, 9, 0) },
       { id: 9002, product_id: 501, location_id: 3, quantity: 12, reserved_quantity: 0, counted_quantity: null, inventory_quantity_set: false, updated_at: today(-1, 17, 5) },
       { id: 9003, product_id: 502, location_id: 1, quantity: 120, reserved_quantity: 20, counted_quantity: null, inventory_quantity_set: false, updated_at: today(0, 8, 42) },
       { id: 9004, product_id: 503, location_id: 2, quantity: 30, reserved_quantity: 0, counted_quantity: 0, inventory_quantity_set: false, updated_at: today(-2, 10, 0) },

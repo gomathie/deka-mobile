@@ -57,3 +57,13 @@ it('searches by text, scans on the stock list, and asks for the lots', async () 
   expect(paths[2]).toBe('/inventories/products?filter[barcode]=6001234500017&include=uom');
   expect(paths[3]).toContain('include=product,location,lot&');
 });
+
+// Why: production lists virtual places too ("Inventory Adjustment" at minus
+// 120 in company 10, 2026-12-21); shown, they look like stock to count.
+it('keeps only real places among a product\'s stock', async () => {
+  const at = (id: number, type?: string) => ({ id, location: { id, name: 'P', ...(type ? { type } : {}) } });
+  const rows = [at(1, 'internal'), at(2, 'inventory'), at(3, 'supplier'), at(4, 'customer'), at(5, 'production'), at(6)];
+  const request = async () => ({ data: rows, meta: { current_page: 1, last_page: 1 } });
+  const api = createApi({ request } as unknown as Session);
+  expect((await api.quantities(64)).data.map(row => row.id)).toEqual([1, 6]);
+});

@@ -52,8 +52,15 @@ export function formatQuantity(value: string | number | null | undefined, locale
 }
 
 /** A date alone ("2026-12-12") is that day everywhere; read as midnight UTC it would be the day before in the Americas. */
-function dateOf(iso: string) {
-  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
+// A calendar day, as "2026-12-05" or as production sends invoice dates,
+// "2026-12-05T00:00:00.000000Z" (company 10, 2026-12-21). Read as that day at
+// noon on the phone's clock: midnight UTC would be the day before on a phone
+// behind UTC.
+const DAY = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/;
+
+export function dateOf(iso: string) {
+  const day = DAY.exec(iso)?.[1];
+  return new Date(day ? `${day}T12:00:00` : iso);
 }
 
 export function formatDate(iso: string | null | undefined, locale: string) {

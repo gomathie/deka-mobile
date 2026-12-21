@@ -84,3 +84,23 @@ v1.25.0. Compared with the app at 05:15: the same names, includes and sorting.
 | Scan a barcode | `inventories/products?filter[barcode]=`: exact, with the Stock screen's own permission; replaces `products/products`. A packaging's barcode is found too. Barcodes are not unique: the app lets the person choose when there are several products |
 | Invoice search | `accounts/invoices?filter[search]=`: part of the number or the customer's name |
 | Work menu: Stock | The `inventory` flag also asks for `view_any_inventory_product` |
+
+## Production, company 10, 2026-12-21
+
+Read with the lead's company-10-only administrator, every GET the app makes.
+**Same as here:** `/me` (company 10 only, every flag but `push` and `driver`),
+`dashboard/today`, `attention`, `approvals` (3), invoice and customer lists,
+`filter[search]` and `filter[barcode]` (a shared code gives two products, a
+box finds its product), quantities with `lot` and `available_quantity`,
+assigned receipts and deliveries with `moves.product` and `moves.uom`, held
+batches with `reason` text or null, both form-options, `payment-options`,
+customer `balance` (`total_due` a number), procedures.
+
+| Found | What the app does | Asked of the lead |
+| --- | --- | --- |
+| Invoice detail sends no lines: `show` answers with `MoveResource`, which has none | Reads `invoice_lines` or `invoiceLines` | Send the lines with `include=invoiceLines…` |
+| Quantities include virtual, supplier, customer and production places | Shows only `location.type` `internal` | A filter for real places, so pages are not spent on others |
+| Invoice days come as `2026-12-05T00:00:00.000000Z` | Reads them as that calendar day | Nothing, unless a plain date is easy |
+| `manufacturing/orders?filter[scheduled]=today` is empty; MO-260001 (confirmed) was planned for 20 December | Shows no orders | Should unfinished orders from earlier days count as today's work? |
+| A read-only token cannot `POST /logout` (403) | The app's token has `read` and `write` | Allow every token to sign itself out |
+| `attention` id `missing_logo` | Unknown id: the server's label, no link | Nothing |

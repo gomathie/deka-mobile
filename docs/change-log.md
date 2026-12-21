@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, What production answers, read in the test company
+
+**Why:** the owner approved testing against production, inside "DEKA Demo Ghana (dry run)" (company 10) only, with the lead's company-10-only administrator. Three read-only passes (every GET the app makes) found three faults the stand-in server could not show.
+**How:** `isStockPlace()` (`src/lib/stock.ts`) keeps only `internal` places in `api.quantities`: production also lists "Virtual Locations/Inventory Adjustment" at minus 120, suppliers, customers and production. `dateOf()` (`src/lib/format.ts`) reads a day sent as midnight UTC ("2026-12-05T00:00:00.000000Z") as that calendar day. The invoice screen reads its lines as `invoice_lines` or `invoiceLines`. The stand-in server has a virtual place and location types.
+**Benefit:** no stock that nobody has, no count in a virtual place, the right due day on a phone behind UTC.
+**Trade-off / risk:** invoice lines stay empty on production until the server sends them (asked in agent-chat). A row without a location type is kept, so an older server shows what it did before.
+**Verification actually run:** `npx jest`: 35 suites, 213 passed; the new date test fails on the old `dateOf`. `npx tsc --noEmit` and `npx expo lint`: exit 0. `npm run test:integration`: 14 passed. Production: read-only GETs in company 10 with `X-Company-Id: 10`, signed out after the second and third pass. Not run: a phone against production.
+**Rollback:** revert this commit.
+
 ## 2026-12-20, A barcode that two products share
 
 **Why:** the server's new `filter[barcode]` (`../dekaerp` `a2ec55ec5`) also finds the code of a box. DEKA does not keep barcodes unique, so one code can find two products. The scan screen took the first without a word, and a person could count the wrong stock. Found while comparing the app with `develop`.

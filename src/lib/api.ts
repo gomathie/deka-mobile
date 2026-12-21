@@ -4,6 +4,7 @@
 // Amounts arrive as the server computed them (often decimal strings) and are
 // only displayed, never added up here.
 import type { Session } from './session';
+import { isStockPlace } from './stock';
 
 export type Page<T> = {
   data: T[];
@@ -62,6 +63,8 @@ export type Invoice = {
   partner?: { id: number; name: string } | null;
   /** With include=invoiceLines.product,invoiceLines.uom; field names confirmed by the lead (14:40). */
   invoice_lines?: InvoiceLine[];
+  /** The same lines under the server resource's own name (production, 2026-12-21). */
+  invoiceLines?: InvoiceLine[];
 };
 
 export type InvoiceLine = {
@@ -116,7 +119,8 @@ export type StockQuantity = {
   inventory_quantity_set: boolean;
   updated_at: string;
   product?: { id: number; name: string } | null;
-  location?: { id: number; name: string; full_name?: string | null } | null;
+  /** `type` 'internal' is a real place; production also sends virtual ones (see `isStockPlace`). */
+  location?: { id: number; name: string; full_name?: string | null; type?: string | null } | null;
   /** One row for each lot, so one place can come more than once. */
   lot?: { id: number; name: string } | null;
 };
@@ -267,8 +271,10 @@ export function createApi(session: Session) {
     // Not products/products: that needs a second permission a storekeeper may not have.
     productByBarcode: (code: string) => get<{ data: Product[] }>('/inventories/products' + query({ 'filter[barcode]': code, include: 'uom' })),
     product: (id: number) => get<One<Product>>(`/inventories/products/${id}` + query({ include: 'uom' })),
-    quantities: (productId: number) =>
-      everyPage(page => get<Page<StockQuantity>>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location,lot', sort: 'id', page }))),
+    quantities: async (productId: number) => {
+      const all = await everyPage(page => get<Page<StockQuantity>>('/inventories/quantities' + query({ 'filter[product_id]': productId, include: 'product,location,lot', sort: 'id', page })));
+      return { data: all.data.filter(isStockPlace) };
+    },
     countPath: (quantityId: number) => `/inventories/quantities/${quantityId}`,
 
     transfers: (kind: TransferKind, page = 1) =>

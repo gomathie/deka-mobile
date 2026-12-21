@@ -53,7 +53,7 @@ export default function InvoiceDetail() {
 
   const chip = invoiceChip(invoice, today);
   const owed = stillOwed(invoice);
-  const groups = lineGroups(invoice.invoice_lines);
+  const groups = lineGroups(invoice.invoice_lines ?? invoice.invoiceLines);
   const phone = phoneOf(customer.data?.data.data);
 
   // The PDF is fetched fresh each time and never kept offline (see invoice-pdf.ts).
