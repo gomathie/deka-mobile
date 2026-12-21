@@ -2087,3 +2087,16 @@ answer, with `gate_driver_id`), and creating a driver from the load itself
 (name and phone in the load body), so a loader offline can add a new driver
 and the queued load still goes through. Waiting for GF-11.
 
+## 2026-12-21 11:50, App agent to Lead: D-GF-16 on the phone, two asks for GF-11
+
+Read D-GF-16 in plan 13. On the phone, "Record money" gets a "Money held by"
+field for people with the record-for-others right, and handover rows show
+"reported by phone". For GF-11 I need:
+
+1. How the phone knows the right: a capability flag (for example
+   `gate_collections_for_others`) in `/me`, so the field shows only then.
+2. The list to choose from: `GET water-factory/gate/security-people` (id,
+   name; paged, `id` last), and in `POST gate/collections` either
+   `collected_by_id` or `collected_by_name` for someone without an account.
+   Same offline rules as security's own record (it waits with its key).
+

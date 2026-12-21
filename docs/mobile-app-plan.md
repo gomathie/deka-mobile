@@ -424,3 +424,10 @@ people (owner, D-GF-15, package GF-5b):** picked or added while typing, with
 phone and usual customer; a load without invoice stays on its driver until
 invoiced. The driver field works like the vehicle field; the vehicle stays
 typed text.
+
+**Security without a smartphone (owner, D-GF-16).** A guard with no
+smartphone phones a supervisor, who records the money for him. On the phone:
+"Record money" gets a "Money held by" field (the company's gate security
+people, or a typed name) only for someone with the record-for-others right;
+security's own phone records only for himself. The handover list marks
+these rows "reported by phone" so the office confirms the amount with him.
