@@ -353,13 +353,16 @@ and nothing is built against them before the lead posts that they exist.
 Sketch: `docs/mockups/water-factory-gate.html` (24 screens, the approved
 look, not yet approved itself).
 
-**Screens, each shown only for its duty** (capability flag from `/me`):
+**Screens, each shown only for its duty** (one capability flag per duty from
+`/me`, plan §8a: `materials`, `bagger_register`, `gate_sale`, `gate_loading`,
+`invoice_waiting`, `gate_collections`, `handover`, `day_close`,
+`differences`):
 
 | Duty | Screens | Who |
 | --- | --- | --- |
 | Materials | Issue materials, Bag return (with the server's expected figure and its difference) | Office |
-| Bagger register | Shift step by step, register, one bagger, waste and submit | Operator |
-| Gate sale | Customer, bags, the server's price and total, how paid | Office |
+| Bagger register | Open the shift, register (one bagger saved at a time), waste and submit; every figure from `GET shifts/{id}` | Operator |
+| Gate sale | Customer (a regular, or the company's walk-in customer with the driver's name and vehicle), bags, the server's price and total (`gate/quote`), how paid | Office |
 | Loading | Paid sales ready to load, load a paid sale, load without invoice | Loader |
 | Waiting for invoice | Loads without invoice, make the invoice | Office |
 | Gate money | Money held today, record money | Security |
@@ -385,3 +388,13 @@ network is weakest, and both may wait on the phone:
 
 Gate sale, make invoice, handover, day close and differences stay online
 only: they make invoices or payments, or decide.
+
+**Agreed with the lead (plan §8a, chat 13:30).** The phone sends the time
+of the load or the money (`loaded_at`, `collected_at`). The server refuses
+a time in the future or more than 72 hours old, in words the loader can act
+on. So "Waiting to send" says when a record is getting old, and a refusal
+is kept and shown, as for any refused write. A record for a day already
+closed is accepted and goes on the manager's differences as "recorded
+after closing", so the phone shows no "day closed" refusal. Sending the
+same record again returns the stored one. Where the bagger register is on,
+the old Record production is hidden (its flag is false) and answers 403.

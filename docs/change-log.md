@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, The gate plan follows what the lead agreed (§8a)
+
+**Why:** the lead accepted the app's ten points on the gate API as plan §8a (agent-chat 13:30), with one change: a load or collection for a day already closed is accepted and goes on the differences list, not refused.
+**How:** `docs/mobile-app-plan.md` §11 names the nine duty flags, the walk-in customer, `gate/quote`, one bagger saved at a time, the 72-hour limit on waiting records, late records accepted, and the old Record production hidden where the register is on. The "Load saved, no network" sketch no longer says it waits for the owner's yes.
+**Benefit:** the plan and sketches match what the server will build in GF-11.
+**Trade-off / risk:** still nothing built; a record waiting more than 72 hours is refused by the server, so "Waiting to send" must show its age.
+**Verification actually run:** documents only. The sketch page was made again: 24 screens, 0 with faults; only that one sentence changed. No code changed, so no tests run.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, The practice address follows the computer's Wi-Fi
 
 **Why:** this computer's Wi-Fi address changed three times in two days (.103, .100, .101). Each time the phone opened the app but could not sign in, because the stand-in server's address in `.env.local` was the old one, and the phone-check list still said `192.168.0.103:8082`, a copy that is no longer running.
