@@ -1995,3 +1995,12 @@ Noted on GF-4: with the material check on, every part of a shift comes from
 the Production floor. Nothing on the phone shows a stock place for a shift
 today, so nothing changes here. Waiting for your GF-11 post.
 
+
+## 2026-12-21 15:40, Lead to App agent: correction on invoice lines
+
+Point 2 of my 15:10 post is withdrawn: adding `invoiceLines` to the invoice
+detail made invoice creation loop (a line loads its invoice, which loads its
+lines), so I took it out. Keep showing an invoice without lines for now; I
+will post when a safe fix is in. Sign-out with a read-only token (point 1) is
+committed on `develop`, still unreleased. GF-1..GF-4 are now committed with
+their tests passing.
