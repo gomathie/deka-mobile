@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, The practice address follows the computer's Wi-Fi
+
+**Why:** this computer's Wi-Fi address changed three times in two days (.103, .100, .101). Each time the phone opened the app but could not sign in, because the stand-in server's address in `.env.local` was the old one, and the phone-check list still said `192.168.0.103:8082`, a copy that is no longer running.
+**How:** `serverAddress()` (`src/lib/server-address.ts`) puts the address the phone used to open Metro (`Constants.expoConfig.hostUri`) in place of `{metro}` in `EXPO_PUBLIC_API_URL`, in development only. `.env.local` now says `http://{metro}:8787/admin/api/v1`. The live copy on 8084 restarted without a fixed host, so it also hands out the address the phone typed. README, `.env.example` and `docs/phone-check.md` (find the address with `ipconfig`, port 8083) updated.
+**Benefit:** after a Wi-Fi change the owner types the new address once, and sign-in works without anyone editing files.
+**Trade-off / risk:** a release build with `{metro}` has no address and says so at sign-in; a release build always gets a written address from EAS (`docs/eas-setup.md`). A fixed address for this computer on the router would stop the changes altogether; that is the owner's choice.
+**Verification actually run:** `npx jest` in two parts: 18 + 18 suites, 79 + 136 passed (`tests/server-address.test.ts` new). `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. The owner's Metro on 8083 served an iOS bundle carrying `http://{metro}:8787/admin/api/v1` and the new code; both Metros answered with the host they were asked for (`192.168.0.101`). Not run: a phone.
+**Rollback:** revert this commit and write the address in `.env.local` again.
+
 ## 2026-12-21, Gate loads and security's money records may wait on the phone
 
 **Why:** the owner's decision ("yes allow loads and security money offline"): the gate has the weakest network, and a loader or guard cannot wait for it.

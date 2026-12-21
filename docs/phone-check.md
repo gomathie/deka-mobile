@@ -11,13 +11,19 @@ Everything here uses made-up companies and money. Nothing reaches a client.
 1. Put the phone and this computer on the same Wi-Fi.
 2. Install **Expo Go** from the App Store (Android: Play Store). If it says
    the project needs another version, tell the app agent.
-3. iPhone: type `exp://192.168.0.103:8082` in Safari's address bar and agree
-   to open Expo Go. If the iPhone asks about devices on your local network,
-   tap Allow. Android: enter the same address in Expo Go.
-   The first opening takes up to a minute. If it does not open, the
-   computer's address has changed, or the two servers are not running: ask
-   the app agent.
-4. The password is always `example-only`. The names are:
+3. Find the computer's Wi-Fi address: in a terminal, `ipconfig`, the line
+   "IPv4 Address" that starts with `192.168.` (on 21 December it was
+   `192.168.0.101`; it changes now and then).
+4. iPhone: type `exp://192.168.0.101:8083` in Safari's address bar, with the
+   address from step 3, and agree to open Expo Go. If the iPhone asks about
+   devices on your local network, tap Allow. Android: enter the same address
+   in Expo Go. The first opening takes up to a minute. The app finds the
+   made-up server by itself, at the same address. If it does not open, the
+   two servers are not running: ask the app agent.
+   Port 8083 is the copy of Metro started in your own terminal. Port 8084 is
+   the app agent's copy that talks to the real DEKA, test company only: not
+   for this list.
+5. The password is always `example-only`. The names are:
    - `owner`: everything, one company
    - `office`: two companies, no factory work
    - `operator`: factory work only

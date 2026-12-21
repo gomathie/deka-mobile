@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueries, useQuery } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { useNetworkState } from 'expo-network';
@@ -12,10 +13,11 @@ import { getPref, setPref, sqliteCache, sqliteQueueStore } from '@/lib/db';
 import { clearInvoicePdfs } from '@/lib/invoice-pdf';
 import { nativeSession } from '@/lib/native-session';
 import { createQueue, type QueueItem } from '@/lib/queue';
+import { serverAddress } from '@/lib/server-address';
 import { RequestError, type Profile } from '@/lib/session';
 
-/** The server address comes from the build (.env, EAS); see README. */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+/** The server address comes from the build (.env, EAS); see README and serverAddress for {metro}. */
+export const API_URL = serverAddress(process.env.EXPO_PUBLIC_API_URL, Constants.expoConfig?.hostUri, __DEV__);
 
 setupI18n('en');
 

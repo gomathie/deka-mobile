@@ -34,7 +34,11 @@ Set `EXPO_PUBLIC_API_URL` to:
 | --- | --- |
 | Web (`w`) or iOS simulator | `http://127.0.0.1:8787/admin/api/v1` |
 | Android emulator | `http://10.0.2.2:8787/admin/api/v1` |
-| A phone on the same Wi-Fi | start with `MOCK_HOST=0.0.0.0 npm run mock`, then `http://<computer's IP>:8787/admin/api/v1` |
+| A phone on the same Wi-Fi | start with `MOCK_HOST=0.0.0.0 npm run mock`, then `http://{metro}:8787/admin/api/v1` |
+
+`{metro}` stands for the address the phone used to open Metro, so the
+address keeps working when the computer gets another one on the Wi-Fi. It
+works only in development; a release build needs a written address.
 
 Users, all with the password `example-only`:
 
