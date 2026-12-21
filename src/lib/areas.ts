@@ -16,7 +16,7 @@ export type Area = Shown & {
   reads: string[];
 };
 
-export type AnyArea = Area | (Shown & { key: 'expenses' });
+export type AnyArea = Area | (Shown & { key: 'expenses' | 'gateSale' | 'handover' });
 
 // Order matters: the first one a person may use has its own menu in the
 // bottom bar (owner, 2026-12-19: five menus, one of them Work).
@@ -34,13 +34,17 @@ const ALL: AnyArea[] = [
   // no other area: a loader or a guard opens straight on their duty (plan §11).
   { key: 'loading', icon: 'bus-outline', active: 'bus', shown: a => a.gate_loading === true, reads: ['gate-sales'] },
   { key: 'money', icon: 'cash-outline', active: 'cash', shown: a => a.gate_collections === true, reads: ['gate-collections'] },
+  // Office duties at the gate are forms, like an expense: tiles in Work, never a menu.
+  { key: 'gateSale', icon: 'storefront-outline', shown: a => a.gate_sale === true },
+  { key: 'handover', icon: 'wallet-outline', shown: a => a.handover === true },
 ];
 
 /** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */
-const isList = (area: AnyArea): area is Area => area.key !== 'expenses';
+const FORMS = { expenses: '/expense', gateSale: '/gate/sell', handover: '/gate/handover' } as const;
+const isList = (area: AnyArea): area is Area => !(area.key in FORMS);
 export const AREAS = ALL.filter(isList);
 
-export const areaHref = (area: AnyArea): Href => (area.key === 'expenses' ? '/expense' : `/${area.key}`);
+export const areaHref = (area: AnyArea): Href => (isList(area) ? `/${area.key}` : FORMS[area.key]);
 
 /** What this person may open: every tile of Work, and the one area with its own menu. The server still decides. */
 export function splitAreas(access: Capabilities) {
@@ -50,7 +54,7 @@ export function splitAreas(access: Capabilities) {
   };
 }
 
-export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/shift' | '/stock' };
+export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count' | 'gateSale'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/shift' | '/stock' | '/gate/sell' };
 
 const NEW_ACTIONS: (NewAction & { shown: (access: Capabilities) => boolean })[] = [
   // A payment and a count belong to a record, so these open the list to choose
@@ -59,6 +63,7 @@ const NEW_ACTIONS: (NewAction & { shown: (access: Capabilities) => boolean })[] 
   { key: 'expense', icon: 'camera-outline', href: '/expense', shown: a => a.expenses === true },
   { key: 'production', icon: 'water-outline', href: '/shift', shown: a => a.manufacturing === true },
   { key: 'count', icon: 'clipboard-outline', href: '/stock', shown: a => a.inventory === true && a.stock_count === true },
+  { key: 'gateSale', icon: 'storefront-outline', href: '/gate/sell', shown: a => a.gate_sale === true },
 ];
 
 /** What the "New" button in the middle of the bar offers this person. */

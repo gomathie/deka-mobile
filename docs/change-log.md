@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate screens, part 2: gate sale and handover (online only)
+
+**Why:** the owner asked for the gate sale and handover screens next. Both make or accept money, so both stay online only (protected decision "Offline writes").
+**How:** `gate/sell.tsx`: buyer (a regular found after 3 letters, or the walk-in customer), vehicle and driver (the same fields as a load), product, bags, the price and total from `GET gate/quote` ("From DEKA"), how paid (cash, mobile money, or on credit only when the server says the buyer may). `POST gate/sales` makes order, invoice and payment on the server. `gate/handover.tsx`: the office picks a guard, sees his held records (those reported by phone marked), types what it counted and accepts; `POST handovers` answers expected, counted and difference, which the screen shows. Both are tiles in Work, and Gate sale is in New too (`gate_sale`, `handover` flags). Seven languages. Stand-in server: customers, quote, sale, held money for the office, handovers; user `cashier`.
+**Benefit:** the office side of the gate can be tried on a phone; the money rules stay with the server.
+**Trade-off / risk:** names guessed ahead of §8a (`gate/customers`, quote fields, sale body `payment`, handover body `collection_ids` and `counted_amount`); asked in agent-chat. Without a connection both screens say why and do nothing.
+**Verification actually run:** `npx jest` in two parts: 20 + 20 suites, 93 + 136 passed (`tests/screens/gate-office.test.tsx` new). `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0. `npm run test:integration`: 19 passed (two new contracts). Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Gate screens, part 1: loading and security's money (against the stand-in server)
 
 **Why:** the owner's go-ahead (agent-chat, "go ahead (owner)"): build the gate screens now against what was agreed (plan 13 §8a and this chat), with a stand-in server until GF-11. Loading and money come first: they are the two duties that may wait on the phone.

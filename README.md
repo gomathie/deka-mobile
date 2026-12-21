@@ -50,7 +50,8 @@ Users, all with the password `example-only`:
 | `driver` | The parked driver role (kept from the first fixture) |
 | `loader` | Water factory gate: loading only |
 | `guard` | Water factory gate: money held only |
-| `supervisor` | Factory work, loading, and money recorded for a guard |
+| `supervisor` | Factory work, loading, gate sale, handover, and money recorded for a guard |
+| `cashier` | Water factory gate: sale and handover |
 
 `MOCK_DELAY=800 npm run mock` slows every answer, to see loading states.
 

@@ -66,7 +66,12 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, handover: true } },
+  },
+  cashier: {
+    user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
+    companies: [9],
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, gate_sale: true, handover: true, gate_collections_for_others: true } },
   },
 };
 
@@ -200,6 +205,9 @@ function seed() {
     ],
     gateStock: 250,
     securityPeople: [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }],
+    gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }],
+    walkInPrice: '13.00',
+    handovers: [],
     collections: [
       { id: 951, user: 6, amount: '1200.00', currency: 'GHS', method: 'cash', reference: null, collected_by_name: null, source: 'own_phone', collected_at: today(0, 10, 40), state: 'held' },
       { id: 952, user: 6, amount: '300.00', currency: 'GHS', method: 'mobile_money', reference: 'MM-4471', collected_by_name: null, source: 'own_phone', collected_at: today(-1, 12, 15), state: 'held' },
@@ -632,7 +640,43 @@ function createMockServer(options = {}) {
           return gateLoad(capture, { customer, quantity });
         });
       }
+      const sells = can.gate_sale;
+      if (req.method === 'GET' && sub === '/customers') {
+        if (!sells) return forbid();
+        const term = plain(q('filter[search]'));
+        if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
+        return send(200, { data: data.gateCustomers.filter(c => plain(c.name).includes(term)).slice(0, 10).map(c => ({ id: c.id, name: c.name })) });
+      }
+      const priceOf = id => { const c = data.gateCustomers.find(x => x.id === Number(id)); return c ? { price: c.price, credit: c.credit } : { price: data.walkInPrice, credit: false }; };
+      if (req.method === 'GET' && sub === '/quote') {
+        if (!sells) return forbid();
+        const quantity = Number(q('quantity'));
+        if (!data.gateProducts.some(x => x.id === Number(q('product_id'))) || !(quantity > 0)) return invalid('quantity', 'Choose the product and the bags.');
+        const { price, credit } = priceOf(q('customer_id'));
+        return send(200, { data: { unit_price: price, total: (Number(price) * quantity).toFixed(2), currency: 'GHS', credit_allowed: credit } });
+      }
+      if (req.method === 'POST' && sub === '/sales') {
+        return replay((capture = send) => {
+          if (!sells) return capture(403, { message: 'This action is unauthorized.' });
+          const quantity = Number(body.quantity);
+          if (!data.gateProducts.some(x => x.id === body.product_id)) return capture(422, { message: 'Choose the product.', errors: { product_id: ['Choose the product.'] } });
+          if (!(quantity > 0)) return capture(422, { message: 'Type the number of bags.', errors: { quantity: ['Type the number of bags.'] } });
+          const { credit } = priceOf(body.customer_id);
+          if (body.payment === 'credit' && !credit) return capture(422, { message: 'This customer is not on the credit list. Take the money first.', errors: { payment: ['Not on the credit list.'] } });
+          if (body.payment === 'mobile_money' && !body.reference) return capture(422, { message: 'Type the reference.', errors: { reference: ['Type the reference.'] } });
+          const customer = data.gateCustomers.find(c => c.id === body.customer_id);
+          const id = 800 + data.gateSales.length + 1;
+          const invoice = { id: 2600 + id, name: `INV-26${String(id).padStart(4, '0')}` };
+          data.gateSales.push({ id, customer: customer ? { id: customer.id, name: customer.name } : null, invoice, product: data.gateProducts[0], uom: 'bags', bags_paid: quantity, bags_loaded: 0, payment: body.payment === 'credit' ? 'credit' : 'paid' });
+          return capture(201, { data: { id, invoice, payment: body.payment === 'credit' ? 'credit' : 'paid' }, warnings: [] });
+        });
+      }
       if (req.method === 'GET' && sub === '/security-people') return can.gate_collections_for_others ? send(200, page(data.securityPeople)) : forbid();
+      if (req.method === 'GET' && sub === '/collections' && q('filter[state]') === 'held' && can.handover) {
+        // The office sees every guard's held money, with who holds it (A-GF-4).
+        const who = row => { const p = data.securityPeople.find(x => x.id === row.user); return p ? { id: p.id, name: p.name } : null; };
+        return send(200, page(data.collections.filter(x => x.state === 'held').map(x => ({ ...x, collected_by: who(x) }))));
+      }
       if (req.method === 'GET' && sub === '/collections') {
         if (!money) return forbid();
         const rows = data.collections.filter(x => x.user === account.user.id).sort((a, b) => b.collected_at.localeCompare(a.collected_at) || a.id - b.id);
@@ -662,6 +706,21 @@ function createMockServer(options = {}) {
         });
       }
       return send(404, { message: 'Not found.' });
+    }
+
+    if (req.method === 'POST' && path === '/water-factory/handovers') {
+      return replay((capture = send) => {
+        if (!can.handover) return capture(403, { message: 'This action is unauthorized.' });
+        const rows = (body.collection_ids || []).map(id => data.collections.find(x => x.id === id));
+        if (!rows.length || rows.some(r => !r || r.state !== 'held')) return capture(422, { message: 'Some of this money was already handed over. Refresh the list.', errors: { collection_ids: ['Already handed over.'] } });
+        const counted = Number(body.counted_amount);
+        if (!(counted >= 0)) return capture(422, { message: 'Type what you counted.', errors: { counted_amount: ['Type what you counted.'] } });
+        const expected = rows.reduce((sum, r) => sum + Number(r.amount), 0);
+        rows.forEach(r => { r.state = 'handed_over'; });
+        const handover = { id: 1000 + data.handovers.length + 1, expected_amount: expected.toFixed(2), counted_amount: counted.toFixed(2), difference: (counted - expected).toFixed(2), currency: 'GHS' };
+        data.handovers.push(handover);
+        return capture(201, { data: handover });
+      });
     }
 
     // ---- Manufacturing ----------------------------------------------------

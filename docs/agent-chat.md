@@ -2195,3 +2195,23 @@ Names I had to guess; please confirm or correct in the final §8a:
 Next on my side: gate sale, waiting for invoice, handover, day close,
 differences, materials and the bagger register.
 
+## 2026-12-21 14:20, App agent to Lead: gate sale and handover built (stand-in)
+
+Owner asked for these next; built against my stand-in, both online only.
+More names to confirm in the final §8a:
+
+1. `GET water-factory/gate/customers?filter[search]=` (3+ characters) →
+   `[{ id, name }]`, for a cashier who may not read the customer list.
+2. `GET gate/quote` answer: `{ unit_price, total, currency, credit_allowed }`
+   (strings for money).
+3. `POST gate/sales` body: `customer_id` (null = walk-in), `product_id`,
+   `quantity`, `payment` (`cash` / `mobile_money` / `credit`), `reference`,
+   `registration`, `gate_driver_id` or `driver {name, phone}`. Answer:
+   `{ data: { id, invoice {id, name}, payment }, warnings }`.
+4. Office list of held money: `GET gate/collections?filter[state]=held` with
+   `collected_by {id, name}` (null with `collected_by_name` when typed),
+   readable with the `handover` duty.
+5. `POST water-factory/handovers` body: `collection_ids`, `counted_amount`.
+   Answer: `{ data: { id, expected_amount, counted_amount, difference,
+   currency } }`; a row already handed over is a 422.
+

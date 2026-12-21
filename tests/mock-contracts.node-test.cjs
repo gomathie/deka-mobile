@@ -230,3 +230,26 @@ test('only someone with the right records money for a guard, by id or by name', 
   const mine = (await (await guard('/water-factory/gate/collections?mine=1', {}, 9)).json()).data;
   assert.ok(mine.some(row => row.id === made.data.id));
 });
+
+test('a gate sale takes the price from DEKA and refuses credit off the list', async () => {
+  server.reset();
+  const call = await signIn('cashier');
+  const quote = (await (await call('/water-factory/gate/quote?customer_id=45&product_id=601&quantity=10', {}, 9)).json()).data;
+  assert.deepEqual([quote.total, quote.credit_allowed], ['115.00', true]);
+  const sell = (body, key) => call('/water-factory/gate/sales', { method: 'POST', body: JSON.stringify({ product_id: 601, quantity: 10, ...body }), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await sell({ customer_id: 44, payment: 'credit' }, 'x-1')).status, 422);
+  const sold = await (await sell({ customer_id: null, payment: 'cash', registration: 'GR 1', driver: { name: 'Ama' } }, 'x-2')).json();
+  assert.ok(sold.data.invoice.name.startsWith('INV-'));
+});
+
+test('a handover takes held money once; the server works out the difference', async () => {
+  server.reset();
+  const call = await signIn('cashier');
+  const held = (await (await call('/water-factory/gate/collections?filter[state]=held', {}, 9)).json()).data;
+  assert.ok(held.every(row => row.collected_by && row.state === 'held'));
+  const ids = held.map(row => row.id);
+  const hand = key => call('/water-factory/handovers', { method: 'POST', body: JSON.stringify({ collection_ids: ids, counted_amount: '1450' }), headers: { 'Idempotency-Key': key } }, 9);
+  const done = (await (await hand('h-1')).json()).data;
+  assert.deepEqual([done.expected_amount, done.difference], ['1500.00', '-50.00']);
+  assert.equal((await hand('h-2')).status, 422);
+});
