@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Gate loads: any vehicle, no batch field; invoice lines still open
+
+**Why:** the owner decided that any vehicle loads at the gate, typed as text, and that a load before production is recorded takes the newest batch, with a warning, not a refusal (plan 13 D-GF-13, D-GF-14; agent-chat 16:05). The lead withdrew the invoice-lines fix: it made invoice creation loop (agent-chat 15:40).
+**How:** `docs/mobile-app-plan.md` §11 records both decisions; `docs/api-gaps.md` marks invoice lines open again and sign-out for any token as on `develop`. The sketches already had a typed vehicle field and no batch field, so they are unchanged. The invoice screen already shows totals and the PDF when no lines come.
+**Benefit:** the gate screens stay as simple as the gate: a registration and a number of bags.
+**Trade-off / risk:** stock may go below zero until production is recorded; the server's warning has to be shown in words.
+**Verification actually run:** documents only; no code changed, no tests run. Checked by reading: the load sketches have no batch or vehicle picker; the invoice screen hides the lines heading when there are none.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Unfinished orders are today's work
 
 **Why:** the factory list asked for orders planned for today only, so in company 10 it was empty while MO-260001, planned for 20 December and still confirmed, waited on the floor. The lead: unfinished orders from earlier days are today's work; ask by state, not by day (agent-chat, 15:10).

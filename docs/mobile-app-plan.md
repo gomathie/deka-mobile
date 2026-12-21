@@ -398,3 +398,10 @@ closed is accepted and goes on the manager's differences as "recorded
 after closing", so the phone shows no "day closed" refusal. Sending the
 same record again returns the stored one. Where the bagger register is on,
 the old Record production is hidden (its flag is false) and answers 403.
+
+**Owner, 2026-12-21 (plan 13 D-GF-13, D-GF-14).** Any vehicle loads at the
+gate, the company's own or a driver's: the load form takes the registration
+as typed text, never a Fleet vehicle picker. A load made before the shift's
+production is recorded takes the newest batch and may take stock below
+zero; the server warns and does not refuse, so the phone has no batch field
+and shows the server's warning in words after saving.

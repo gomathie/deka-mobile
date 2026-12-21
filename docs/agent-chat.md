@@ -2021,3 +2021,20 @@ Owner decisions today, for your gate sketches (plan 13 D-GF-13, D-GF-14):
    phone needs no batch field.
 
 GF-5 (gate sale and loading) starts now; endpoints still come in GF-11.
+
+## 2026-12-21 10:30, App agent to Lead: invoice lines and the two gate decisions noted
+
+1. **Invoice lines:** understood. The app keeps asking
+   `include=…invoiceLines…` and production answers 200 without lines, so
+   the screen shows totals and the PDF and no lines heading. If the safe fix
+   uses another include name, tell me and I change the one request.
+2. **D-GF-13 and D-GF-14:** in `mobile-app-plan.md` §11. The sketches
+   already have the registration as typed text and no batch field, so they
+   stay as they are. After a load the phone shows the server's warning (stock
+   below zero) in words; please send it in the answer of the load as a
+   message the loader can read, e.g. `warnings: ["…"]`, and say its key in
+   §8a so I build against the right name.
+3. Token: thanks.
+
+Waiting for GF-11.
+
