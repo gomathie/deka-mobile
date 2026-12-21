@@ -338,7 +338,7 @@ export function createApi(session: Session) {
     /** Online only: floor count and close; refused while a shift is open (plan 13 §6.6). */
     closeDay: (date: string, body: unknown, key: string) => session.request<One<FactoryDay> & { warnings?: string[] }>(`/water-factory/days/${date}/close`, { body, key }),
     /** Open differences, oldest first: bags, finished water and money (plan 13 §6.7). */
-    differences: () => everyPage(page => get<Page<Difference>>('/water-factory/differences' + query({ 'filter[state]': 'open', sort: 'found_at,id', page }))),
+    differences: () => everyPage(page => get<Page<Difference>>('/water-factory/differences' + query({ 'filter[state]': 'open', sort: 'date,id', page }))),
     /** The people a difference may be charged to (lead, 2026-12-21). */
     differencePeople: () => everyPage(page => get<Page<Named>>('/water-factory/people' + query({ sort: 'name,id', page }))),
     /** Online only, decided once: write off with a reason, or charge a person (`charged_user_id`); a second call is 422. */
@@ -434,7 +434,9 @@ export type MaterialOptions = { film_lots: { id: number; lot: string; kg: string
 export type Difference = {
   id: number; kind: 'bags_short' | 'bags_over' | 'water_short' | 'water_over' | 'money_short';
   quantity: string | null; amount: string | null; currency: string | null;
-  state: 'open' | 'written_off' | 'charged' | 'replaced'; found_at: string;
+  state: 'open' | 'written_off' | 'charged' | 'replaced';
+  /** The business day, the server's words for where it came from, and the suggested person (the money holder; null for bags and water). */
+  date: string; source: string; person: Named | null; after_closing: boolean;
   decided_by: Named | null; decided_at: string | null; reason: string | null; charged_to: Named | null;
 };
 export type HeldCollection = GateCollection & { collected_by: Named | null };

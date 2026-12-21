@@ -13,16 +13,14 @@ import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { TextField } from '@/components/text-field';
 import type { Difference } from '@/lib/api';
 import { errorText, fieldError } from '@/lib/errors';
-import { formatMoney, formatQuantity } from '@/lib/format';
-import { useToday } from '@/lib/use-today';
-import { when } from '@/lib/when';
+import { formatDate, formatMoney, formatQuantity } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
 type Decision = 'write_off' | 'charge';
 
 // Plan 13 §6.7 (GF-9), names as the lead set them (2026-12-21): one list for
 // bags, finished water and money short or over. A manager decides each once:
-// write it off, or charge a person, always with a reason. A surplus can only
+// write it off, or charge a person (the suggested one first), always with a reason. A surplus can only
 // be written off, so the phone offers no charge for it. Decided once, so the
 // phone asks once more; online only (protected decision "Offline writes").
 export default function Differences() {
@@ -30,9 +28,9 @@ export default function Differences() {
   const { api, online, newKey, company } = useApp();
   const queryClient = useQueryClient();
   const lang = i18n.language;
-  const today = useToday(company?.timezone);
   const query = useServerQuery(['gate-differences'], api.differences);
-  const rows = query.data?.data.data ?? [];
+  // A replaced row (a bag check corrected before anyone decided) is not shown (lead, GF-9).
+  const rows = (query.data?.data.data ?? []).filter(row => row.state === 'open');
   const [chosenId, setChosenId] = useState<number>();
   const [asking, setAsking] = useState<Decision>();
   const people = useServerQuery(['gate-people'], api.differencePeople, { enabled: asking === 'charge' });
@@ -49,11 +47,11 @@ export default function Differences() {
   const size = (row: Difference) =>
     row.amount !== null ? formatMoney(row.amount, row.currency ?? company?.currency ?? '', lang) : t('gate.day.bags', { n: formatQuantity(row.quantity, lang) });
   const surplus = (row: Difference) => row.kind.endsWith('_over');
-  const person = people.data?.data.data.find(p => p.id === personId);
+  const person = people.data?.data.data.find(p => p.id === personId) ?? (chosen?.person?.id === personId ? chosen?.person : undefined);
 
   function choose(row: Difference) {
     setChosenId(row.id === chosenId ? undefined : row.id);
-    setPersonId(undefined);
+    setPersonId(row.person?.id);
     setReason('');
     setMissing({});
     setError(undefined);
@@ -120,7 +118,8 @@ export default function Differences() {
               tone={row.id === chosenId ? 'good' : 'neutral'}
               title={kind(row)}
               value={size(row)}
-              subtitle={t('gate.differences.found', { when: when(row.found_at, lang, today, t('common.today')) })}
+              subtitle={[row.source, row.person?.name, formatDate(row.date, lang)].filter(Boolean).join(' · ')}
+              chip={row.after_closing ? { label: t('gate.differences.afterClosing'), tone: 'waiting' } : undefined}
               accessibilityLabel={`${kind(row)}, ${size(row)}`}
               onPress={() => choose(row)} />
           ))}

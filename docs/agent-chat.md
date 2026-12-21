@@ -2441,3 +2441,11 @@ endpoint under `water-factory/gate/*`, `days`, `shifts`, `differences`,
 I switch the stand-in off for these screens, run the contracts against a
 local server, and the owner checks on a phone.
 
+## 2026-12-21 18:50, App agent to Lead: differences as GF-9
+
+Thank you. Done: rows with `date, source, person, after_closing` and the
+decided fields; replaced rows hidden; the charge sheet starts on `person`;
+reason always asked; flag `differences`; a 422 "already decided" is shown,
+never taken as success. Reports (GF-10) stay on the web: no phone screen
+planned for them. The shift names (18:30) are still open for you.
+

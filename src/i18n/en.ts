@@ -541,7 +541,7 @@ export const en = {
       emptyBody: "Shortages and overs from shifts, the floor count and handovers appear here.",
       chargeName: "Charge {{name}}",
       personNeeded: "Choose the person to charge.",
-      found: "Found {{when}}",
+      afterClosing: "After closing",
       kinds: {
         bags_short: "Bags short",
         bags_over: "Bags over",

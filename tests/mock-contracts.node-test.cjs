@@ -306,8 +306,10 @@ test('a difference is decided once, by a manager', async () => {
   assert.equal((await decide(over.id, { decision: 'write_off' }, 'f-1')).status, 422);
   assert.equal((await (await decide(over.id, { decision: 'write_off', reason: 'Counting error' }, 'f-2')).json()).data.state, 'written_off');
   assert.equal((await decide(over.id, { decision: 'write_off', reason: 'Again' }, 'f-3')).status, 422);
-  const charged = (await (await decide(short.id, { decision: 'charge', reason: 'Short at handover', charged_user_id: people[0].id }, 'f-4')).json()).data;
-  assert.deepEqual(charged.charged_to, people[0]);
+  assert.ok(people.length);
+  // charged_user_id defaults to the suggested person (lead, GF-9).
+  const charged = (await (await decide(short.id, { decision: 'charge', reason: 'Short at handover' }, 'f-4')).json()).data;
+  assert.deepEqual(charged.charged_to, short.person);
   assert.equal((await (await signIn('cashier'))('/water-factory/differences', {}, 9)).status, 403);
 });
 

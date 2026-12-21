@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-21, Differences as GF-9 was built
+
+**Why:** the lead built GF-9 (v1.25.9) and settled the names ("differences names settled").
+**How:** rows carry `date`, `source`, `person` (the suggested person: the money holder; null for bags and water) and `after_closing` again, plus the decided fields; replaced rows are hidden. The charge sheet starts on the suggested person; another may be picked from `GET water-factory/people`; the server also defaults to `person`. A reason is asked for both decisions. The flag is `differences` again. The server picks the account by kind, so the phone sends no choice.
+**Benefit:** the screen matches the server that is now built.
+**Trade-off / risk:** none known.
+**Verification actually run:** `gate-differences.test.tsx` and `areas.test.ts`: 7 passed. Mock contracts: 21 passed. `npx tsc --noEmit`: exit 0 (fresh route types). `npx expo lint`: no errors or warnings. Not run: the full Jest suite again, a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Shifts in gate mode: materials, bagger register, bag return
 
 **Why:** the owner, through the lead: "go ahead and finish all remaining tasks" (agent-chat). Plan 13 §6.1 to §6.3 (GF-2 to GF-4).

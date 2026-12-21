@@ -6,8 +6,9 @@ import { setupI18n } from '@/i18n';
 const mockDecide = jest.fn(async () => ({ data: {} }));
 const open = { state: 'open', decided_by: null, decided_at: null, reason: null, charged_to: null };
 const mockRows = [
-  { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency: 'GHS', found_at: '2026-12-20T17:30:00Z', ...open },
-  { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, found_at: '2026-12-19T19:00:00Z', ...open },
+  { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency: 'GHS', date: '2026-12-20', source: 'Handover', person: { id: 6, name: 'Kwesi Appiah' }, after_closing: false, ...open },
+  { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, date: '2026-12-19', source: 'Day close: floor count', person: null, after_closing: true, ...open },
+  { id: 1104, kind: 'bags_short', quantity: '3', amount: null, currency: null, date: '2026-12-19', source: 'Bag check', person: null, after_closing: false, ...open, state: 'replaced' },
 ];
 const mockPeople = [{ id: 6, name: 'Kwesi Appiah' }, { id: 72, name: 'Esi Owusu' }];
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -38,14 +39,14 @@ it('writes off a surplus only with a reason, after asking once more', async () =
   expect(mockDecide).toHaveBeenCalledWith(1103, { decision: 'write_off', reason: 'Counting error on the floor', charged_user_id: undefined }, 'k-1');
 });
 
-// Why: a shortage may be charged to a person picked from the server's list.
-it('charges a shortage to the person picked, with a reason', async () => {
+// Why: a money shortage suggests the holder (lead, GF-9); the manager may pick
+// someone else from the server's list. A replaced row is never shown.
+it('charges a shortage to the suggested person, with a reason', async () => {
   await render(<Differences />);
+  expect(screen.queryByText('Bags short')).toBeNull();
+  expect(screen.getByText('After closing')).toBeTruthy();
   await fireEvent.press(screen.getByText('Money short'));
   await fireEvent.press(screen.getByText('Charge a person'));
-  await confirm('Charge a person');
-  expect(screen.getByText('Choose the person to charge.')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Kwesi Appiah'));
   await fireEvent.changeText(screen.getByLabelText('Reason'), 'Counted short at handover');
   await confirm('Charge Kwesi Appiah');
   expect(mockDecide).toHaveBeenCalledWith(1102, { decision: 'charge', reason: 'Counted short at handover', charged_user_id: 6 }, 'k-1');

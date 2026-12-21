@@ -66,7 +66,7 @@ const USERS = {
   supervisor: {
     user: { id: 7, name: 'Akosua Mensah', email: 'supervisor@example.test', username: 'supervisor', language: 'en' },
     companies: [9],
-    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true, decide_differences: true, materials: true, bagger_register: true } },
+    capabilities: { 9: { owner_home: false, approvals: false, push: false, manufacturing: true, procedures: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, gate_sale: true, invoice_waiting: true, handover: true, day_close: true, differences: true, materials: true, bagger_register: true } },
   },
   cashier: {
     user: { id: 8, name: 'Efua Quaye', email: 'cashier@example.test', username: 'cashier', language: 'en' },
@@ -211,9 +211,9 @@ function seed() {
     handovers: [],
     // Lead, 2026-12-21: the rows as GF-9 sends them.
     differences: [
-      { id: 1101, kind: 'bags_short', quantity: '12', amount: null, currency: null, state: 'open', found_at: today(-1, 18), decided_by: null, decided_at: null, reason: null, charged_to: null },
-      { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency: 'GHS', state: 'open', found_at: today(-1, 17, 30), decided_by: null, decided_at: null, reason: null, charged_to: null },
-      { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, state: 'open', found_at: today(-2, 19), decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1101, kind: 'bags_short', quantity: '12', amount: null, currency: null, state: 'open', date: day(-1), source: 'Morning shift: bag check', person: null, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency: 'GHS', state: 'open', date: day(-1), source: 'Handover', person: { id: 6, name: 'Kwesi Appiah' }, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, state: 'open', date: day(-2), source: 'Day close: floor count', person: null, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
     ],
     differencePeople: [{ id: 5, name: 'Yaw Darko' }, { id: 6, name: 'Kwesi Appiah' }, { id: 72, name: 'Esi Owusu' }],
     factoryDay: { date: day(0), state: 'open', opening: 180, produced: 0, truck_loads: null, floor_count: null },
@@ -895,17 +895,17 @@ function createMockServer(options = {}) {
         shift.bag_check = { expected_return: String(expected), actual_return: String(Number(body.outer_bags)), difference: String(diff) };
         shift.state = 'returned';
         // A difference goes to the list; nothing is forced to balance (plan 13 §6.3).
-        if (diff !== 0) data.differences.push({ id: 1100 + data.differences.length + 10, kind: diff < 0 ? 'bags_short' : 'bags_over', quantity: String(Math.abs(diff)), amount: null, currency: null, state: 'open', found_at: new Date().toISOString(), decided_by: null, decided_at: null, reason: null, charged_to: null });
+        if (diff !== 0) data.differences.push({ id: 1100 + data.differences.length + 10, kind: diff < 0 ? 'bags_short' : 'bags_over', quantity: String(Math.abs(diff)), amount: null, currency: null, state: 'open', date: shift.date, source: `${shift.name} shift: bag check`, person: null, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null });
         return capture(201, { data: shiftView(shift).view });
       });
     }
 
     // ---- Differences (plan 13 §6.7, names as the lead set them) --------------
-    const decides = can.decide_differences;
+    const decides = can.differences;
     if (req.method === 'GET' && path === '/water-factory/differences') {
       if (!decides) return forbid();
       const state = q('filter[state]');
-      return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.found_at.localeCompare(b.found_at) || a.id - b.id)));
+      return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)));
     }
     if (req.method === 'GET' && path === '/water-factory/people') return decides ? send(200, page(data.differencePeople)) : forbid();
     if (req.method === 'POST' && (m = path.match(/^\/water-factory\/differences\/(\d+)\/decide$/))) {
@@ -920,8 +920,9 @@ function createMockServer(options = {}) {
         let person = null;
         if (body.decision === 'charge') {
           if (row.kind.endsWith('_over')) return capture(422, { message: 'A surplus can only be written off.', errors: { decision: ['A surplus can only be written off.'] } });
-          person = data.differencePeople.find(x => x.id === body.charged_user_id);
-          if (!person) return capture(422, { message: 'Choose the person to charge.', errors: { charged_user_id: ['Choose the person to charge.'] } });
+          // charged_user_id defaults to the row's suggested person (lead, GF-9).
+          person = body.charged_user_id ? data.differencePeople.find(x => x.id === body.charged_user_id) : row.person;
+          if (!person) return capture(422, { message: 'Choose a person.', errors: { charged_user_id: ['Choose the person to charge.'] } });
         }
         Object.assign(row, { state: body.decision === 'charge' ? 'charged' : 'written_off', reason: body.reason, charged_to: person, decided_by: { id: account.user.id, name: account.user.name }, decided_at: new Date().toISOString() });
         return capture(201, { data: row });

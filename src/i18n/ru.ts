@@ -548,7 +548,7 @@ export const ru: Translation = {
       emptyBody: "Здесь появляются недостачи и излишки смен, подсчёта и сдачи денег.",
       chargeName: "Удержать с: {{name}}",
       personNeeded: "Выберите человека.",
-      found: "Обнаружено: {{when}}",
+      afterClosing: "После закрытия",
       kinds: {
         bags_short: "Недостача мешков",
         bags_over: "Излишек мешков",

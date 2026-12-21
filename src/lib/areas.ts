@@ -40,7 +40,7 @@ const ALL: AnyArea[] = [
   { key: 'handover', icon: 'wallet-outline', shown: a => a.handover === true },
   { key: 'shifts', icon: 'layers-outline', shown: a => a.materials === true || a.bagger_register === true },
   { key: 'dayClose', icon: 'moon-outline', shown: a => a.day_close === true },
-  { key: 'differences', icon: 'scale-outline', shown: a => a.decide_differences === true },
+  { key: 'differences', icon: 'scale-outline', shown: a => a.differences === true },
 ];
 
 /** Adding an expense is a form, not a list, so it is a tile in Work and never a menu. */

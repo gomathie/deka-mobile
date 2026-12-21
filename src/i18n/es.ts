@@ -546,7 +546,7 @@ export const es: Translation = {
       emptyBody: "Las faltas y sobras de turnos, conteo y entregas aparecen aquí.",
       chargeName: "Cargar a {{name}}",
       personNeeded: "Elija la persona.",
-      found: "Detectado {{when}}",
+      afterClosing: "Tras el cierre",
       kinds: {
         bags_short: "Faltan bolsas",
         bags_over: "Sobran bolsas",

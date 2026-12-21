@@ -557,7 +557,7 @@ export const ar: Translation = {
       emptyBody: "يظهر هنا النقص والزيادة من الورديات والعدّ والتسليم.",
       chargeName: "تحميل على {{name}}",
       personNeeded: "اختر الشخص.",
-      found: "وُجد {{when}}",
+      afterClosing: "بعد الإغلاق",
       kinds: {
         bags_short: "نقص في الأكياس",
         bags_over: "زيادة في الأكياس",

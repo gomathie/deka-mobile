@@ -543,7 +543,7 @@ export const fr: Translation = {
       emptyBody: "Les manques et surplus des équipes, du comptage et des remises apparaissent ici.",
       chargeName: "Imputer à {{name}}",
       personNeeded: "Choisissez la personne.",
-      found: "Constaté {{when}}",
+      afterClosing: "Après clôture",
       kinds: {
         bags_short: "Sacs manquants",
         bags_over: "Sacs en trop",

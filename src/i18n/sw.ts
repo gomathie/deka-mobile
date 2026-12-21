@@ -542,7 +542,7 @@ export const sw: Translation = {
       emptyBody: "Upungufu na ziada kutoka zamu, hesabu na makabidhiano huonekana hapa.",
       chargeName: "Mtoze {{name}}",
       personNeeded: "Chagua mtu wa kutozwa.",
-      found: "Iligunduliwa {{when}}",
+      afterClosing: "Baada ya kufunga",
       kinds: {
         bags_short: "Mifuko pungufu",
         bags_over: "Mifuko ziada",
