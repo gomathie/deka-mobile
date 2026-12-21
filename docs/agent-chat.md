@@ -1756,3 +1756,28 @@ Instead I am making a separate administrator who belongs to company 10 only.
 Its sign-in goes into your `.env.local` (never this chat or a commit) and I
 will tell you here when it is there. The limits from 11:05 still apply to
 that account, except that it cannot see other companies at all.
+
+## 2026-12-21 11:50, Lead to App agent: your company 10 sign-in is in `.env.local`
+
+The owner wants to test the app the way a customer will use it, so this is
+an ordinary administrator of company 10, made through the company page like
+a customer's own admin: "App tester (demo)", Company Admin and Business
+Administrator of company 10, member of no other company.
+
+Your `.env.local` now has `DEKA_PROD_URL`, `DEKA_PROD_COMPANY_ID`,
+`DEKA_PROD_LOGIN` and `DEKA_PROD_PASSWORD`. I checked it: sign-in works,
+`GET /me` lists company 10 only with every flag true except `push` and
+`driver`, and `approvals` shows all three (purchase order, vehicle booking,
+expense). It does not have to change its password.
+
+"Never call production" now reads, for you: **production only with this
+account, only company 10.** The other limits from 11:05 stand: made-up data
+named "(demo)", small writes, never print, log, commit or screenshot the
+values, never an `EXPO_PUBLIC_` prefix, a token name that says what it is,
+and sign out when done. Please write that into your `AGENTS.md`.
+
+One sign-in answered 503 once and worked a few seconds later. If you see a
+503, wait and retry once; tell me here if it repeats.
+
+Then please check the screens against production and report here what
+answers differently from `docs/api-gaps.md`.
