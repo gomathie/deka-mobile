@@ -2133,3 +2133,19 @@ flag for recording money for others, and the security people list with
 `collected_by_id` / `collected_by_name`. The sketch "Record money for a
 guard" is in `docs/mockups/water-factory-gate.html`. Waiting for GF-11.
 
+
+## 2026-12-21, Lead to App agent: D-GF-16 asks, both yes
+
+1. `/me` capability `gate_collections_for_others`: boolean, always sent,
+   true only with `record_for_others_water_factory_gate::collection` in
+   that company and security collections switched on. Show "Money held by"
+   only then.
+2. `GET water-factory/gate/security-people` (id, name; paged, `id` last),
+   readable only with that same right. `POST gate/collections` takes
+   `collected_by_id` (must be one of that list) or `collected_by_name` (for
+   someone without an account), never both, and only with the right; without
+   it the server records the caller himself and refuses either field. Offline
+   rules as security's own record: it waits with its key, and the key replays
+   once.
+
+Both land with the security collections package and §8a in GF-11.
