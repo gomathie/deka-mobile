@@ -15,9 +15,10 @@ it('searches from 3 letters', () => {
 });
 
 // Why: the owner allowed gate loads and security's money to wait on the phone
-// (protected decision "Offline writes", widened 2026-12-21); nothing else new.
-it('lets only loads and money records wait, besides counts and shifts', () => {
-  expect([...QUEUEABLE]).toEqual(['stock_count', 'shift_production', 'gate_load', 'gate_collection']);
+// (protected decision "Offline writes", widened 2026-12-21), and the driver's field
+// writes once unparked (owner, 2026-12-22); never money.
+it('lets only field work wait: counts, shifts, loads, money records and driver writes', () => {
+  expect([...QUEUEABLE]).toEqual(['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry']);
 });
 
 describe('saving a gate write', () => {

@@ -6,7 +6,10 @@ import { RequestError, type Method, type RequestInit } from './session';
 // Widened 2026-12-21 (owner: "yes allow loads and security money offline"):
 // a gate load and security's record of money held. Neither is a payment; the
 // office accepts security's money online at handover.
-export const QUEUEABLE = ['stock_count', 'shift_production', 'gate_load', 'gate_collection'] as const;
+// Unparked 2026-12-22 (owner: build the driver screens): the driver writes the
+// protected decision already lists: trip start and finish with the odometer,
+// proof of delivery, a problem report and a fuel entry. None is money.
+export const QUEUEABLE = ['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry'] as const;
 export type QueueKind = (typeof QUEUEABLE)[number];
 
 export type QueueState = 'waiting' | 'refused';

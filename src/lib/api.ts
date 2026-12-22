@@ -373,6 +373,17 @@ export function createApi(session: Session) {
     /** A gate write sent now, to read the server's warnings; offline it goes to the outbox instead (lib/gate). */
     gateWrite: (path: string, body: unknown, key: string) => session.request<GateWritten>(path, { body, key }),
 
+    // ---- Driver (plan M3, unparked by the owner 2026-12-22). Built against
+    // the stand-in with the plan's proposed paths until the lead builds them.
+    trips: (date: string) => get<{ data: TripRow[] }>('/logistics/trips' + query({ date })),
+    trip: (id: number) => get<One<Trip>>(`/logistics/trips/${id}`),
+    /** The paths the driver writes go to; each may wait on the phone (protected decision, driver writes). */
+    tripStartPath: (id: number) => `/logistics/trips/${id}/start`,
+    tripCompletePath: (id: number) => `/logistics/trips/${id}/complete`,
+    stopProofPath: (id: number) => `/logistics/stops/${id}/proof`,
+    stopProblemPath: (id: number) => `/logistics/stops/${id}/problems`,
+    fuelPath: '/fleet/fuel-entries',
+
     registerDevice: (platform: string, token: string) =>
       session.device<One<{ id: number }>>({ body: { platform, token } }),
     removeDevice: (id: number) => session.device({ method: 'DELETE', id }),
@@ -461,5 +472,29 @@ export type HeldCollection = GateCollection & { collected_by: Named | null };
 export type Handover = { id: number; recorded: string; counted: string; difference: string };
 /** What a gate write answers: the stored record, and the server's warnings in words. */
 export type GateWritten = { data: { id: number }; warnings?: string[] };
+
+// ---- Driver (plan M3). Quantities and odometer readings are strings, like
+// every quantity the server sends; the phone works nothing out.
+export type TripState = 'planned' | 'started' | 'done';
+export type StopState = 'pending' | 'delivered' | 'failed';
+export type TripRow = {
+  id: number; name: string; date: string; state: TripState;
+  vehicle: { id: number; registration: string } | null;
+  /** The server's counts; the phone does not add stops up. */
+  stops_total: number; stops_done: number;
+};
+export type Stop = {
+  id: number; sequence: number; state: StopState;
+  customer: Named | null; address: string | null; phone: string | null;
+  latitude: number | null; longitude: number | null; notes: string | null;
+  items: { product: Named; quantity: string; uom: string | null }[];
+  delivered_at: string | null; recipient_name: string | null;
+  problem: { type: 'failed' | 'damage' | 'delay'; reason: string; occurred_at: string } | null;
+};
+export type Trip = TripRow & {
+  odometer_start: string | null; odometer_end: string | null;
+  started_at: string | null; completed_at: string | null;
+  stops: Stop[];
+};
 
 export type Api = ReturnType<typeof createApi>;

@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Driver screens built against the stand-in
+
+**Why:** the owner unparked the driver screens ("build now on stand-in", 2026-12-22) and the lead asked to finish every open plan item against the stand-in.
+**How:** a Trips menu for a person with `driver` (today's trips, the server's stop counts); a trip screen with start and finish, each asking the odometer; a stop screen with proof of delivery (recipient name required, up to five photos, the phone's place read once when saving, a note) or a problem report (not delivered, damaged, delayed, with a reason); a fuel screen (litres, odometer, receipt photo). All five writes go through the same path as gate writes: sent at once online, kept in the outbox otherwise, with an `Idempotency-Key` and the time it happened. A write still waiting shows as "Waiting to send", never as done. `expo-location` added (Expo's own module, MIT, `expo install` for SDK 58), foreground only. The stand-in answers `GET logistics/trips?date=`, `GET logistics/trips/{id}`, `POST logistics/trips/{id}/start|complete`, `POST logistics/stops/{id}/proof|problems` and `POST fleet/fuel-entries`, with the rules in the code.
+**Benefit:** drivers get their day on the phone, also without a connection.
+**Trade-off / risk:** photos travel as base64 JPEG text inside JSON so they can wait in the outbox (the plan proposed multipart); no drawn signature yet (it needs a drawing package). Both go to the lead. Photos make outbox entries large (about 100 to 300 KB each at quality 0.4).
+**Verification actually run:** Jest in 3 shards: 60, 119 and 66 passed (`driver.test.tsx` new: start offline, waiting start, delivery with photo and place, problem report; `gate.test.ts` offline list). `npx tsc --noEmit`: exit 0 (fresh route types). `npm run lint`: exit 0. Integration: 25 passed (mock contracts: driver flow). Not run: a phone, the real server (no driver routes yet).
+**Rollback:** revert this commit and remove `expo-location`.
+
 ## 2026-12-22, Undo or change a decided difference
 
 **Why:** the lead set the shapes for undo and change of a difference decision on the phone (agent-chat, "yes to all three"), and the owner asked to finish every open item against the stand-in.

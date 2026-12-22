@@ -360,3 +360,35 @@ test('a gate-mode shift runs from opening to the bag check', async () => {
   assert.ok(open.some(row => row.kind === 'bags_short' && row.quantity === '5'));
 });
 
+
+// Why: plan M3 (driver screens unparked by the owner, 2026-12-22): a trip starts
+// and finishes with the odometer, a stop is delivered only on a started trip and
+// once, a problem needs a reason, a fuel entry needs litres and a reading. Every
+// write carries the time it happened and an Idempotency-Key.
+test('a driver starts a trip, delivers a stop once and records fuel', async () => {
+  server.reset();
+  const call = await signIn('driver');
+  const now = () => new Date().toISOString();
+  const post = (path, body, key) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 7);
+  const today = new Date(); today.setHours(9, 0, 0, 0);
+  const trips = (await (await call('/logistics/trips?date=' + today.toISOString().slice(0, 10), {}, 7)).json()).data;
+  assert.ok(trips.length >= 1);
+  assert.deepEqual(Object.keys(trips[0]).sort(), ['date', 'id', 'name', 'state', 'stops_done', 'stops_total', 'vehicle']);
+  const trip = trips[0];
+  const stopId = (await (await call('/logistics/trips/' + trip.id, {}, 7)).json()).data.stops[0].id;
+  assert.equal((await post(`/logistics/stops/${stopId}/proof`, { recipient_name: 'Akos', captured_at: now() }, 'd-0')).status, 422);
+  assert.equal((await post(`/logistics/trips/${trip.id}/start`, { odometer: 'abc', captured_at: now() }, 'd-1')).status, 422);
+  const start = { odometer: '48210.5', captured_at: now() };
+  assert.equal((await post(`/logistics/trips/${trip.id}/start`, start, 'd-2')).status, 201);
+  // The same write from the outbox again: the first answer, stored once.
+  assert.equal((await post(`/logistics/trips/${trip.id}/start`, start, 'd-2')).status, 201);
+  assert.equal((await post(`/logistics/stops/${stopId}/proof`, { recipient_name: '', captured_at: now() }, 'd-3')).status, 422);
+  const delivered = (await (await post(`/logistics/stops/${stopId}/proof`, { recipient_name: 'Akos', photos: ['eA=='], latitude: 5.6, longitude: -0.1, accuracy_m: 10, captured_at: now() }, 'd-4')).json()).data;
+  assert.equal(delivered.state, 'delivered');
+  assert.equal((await post(`/logistics/stops/${stopId}/problems`, { type: 'failed', reason: 'x', occurred_at: now() }, 'd-5')).status, 422);
+  assert.equal((await post(`/logistics/trips/${trip.id}/complete`, { odometer: '48000', captured_at: now() }, 'd-6')).status, 422);
+  assert.equal((await (await post(`/logistics/trips/${trip.id}/complete`, { odometer: '48262', captured_at: now() }, 'd-7')).json()).data.state, 'done');
+  assert.equal((await post('/fleet/fuel-entries', { vehicle_id: trip.vehicle.id, quantity: '0', odometer: '48262', captured_at: now() }, 'd-8')).status, 422);
+  assert.equal((await post('/fleet/fuel-entries', { vehicle_id: trip.vehicle.id, quantity: '40.5', odometer: '48262', captured_at: now() }, 'd-9')).status, 201);
+  assert.equal((await (await signIn('owner'))('/logistics/trips', {}, 9)).status, 403);
+});

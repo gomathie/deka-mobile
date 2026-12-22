@@ -205,6 +205,15 @@ TRACE365 are the obvious pilots (warehouse, and logistics for TRACE365).
 
 ### M3. Driver
 
+**Built against the stand-in server (owner, 2026-12-22: "build now").**
+Today's trips (the driver's own menu), a trip with start and finish
+(odometer), each stop with proof of delivery (who received it, up to five
+photos, the phone's place, a note) or a problem report (not delivered,
+damaged, delayed), and fuel (litres, odometer, receipt photo). All five
+writes may wait on the phone. Paths as proposed in `docs/api-gaps.md`;
+photos travel as JPEG text, not a file upload, and there is no drawn
+signature yet: both asked of the lead. The server has no driver routes yet.
+
 - Today's trips and stops (needs the Logistics API from M0).
 - Proof of delivery: recipient name, signature, photos, GPS point. Works
   offline and uploads later. The stop link page stays for drivers without

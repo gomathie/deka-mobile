@@ -62,6 +62,14 @@
           "color": "#FF9F1C"
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DEKA records where a delivery was made, only when you save it.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
       "expo-secure-store",
       "expo-sharing"
     ],

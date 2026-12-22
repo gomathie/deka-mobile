@@ -97,6 +97,10 @@ owner's or the lead's agreement in `docs/agent-chat.md`.
   record is not a payment: it becomes one only when the office accepts it
   at handover, online. Gate sale, make invoice, handover, day close and
   differences stay online only.
+  *Unparked 2026-12-22 (owner: build the driver screens now):* the driver
+  writes already on the list may wait on the phone: trip start and finish
+  with the odometer, proof of delivery, a problem report and a fuel entry,
+  each with its `Idempotency-Key` and the time it happened. None is money.
 - **Brand colours, 2026-12-19 (owner: "mock up approved"; agent-chat
   11:32):** the look is charcoal, amber, sand and cream, as drawn in
   `docs/mockups/release-one-brand.html`, with DM Sans and Inter. Words on

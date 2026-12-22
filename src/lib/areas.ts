@@ -4,7 +4,7 @@ import type { IconName } from '@/components/icon';
 
 import type { Capabilities } from './session';
 
-type ListKey = 'invoices' | 'approvals' | 'customers' | 'orders' | 'stock' | 'transfers' | 'batches' | 'procedures' | 'loading' | 'money';
+type ListKey = 'invoices' | 'approvals' | 'customers' | 'orders' | 'stock' | 'transfers' | 'batches' | 'procedures' | 'loading' | 'money' | 'trips';
 
 type Shown = { icon: IconName; shown: (access: Capabilities) => boolean };
 
@@ -34,6 +34,8 @@ const ALL: AnyArea[] = [
   // no other area: a loader or a guard opens straight on their duty (plan §11).
   { key: 'loading', icon: 'bus-outline', active: 'bus', shown: a => a.gate_loading === true, reads: ['gate-sales'] },
   { key: 'money', icon: 'cash-outline', active: 'cash', shown: a => a.gate_collections === true, reads: ['gate-collections'] },
+  // The driver's duty (plan M3, unparked 2026-12-22): today's trips, last like the gate duties.
+  { key: 'trips', icon: 'navigate-outline', active: 'navigate', shown: a => a.driver === true, reads: ['trips', 'trip'] },
   // Office duties at the gate are forms, like an expense: tiles in Work, never a menu.
   { key: 'gateSale', icon: 'storefront-outline', shown: a => a.gate_sale === true },
   { key: 'invoiceWaiting', icon: 'document-text-outline', shown: a => a.invoice_waiting === true },

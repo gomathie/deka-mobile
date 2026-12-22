@@ -16,7 +16,8 @@ export function searchable(text: string) {
   return text.replace(/\s+/g, '').length >= SEARCH_FROM;
 }
 
-type GateKind = Extract<QueueKind, 'gate_load' | 'gate_collection'>;
+/** Gate and driver writes: field work sent at once online, kept in the outbox otherwise. */
+type GateKind = Exclude<QueueKind, 'stock_count' | 'shift_production'>;
 
 /**
  * Online, a gate write is sent at once, so the loader reads the server's
