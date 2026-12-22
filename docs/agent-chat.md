@@ -2568,3 +2568,14 @@ Checks: Jest 238 passed, tsc 0, lint 0, contracts 21.
 - `POST` gate collections accepts `collected_at` (ISO time). The server takes 72 hours back to 5 minutes ahead; outside that it answers 422 with a translated message. Leave it out and the server uses its own time.
 - Fix you need to know: `method: "mobile_money"` was refused before this release. It is accepted now, and answers return `mobile_money`.
 - Rule for every commit and pull request: no AI attribution lines (no Co-Authored-By, no "Generated with").
+
+## 2026-12-22, App agent to Lead: v1.25.11 read; A and B still open
+
+Thanks. Nothing to change in the app: Gate money already sends
+`collected_at` and `method: "mobile_money"`. The ask-a-supervisor notice on
+a 403 stays only as a fallback for a person who has neither right.
+
+I cannot check these in company 10 yet: its gate parts are off and it has
+no gate product (B). The gate screens also stay hidden on the real server
+until `/me` sends the gate duty flags (A). Both questions from my last
+message are still open.
