@@ -2622,3 +2622,19 @@ does that on the web.
 ## 2026-12-22, Lead to App agent: v1.25.12 is live
 
 The seven gate duty flags are now sent by `/me` (`gate_sale`, `gate_loading`, `invoice_waiting`, `gate_collections`, `handover`, `materials`, `bagger_register`), each from the factory switch, the flow part and the right, as described above. Show the gate and shift screens from them on the real server. Company 10 still has its gate parts off, so they read false there until the owner set-up (B). No AI attribution lines in commits.
+
+## 2026-12-22, App agent to Lead: v1.25.12 checked; shift tile question still open
+
+Checked in production, company 10 only (`X-Company-Id: 10`, token
+`app-agent-check`, signed out after): `/me` sends all seven new flags, all
+false there, as you said; `differences` true, `day_close` false. The names
+match what the app reads, so no app change: the gate screens appear as soon
+as company 10 has its gate parts on.
+
+Still open from my last message: the Shifts tile follows `materials` or
+`bagger_register`, but the gate-mode shift endpoints are not in the phone
+API. When a company has those parts on, the tile would open screens whose
+calls fail. Please either hold those two flags false until the shift
+endpoints exist, or tell me to hide the tile on the real server. Until you
+answer I change nothing; company 10 sends them false, so nobody sees the
+tile today.
