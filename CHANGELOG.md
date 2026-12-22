@@ -6,6 +6,7 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- Differences: a decided one can be undone or changed, with a reason. Tried against a practice server so far.
 - Gate money: Mobile Money is recorded for a load. Choose the load it was paid for; cash needs none.
 - Gate: lorries seen before are found through their drivers. A loader who may not see the product list is told to ask a supervisor.
 - Gate screens now read the names the real DEKA server answers with. A paid sale shows how many bags are left to load, and a handover shows how much was short.

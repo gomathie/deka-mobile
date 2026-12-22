@@ -8,31 +8,36 @@ import { Header } from '@/components/header';
 import { List, ListRow } from '@/components/list';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { Segmented } from '@/components/segmented';
 import { ConfirmSheet } from '@/components/sheet';
 import { EmptyState, ErrorView, LoadingView } from '@/components/state-views';
 import { TextField } from '@/components/text-field';
 import type { Difference } from '@/lib/api';
 import { errorText, fieldError } from '@/lib/errors';
-import { formatDate, formatMoney, formatQuantity } from '@/lib/format';
+import { formatDate, formatDay, formatMoney, formatQuantity } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
 type Decision = 'write_off' | 'charge';
+type Asking = Decision | 'undo';
 
 // Plan 13 §6.7 (GF-9), names as the lead set them (2026-12-21): one list for
 // bags, finished water and money short or over. A manager decides each once:
 // write it off, or charge a person (the suggested one first), always with a reason. A surplus can only
 // be written off, so the phone offers no charge for it. Decided once, so the
 // phone asks once more; online only (protected decision "Offline writes").
+// A decided one may be undone (back to open) or changed, with a reason
+// (lead, 2026-12-22): the Decided list holds them.
 export default function Differences() {
   const { t, i18n } = useTranslation();
   const { api, online, newKey, company } = useApp();
   const queryClient = useQueryClient();
   const lang = i18n.language;
   const query = useServerQuery(['gate-differences'], api.differences);
+  const [view, setView] = useState<'open' | 'decided'>('open');
   // A replaced row (a bag check corrected before anyone decided) is not shown (lead, GF-9).
-  const rows = (query.data?.data.data ?? []).filter(row => row.state === 'open');
+  const rows = (query.data?.data.data ?? []).filter(row => (view === 'open' ? row.state === 'open' : row.state === 'written_off' || row.state === 'charged'));
   const [chosenId, setChosenId] = useState<number>();
-  const [asking, setAsking] = useState<Decision>();
+  const [asking, setAsking] = useState<Asking>();
   const people = useServerQuery(['gate-people'], api.differencePeople, { enabled: asking === 'charge' });
   const [personId, setPersonId] = useState<number>();
   const [reason, setReason] = useState('');
@@ -67,9 +72,15 @@ export default function Differences() {
     setBusy(true);
     setError(undefined);
     try {
-      await api.decideDifference(chosen.id, { decision: asking, reason: reason.trim(), charged_user_id: asking === 'charge' ? personId : undefined }, key.current);
+      if (asking === 'undo') {
+        await api.undoDifference(chosen.id, { reason: reason.trim() }, key.current);
+      } else {
+        const body = { decision: asking, reason: reason.trim(), charged_user_id: asking === 'charge' ? personId : undefined };
+        // An open row is decided; a decided one is changed (same body).
+        await (chosen.state === 'open' ? api.decideDifference(chosen.id, body, key.current) : api.changeDifference(chosen.id, body, key.current));
+      }
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('gate-differences') });
-      setDecided(asking === 'charge' ? t('gate.differences.charged', { name: person?.name ?? '' }) : t('gate.differences.writtenOff'));
+      setDecided(asking === 'undo' ? t('gate.differences.undone') : asking === 'charge' ? t('gate.differences.charged', { name: person?.name ?? '' }) : t('gate.differences.writtenOff'));
       setAsking(undefined);
       setChosenId(undefined);
     } catch (failure) {
@@ -79,8 +90,9 @@ export default function Differences() {
     }
   }
 
-  const problem = !online ? t('gate.differences.needsNetwork') : error && !fieldError(error, 'reason') ? errorText(t, error) : undefined;
-  const subtitle = chosen ? `${kind(chosen)} · ${size(chosen)} · ${t('gate.differences.final')}` : undefined;
+  const problem = !online ? t('gate.differences.needsNetwork') : error && !fieldError(error, 'reason') ? fieldError(error, 'stock') ?? errorText(t, error) : undefined;
+  const subtitle = chosen ? `${kind(chosen)} · ${size(chosen)}` : undefined;
+  const decision = (row: Difference) => (row.state === 'charged' ? t('gate.differences.charged', { name: row.charged_to?.name ?? '' }) : t('gate.differences.writtenOff'));
   const reasonField = (
     <TextField
       label={t('gate.differences.reason')}
@@ -100,17 +112,22 @@ export default function Differences() {
       header={<Header back={t('gate.differences.back')} title={t('gate.differences.title')} subtitle={t('gate.differences.subtitle')} />}
       footer={chosen ? (
         <View style={{ gap: 8 }}>
-          {!surplus(chosen) ? <Button label={t('gate.differences.charge')} icon="person-outline" onPress={() => setAsking('charge')} disabled={!online} /> : null}
-          <Button label={t('gate.differences.writeOff')} icon="close-circle-outline" variant="plain" onPress={() => setAsking('write_off')} disabled={!online} />
+          {!surplus(chosen) && !(chosen.state === 'charged') ? <Button label={t('gate.differences.charge')} icon="person-outline" onPress={() => setAsking('charge')} disabled={!online} /> : null}
+          {chosen.state === 'charged' ? <Button label={t('gate.differences.chargeOther')} icon="person-outline" onPress={() => setAsking('charge')} disabled={!online} /> : null}
+          {chosen.state !== 'written_off' ? <Button label={t('gate.differences.writeOff')} icon="close-circle-outline" variant="plain" onPress={() => setAsking('write_off')} disabled={!online} /> : null}
+          {chosen.state !== 'open' ? <Button label={t('gate.differences.undo')} icon="arrow-undo-outline" variant="quiet" onPress={() => setAsking('undo')} disabled={!online} /> : null}
         </View>
       ) : undefined}>
+      <Segmented label={t('gate.differences.show')} options={[{ value: 'open', label: t('gate.differences.open'), tone: 'neutral' }, { value: 'decided', label: t('gate.differences.decided'), tone: 'neutral' }]} value={view} onChange={value => { setView(value as 'open' | 'decided'); setChosenId(undefined); }} />
       {decided ? <Notice tone="good" message={decided} /> : null}
       {query.isPending ? (
         <LoadingView />
       ) : query.error ? (
         <ErrorView error={query.error} onRetry={() => query.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon="scale-outline" title={t('gate.differences.empty')} message={t('gate.differences.emptyBody')} />
+        view === 'open'
+          ? <EmptyState icon="scale-outline" title={t('gate.differences.empty')} message={t('gate.differences.emptyBody')} />
+          : <EmptyState icon="scale-outline" title={t('gate.differences.noneDecided')} message={t('gate.differences.noneDecidedBody')} />
       ) : (
         <List>
           {rows.map(row => (
@@ -119,6 +136,7 @@ export default function Differences() {
               title={kind(row)}
               value={size(row)}
               subtitle={[row.source, row.person?.name, formatDate(row.date, lang)].filter(Boolean).join(' · ')}
+              note={row.state === 'open' ? undefined : [decision(row), row.decided_by?.name, row.decided_at ? formatDay(row.decided_at, lang) : null, row.reason].filter(Boolean).join(' · ')}
               chip={row.after_closing ? { label: t('gate.differences.afterClosing'), tone: 'waiting' } : undefined}
               accessibilityLabel={`${kind(row)}, ${size(row)}`}
               onPress={() => choose(row)} />
@@ -147,6 +165,19 @@ export default function Differences() {
           </List>
         )}
         {missing.person ? <Notice tone="problem" message={t('gate.differences.personNeeded')} /> : null}
+        {reasonField}
+      </ConfirmSheet>
+      <ConfirmSheet
+        visible={asking === 'undo'}
+        onClose={() => setAsking(undefined)}
+        title={t('gate.differences.undoTitle')}
+        subtitle={subtitle}
+        label={t('gate.differences.undo')}
+        icon="arrow-undo-outline"
+        onConfirm={decide}
+        busy={busy}
+        disabled={!online}
+        problem={problem}>
         {reasonField}
       </ConfirmSheet>
       <ConfirmSheet

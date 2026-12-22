@@ -317,6 +317,24 @@ test('a difference is decided once, by a manager', async () => {
   assert.equal((await (await signIn('cashier'))('/water-factory/differences', {}, 9)).status, 403);
 });
 
+// Why: a decided difference may be undone (back to open) or changed, with a reason;
+// a refused change keeps the old decision (lead, 2026-12-22).
+test('a decided difference is undone or changed, never silently', async () => {
+  server.reset();
+  const call = await signIn('supervisor');
+  const post = (id, action, body, key) => call(`/water-factory/differences/${id}/${action}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await post(1102, 'undo', { reason: 'x' }, 'u-0')).status, 422);
+  assert.equal((await post(1104, 'undo', { reason: '' }, 'u-1')).status, 422);
+  const undone = (await (await post(1104, 'undo', { reason: 'Charged by mistake' }, 'u-2')).json()).data;
+  assert.deepEqual([undone.state, undone.decided_by, undone.charged_to], ['open', null, null]);
+  await post(1104, 'decide', { decision: 'charge', reason: 'Short', charged_user_id: 72 }, 'u-3');
+  assert.equal((await post(1104, 'change', { decision: 'write_off' }, 'u-4')).status, 422);
+  const still = (await (await call('/water-factory/differences?filter[state]=charged', {}, 9)).json()).data;
+  assert.ok(still.some(row => row.id === 1104));
+  const changed = (await (await post(1104, 'change', { decision: 'write_off', reason: 'Forgiven' }, 'u-5')).json()).data;
+  assert.equal(changed.state, 'written_off');
+});
+
 // Why: plan 13 §6.1 to §6.3: a shift opens, gets materials and one bagger line
 // at a time, is submitted once with its waste, and the bag return writes the
 // bag check; a gap goes to the differences list. Every figure is the server's.

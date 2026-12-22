@@ -351,6 +351,10 @@ export function createApi(session: Session) {
     differencePeople: () => everyPage(page => get<Page<Named>>('/water-factory/people' + query({ sort: 'name,id', page }))),
     /** Online only, decided once: write off with a reason, or charge a person (`charged_user_id`); a second call is 422. */
     decideDifference: (id: number, body: unknown, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/decide`, { body, key }),
+    /** Lead, 2026-12-22: a decided row goes back to open with a reason; 422 `errors.stock` when the stock has gone since. */
+    undoDifference: (id: number, body: { reason: string }, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/undo`, { body, key }),
+    /** Same body as decide; when refused, the old decision stays. */
+    changeDifference: (id: number, body: unknown, key: string) => session.request<One<Difference>>(`/water-factory/differences/${id}/change`, { body, key }),
     // Shift in gate mode (plan 13 §6.1 to §6.3): online only; every figure is the server's.
     openShift: (date: string, body: unknown, key: string) => session.request<One<FactoryShift>>(`/water-factory/days/${date}/shifts`, { body, key }),
     factoryShift: (id: number) => get<One<FactoryShift>>(`/water-factory/shifts/${id}`),

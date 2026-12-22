@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Undo or change a decided difference
+
+**Why:** the lead set the shapes for undo and change of a difference decision on the phone (agent-chat, "yes to all three"), and the owner asked to finish every open item against the stand-in.
+**How:** the Differences screen has Open and Decided. A decided row shows the decision, who decided, the day and the reason. Choosing one offers Undo the decision (`POST differences/{id}/undo` with `{reason}`), Write off or Charge someone else (`POST differences/{id}/change`, the same body as decide). A reason is always asked; a 422 on `stock` is shown in the server's words. Online only, like deciding. The old line "A reversal is done on the web" is gone. The stand-in answers undo and change as the lead described, with one charged row to try.
+**Benefit:** a manager can put a wrong decision right from the phone.
+**Trade-off / risk:** built on the stand-in; the server ships it with the shift endpoints.
+**Verification actually run:** Jest in 3 shards: 62, 118 and 61 passed (`gate-differences.test.tsx`: undo and change cases). `npx tsc --noEmit`: exit 0. `npm run lint`: exit 0. Mock contracts: 22 passed (undo and change). Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-22, Mobile Money is recorded for a load
 
 **Why:** the server (v1.25.14) now refuses Mobile Money without a load: 422 on `gate_load_id`, "Mobile Money is taken for a load. Choose the load first." The lead asked the app to require a load for `mobile_money`; cash may still come without one.

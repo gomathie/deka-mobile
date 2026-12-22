@@ -214,6 +214,7 @@ function seed() {
       { id: 1101, kind: 'bags_short', quantity: '12', amount: null, currency: null, state: 'open', date: day(-1), source: 'Morning shift: bag check', person: null, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
       { id: 1102, kind: 'money_short', quantity: null, amount: '50.00', currency_id: 1, state: 'open', date: day(-1), source: 'Handover', person: { id: 6, name: 'Kwesi Appiah' }, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
       { id: 1103, kind: 'water_over', quantity: '4', amount: null, currency: null, state: 'open', date: day(-2), source: 'Day close: floor count', person: null, after_closing: false, decided_by: null, decided_at: null, reason: null, charged_to: null },
+      { id: 1104, kind: 'money_short', quantity: null, amount: '20.00', currency_id: 1, state: 'charged', date: day(-3), source: 'Handover', person: { id: 72, name: 'Esi Owusu' }, after_closing: false, decided_by: { id: 5, name: 'Yaw Darko' }, decided_at: today(-2, 9, 30), reason: 'Count short at handover.', charged_to: { id: 72, name: 'Esi Owusu' } },
     ],
     differencePeople: [{ id: 5, name: 'Yaw Darko' }, { id: 6, name: 'Kwesi Appiah' }, { id: 72, name: 'Esi Owusu' }],
     factoryDay: { date: day(0), state: 'open', opening: 180, produced: 0, truck_loads: null, floor_count: null },
@@ -898,13 +899,22 @@ function createMockServer(options = {}) {
       return send(200, page(data.differences.filter(x => !state || x.state === state).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)));
     }
     if (req.method === 'GET' && path === '/water-factory/people') return decides ? send(200, page(data.differencePeople)) : forbid();
-    if (req.method === 'POST' && (m = path.match(/^\/water-factory\/differences\/(\d+)\/decide$/))) {
+    // decide, and the later undo and change (lead, 2026-12-22): same right, Idempotency-Key on each.
+    if (req.method === 'POST' && (m = path.match(/^\/water-factory\/differences\/(\d+)\/(decide|undo|change)$/))) {
       return replay((capture = send) => {
         if (!decides) return capture(403, { message: 'This action is unauthorized.' });
         const row = data.differences.find(x => x.id === Number(m[1]));
         if (!row) return capture(404, { message: 'Not found.' });
-        // Decided once: a second call is refused (lead, 2026-12-21); a reversal is a new row on the web.
-        if (row.state !== 'open') return capture(422, { message: 'This difference is already decided.', errors: { decision: ['Already decided.'] } });
+        const action = m[2];
+        const decided = row.state === 'written_off' || row.state === 'charged';
+        if (action === 'decide' && row.state !== 'open') return capture(422, { message: 'This difference is already decided.', errors: { decision: ['Already decided.'] } });
+        if (action !== 'decide' && !decided) return capture(422, { message: 'This difference is not decided.', errors: { decision: ['Not decided.'] } });
+        if (action === 'undo') {
+          if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why.', errors: { reason: ['Say why.'] } });
+          if (row.stock_gone) return capture(422, { message: 'The stock has gone since, so this cannot be undone.', errors: { stock: ['The stock has gone since.'] } });
+          Object.assign(row, { state: 'open', reason: null, charged_to: null, decided_by: null, decided_at: null });
+          return capture(201, { data: row });
+        }
         if (!['write_off', 'charge'].includes(body.decision)) return capture(422, { message: 'Choose write off or charge.', errors: { decision: ['Choose write off or charge.'] } });
         if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why.', errors: { reason: ['Say why.'] } });
         let person = null;
