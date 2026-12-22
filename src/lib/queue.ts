@@ -9,7 +9,7 @@ import { RequestError, type Method, type RequestInit } from './session';
 // Unparked 2026-12-22 (owner: build the driver screens): the driver writes the
 // protected decision already lists: trip start and finish with the odometer,
 // proof of delivery, a problem report and a fuel entry. None is money.
-export const QUEUEABLE = ['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry'] as const;
+export const QUEUEABLE = ['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry', 'draft_sale'] as const;
 export type QueueKind = (typeof QUEUEABLE)[number];
 
 export type QueueState = 'waiting' | 'refused';

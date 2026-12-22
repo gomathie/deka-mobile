@@ -383,6 +383,10 @@ export function createApi(session: Session) {
     stopProofPath: (id: number) => `/logistics/stops/${id}/proof`,
     stopProblemPath: (id: number) => `/logistics/stops/${id}/problems`,
     fuelPath: '/fleet/fuel-entries',
+    // Draft sales (plan MA-A4): the server's own sales orders route makes a quotation;
+    // it is confirmed, numbered and posted only online, by the server.
+    salesOptions: () => get<One<SalesOptions>>('/sales/form-options'),
+    draftSalePath: '/sales/orders',
 
     // ---- Fleet booking (lead's contract, 2026-12-22; server v1.25.16).
     // Online only: not on the owner's offline list.
@@ -403,7 +407,7 @@ export function createApi(session: Session) {
 
 // ---- Water factory gate (plan 13 §8a; built against the stand-in server
 // until GF-11, owner's go-ahead 2026-12-21). Names follow the agreed §8a.
-type Named = { id: number; name: string };
+export type Named = { id: number; name: string };
 export type GateSaleToLoad = {
   id: number;
   customer: Named | null;
@@ -522,5 +526,16 @@ export type Booking = {
 };
 export type FreeVehicle = { id: number; name: string; registration: string; type: Named | null; seats: number | null };
 export type BookingOptions = { purposes: { value: string; label: string }[]; vehicle_types: Named[]; max_hours: number | null; needs_driver_allowed: boolean };
+
+// ---- Draft sales (plan MA-A4). Everything needed to start a quotation offline
+// comes in one read, kept on the phone. `price_unit` is only a guide: an order
+// sent without prices gets the server's price list (plan 09 PL-7).
+export type SalesOptions = {
+  currency: string;
+  payment_terms: Named[];
+  default_payment_term_id: number | null;
+  customers: Named[];
+  products: (Named & { uom: string | null; price_unit: string | null })[];
+};
 
 export type Api = ReturnType<typeof createApi>;

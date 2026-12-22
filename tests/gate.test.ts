@@ -18,7 +18,7 @@ it('searches from 3 letters', () => {
 // (protected decision "Offline writes", widened 2026-12-21), and the driver's field
 // writes once unparked (owner, 2026-12-22); never money.
 it('lets only field work wait: counts, shifts, loads, money records and driver writes', () => {
-  expect([...QUEUEABLE]).toEqual(['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry']);
+  expect([...QUEUEABLE]).toEqual(['stock_count', 'shift_production', 'gate_load', 'gate_collection', 'trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry', 'draft_sale']);
 });
 
 describe('saving a gate write', () => {

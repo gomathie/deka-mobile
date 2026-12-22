@@ -62,7 +62,7 @@ export function splitAreas(access: Capabilities) {
   };
 }
 
-export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count' | 'gateSale'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/shift' | '/stock' | '/gate/sell' };
+export type NewAction = { key: 'payment' | 'expense' | 'production' | 'count' | 'gateSale' | 'quotation'; icon: IconName; href: '/invoices?filter=not_paid' | '/expense' | '/shift' | '/stock' | '/gate/sell' | '/sale' };
 
 const NEW_ACTIONS: (NewAction & { shown: (access: Capabilities) => boolean })[] = [
   // A payment and a count belong to a record, so these open the list to choose
@@ -72,6 +72,8 @@ const NEW_ACTIONS: (NewAction & { shown: (access: Capabilities) => boolean })[] 
   { key: 'production', icon: 'water-outline', href: '/shift', shown: a => a.manufacturing === true },
   { key: 'count', icon: 'clipboard-outline', href: '/stock', shown: a => a.inventory === true && a.stock_count === true },
   { key: 'gateSale', icon: 'storefront-outline', href: '/gate/sell', shown: a => a.gate_sale === true },
+  // A quotation may be started without a connection (plan MA-A4); the server confirms it later, online.
+  { key: 'quotation', icon: 'document-outline', href: '/sale', shown: a => a.sales === true },
 ];
 
 /** What the "New" button in the middle of the bar offers this person. */

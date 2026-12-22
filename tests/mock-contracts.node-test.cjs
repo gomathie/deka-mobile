@@ -441,3 +441,22 @@ test('a fleet booking is asked, decided, picked up and returned, following its a
   assert.deepEqual(back.actions, { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false });
   assert.equal((await (await signIn('driver'))('/fleet/bookings?filter[mine]=1')).status, 403, 'hidden without fleet_booking');
 });
+
+test('a draft sale from the outbox is stored once, priced by the server, and stays a quotation', async () => {
+  server.reset();
+  const call = await signIn('owner');
+  const options = (await (await call('/sales/form-options')).json()).data;
+  assert.ok(options.customers.length && options.products.length && options.default_payment_term_id);
+  const post = (body, key) => call('/sales/orders', { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  const order = { partner_id: options.customers[0].id, payment_term_id: options.default_payment_term_id, date_order: '2026-12-22', lines: [{ product_id: options.products[0].id, product_qty: '40' }] };
+  assert.equal((await post({ ...order, lines: [] }, 's-1')).status, 422);
+  assert.equal((await post({ ...order, lines: [{ product_id: options.products[0].id, product_qty: '0' }] }, 's-2')).status, 422);
+  const first = await post(order, 's-3');
+  assert.equal(first.status, 201);
+  const made = (await first.json()).data;
+  assert.equal(made.state, 'draft');
+  assert.equal(made.lines[0].price_unit, Number(options.products[0].price_unit).toFixed(2));
+  const again = (await (await post(order, 's-3')).json()).data;
+  assert.equal(again.id, made.id, 'sent twice, stored once');
+  assert.equal((await (await signIn('driver'))('/sales/form-options')).status, 403);
+});

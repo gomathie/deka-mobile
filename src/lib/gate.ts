@@ -18,6 +18,7 @@ export function searchable(text: string) {
 
 /** Gate and driver writes: field work sent at once online, kept in the outbox otherwise. */
 type GateKind = Exclude<QueueKind, 'stock_count' | 'shift_production'>;
+// Draft sales use the same path: a quotation, never a confirmed order (plan MA-A4).
 
 /**
  * Online, a gate write is sent at once, so the loader reads the server's

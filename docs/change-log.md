@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Draft sales offline, and outbox names for every kind
+
+**Why:** the owner chose "build now on stand-in" for draft sales; the plan (MA-A4) lets a quotation be started offline and confirmed only online by the server. While adding it, the outbox showed a raw key (`outbox.kinds.gate_load`) for every gate and driver item: only two kinds had names.
+**How:** New quotation in the New sheet for a person with `sales` (flag name proposed to the lead). One read, `GET sales/form-options` (customers, products with a guide price, payment terms, currency), is kept on the phone so the form works offline. Customer found by 2 letters in that list; product lines with quantities; payment terms (the default chosen); a note. Saved through the same path as field work: sent at once online, else queued as `draft_sale` with an `Idempotency-Key`. The body goes to the server's existing `POST sales/orders` without prices, so the server's price list sets them (plan 09 PL-7) and the order stays a quotation; the phone's total is shown as "About …". The outbox now names all ten kinds in 7 languages.
+**Benefit:** a sales person can write a customer's order where there is no network; nothing is confirmed or booked from the phone.
+**Trade-off / risk:** the server's `sales/orders` does not take an `Idempotency-Key` today, so a replay could make two quotations; asked of the lead, with `form-options` and the flag. The whole customer list is kept on the phone (fine for one factory; a large company needs a search instead).
+**Verification actually run:** Jest in 3 shards: 66, 122 and 64 passed (`sale.test.tsx` new: offline queue without prices, missing customer and product, guide total; `gate.test.ts` offline list). `npx tsc --noEmit`: exit 0 (fresh route types). `npx expo lint`: exit 0. Integration: 27 passed (mock contracts: a quotation sent twice is stored once, priced by the server, stays draft). Not run: a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-22, Fleet booking built against the stand-in
 
 **Why:** the lead sent the fleet booking contract (server v1.25.16, coming) and asked for the screens against the stand-in; the owner asked to finish everything open in the plan.

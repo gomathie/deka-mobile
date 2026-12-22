@@ -6,6 +6,8 @@ export type Capabilities = {
   /** Fleet booking (lead, 2026-12-22): request a vehicle; review everyone's requests. */
   fleet_booking?: boolean;
   fleet_booking_review?: boolean;
+  /** Draft sales (plan MA-A4; flag name proposed to the lead 2026-12-22): start a quotation, also offline. */
+  sales?: boolean;
   // Requested from the lead 2026-12-18 (agent-chat): one flag per work area.
   // A missing flag hides the area; the server refuses regardless.
   accounting?: boolean;

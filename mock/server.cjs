@@ -26,6 +26,8 @@ const ALL = {
   manufacturing: true, quality_check: true, procedures: true,
   // Fleet booking (lead's contract, 2026-12-22): request, and review everyone's.
   fleet_booking: true, fleet_booking_review: true,
+  // Draft sales (plan MA-A4; flag name proposed to the lead).
+  sales: true,
 };
 
 const USERS = {
@@ -979,6 +981,37 @@ function createMockServer(options = {}) {
         data.handovers.push(handover);
         return capture(201, { data: handover });
       });
+    }
+
+    // ---- Draft sales (plan MA-A4, proposed shapes) --------------------------
+    // A quotation from the phone, maybe late from the outbox: Idempotency-Key,
+    // prices from the price list when none is sent, never confirmed here.
+    if (path === '/sales/form-options' || path === '/sales/orders') {
+      if (!can.sales) return forbid();
+      const SALE_PRODUCTS = [{ id: 601, name: 'Sachet water (bag)', uom: 'bags', price_unit: '6.00' }, { id: 602, name: 'Bottled water 500 ml (pack)', uom: 'packs', price_unit: '18.00' }];
+      const SALE_CUSTOMERS = [{ id: 81, name: 'Example Mini Mart' }, { id: 82, name: 'Sample Cold Store' }, { id: 83, name: 'Demo Wholesale' }];
+      if (req.method === 'GET' && path === '/sales/form-options') {
+        return send(200, { data: { currency: 'GHS', payment_terms: [{ id: 1, name: 'Immediate payment' }, { id: 2, name: '15 days' }], default_payment_term_id: 1, customers: SALE_CUSTOMERS, products: SALE_PRODUCTS } });
+      }
+      if (req.method === 'POST' && path === '/sales/orders') {
+        return replay((capture = send) => {
+          const customer = SALE_CUSTOMERS.find(c => c.id === body.partner_id);
+          if (!customer) return capture(422, { message: 'Choose the customer.', errors: { partner_id: ['Choose the customer.'] } });
+          if (![1, 2].includes(body.payment_term_id)) return capture(422, { message: 'Choose the payment terms.', errors: { payment_term_id: ['Choose the payment terms.'] } });
+          if (!body.date_order || !Number.isFinite(Date.parse(body.date_order))) return capture(422, { message: 'Choose the date.', errors: { date_order: ['Choose the date.'] } });
+          const lines = Array.isArray(body.lines) ? body.lines : [];
+          if (!lines.length) return capture(422, { message: 'Add at least one product.', errors: { lines: ['Add at least one product.'] } });
+          for (const [i, line] of lines.entries()) {
+            if (!SALE_PRODUCTS.some(p => p.id === line.product_id)) return capture(422, { message: 'Choose the product.', errors: { [`lines.${i}.product_id`]: ['Choose the product.'] } });
+            if (!(Number(line.product_qty) > 0)) return capture(422, { message: 'Type a quantity above zero.', errors: { [`lines.${i}.product_qty`]: ['Type a quantity above zero.'] } });
+          }
+          data.saleOrders = data.saleOrders || [];
+          const priced = lines.map(line => { const price = line.price_unit ?? SALE_PRODUCTS.find(p => p.id === line.product_id).price_unit; return { product_id: line.product_id, product_qty: String(line.product_qty), price_unit: Number(price).toFixed(2), price_subtotal: (Number(price) * Number(line.product_qty)).toFixed(2) }; });
+          const order = { id: 9100 + data.saleOrders.length + 1, name: 'S' + String(data.saleOrders.length + 1).padStart(5, '0'), state: 'draft', partner: customer, date_order: body.date_order, note: body.note || null, lines: priced, amount_total: priced.reduce((sum, l) => sum + Number(l.price_subtotal), 0).toFixed(2) };
+          data.saleOrders.push(order);
+          return capture(201, { data: order });
+        });
+      }
     }
 
     // ---- Fleet booking (lead's contract, 2026-12-22) ------------------------

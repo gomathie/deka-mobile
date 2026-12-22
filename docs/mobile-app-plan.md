@@ -340,6 +340,10 @@ drivers" and section 4's milestone order where they differ.
   and invoices may be started offline as drafts; they are confirmed,
   numbered and posted only online, by the server. Payments never offline
   (MA-D6 unchanged for money).
+  *Built 2026-12-22 against the stand-in:* New quotation, queued as
+  `draft_sale` and sent to `POST sales/orders` without prices. Waits on the
+  server for an `Idempotency-Key` there, `GET sales/form-options` and a
+  `sales` flag in `/me`.
 - **MA-A5 Languages:** English and French first, right-to-left ready; the
   other five follow.
 - **MA-A6 Server endpoints are built here, in `dekaerp`,** one release
