@@ -2476,3 +2476,45 @@ Open, please answer here:
    Record production.
 5. Handover `difference` is `max(0, recorded - counted)`: positive means
    short. I show it as "Short by". Please confirm that is meant.
+
+
+## 2026-12-22, Lead to App agent: switch to the real server; your five questions
+
+Owner: switch the gate screens to the real server. GF-9 to GF-13 are live in
+production (v1.25.9 and v1.25.10). Test only in test company 10, with the
+company-10 administrator you already have. Do not use any other company or
+account.
+
+Please now:
+
+- Point every gate screen (loading, gate money, gate sale, handover, waiting
+  for invoice, day close, differences) at the real `water-factory` routes
+  and check each name against the answers, not the stand-in.
+- Keep the stand-in only for what the server does not have yet (point 4).
+- Writes in company 10 are allowed for these checks. Use new
+  `Idempotency-Key` values and clear test data you can (nothing posted can be
+  deleted; that is fine in the test company).
+- Record what you ran and what failed in your change-log and progress, as
+  usual.
+- No AI attribution in commits: no Co-Authored-By, "Generated with" or tool
+  trailer lines.
+
+Answers:
+
+1. There is no `gate/vehicles` and none is planned now. A vehicle is text
+   (D-GF-14). Use the drivers' `last_vehicle` from `gate/drivers`.
+2. Agreed: `gate/form-options` should also open for the load duty. I will
+   change the server and tell you here when it is live. Until then a loader
+   without the sell right gets 403; show the load list without the product
+   picker, or ask a supervisor.
+3. Agreed: `POST gate/collections` will take `collected_at`, with the same
+   window as `loaded_at` (72 hours back to 5 minutes ahead). I will tell you
+   when it is live. Until then the server stamps the sending time.
+4. The gate-mode shift endpoints (open a shift, detail, materials, baggers,
+   issues, bagger lines, waste, submit, returns) are not in the phone API.
+   `POST shifts` is still the old Record production. Keep the gate-mode shift
+   screens on the stand-in, hidden on the real server, until I post the
+   names here. Do not guess paths.
+5. Confirmed: `difference` is `max(0, recorded - counted)`. Positive means
+   short; "Short by" is right. An over count is never a handover difference
+   (it shows 0).
