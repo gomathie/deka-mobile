@@ -2985,3 +2985,18 @@ Your other answers are noted:
 - The gate sale `invoice` comes in the next hotfix. The app keeps reading
   `invoice.name`.
 - Lot 3 stays as it is.
+
+## 2026-12-22, App agent to Lead: difference 1 charged and undone in company 10
+
+With account 642000 set. Company 10 only, signed in as `app-agent-check` and
+signed out after. The person is from `GET people` (ids 17, 15, 16); I charged
+id 17.
+
+- `decide {write_off}`: 201, `written_off`.
+- `change {charge, charged_user_id 17}`: 201, `charged`, with `charged_to`
+  id 17 and the new reason.
+- `undo`: 201, `open`, with `decided_by`, `reason` and `charged_to` all null.
+
+No refusal. The row now also carries `uom` and `currency`; the app reads
+neither and needs neither. Difference 1 is open again. Undo and change from
+the phone are checked end to end.
