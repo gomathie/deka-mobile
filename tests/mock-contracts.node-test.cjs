@@ -230,6 +230,9 @@ test('only someone with the right records money for a guard, by id or by name', 
   assert.equal(made.data.source, 'reported_by_phone');
   const answer = await (await guard('/water-factory/gate/collections?mine=1', {}, 9)).json();
   assert.ok(answer.data.some(row => row.id === made.data.id));
+  // Mobile Money is taken for a load (lead, v1.25.14); cash may come without one.
+  assert.equal((await money(guard, { method: 'mobile_money', reference: 'MM-9' }, 'c-4')).status, 422);
+  assert.equal((await money(guard, { method: 'mobile_money', reference: 'MM-9', gate_load_id: 902 }, 'c-5')).status, 201);
   // The total held is the server's figure (lead, §8a), a string.
   assert.equal(typeof answer.meta.total_held, 'string');
 });

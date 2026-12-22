@@ -664,6 +664,9 @@ export const es: Translation = {
       how: 'Cómo',
       reference: 'Referencia de dinero móvil',
       referenceMissing: 'Escriba la referencia.',
+      forLoad: 'Para qué carga',
+      loadMissing: 'Elija la carga de este dinero.',
+      noLoads: 'Ninguna carga espera factura. El dinero móvil se toma para una carga: registre efectivo o pregunte en la oficina.',
     },
   },
 };

@@ -9,9 +9,10 @@ import { List, ListRow } from '@/components/list';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
+import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { errorText } from '@/lib/errors';
-import { currencySymbol, formatMoney } from '@/lib/format';
+import { currencySymbol, formatMoney, formatQuantity, formatTime } from '@/lib/format';
 import { saveGateWrite } from '@/lib/gate';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -35,7 +36,12 @@ export default function RecordMoney() {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<Method>('cash');
   const [reference, setReference] = useState('');
-  const [missing, setMissing] = useState<{ amount?: boolean; person?: boolean; reference?: boolean }>({});
+  const [loadId, setLoadId] = useState<number>();
+  // Mobile Money is taken for a load (lead, v1.25.14): the server refuses it
+  // without `gate_load_id`, so the phone asks which load first. Cash needs none.
+  const loads = useServerQuery(['gate-waiting'], api.waitingLoads, { enabled: method === 'mobile_money' });
+  const waiting = loads.data?.data.data ?? [];
+  const [missing, setMissing] = useState<{ amount?: boolean; person?: boolean; reference?: boolean; load?: boolean }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState<{ queued: boolean; warnings: string[] }>();
@@ -53,9 +59,10 @@ export default function RecordMoney() {
       amount: !(Number(value) > 0),
       person: other && !personId && !personName.trim(),
       reference: method === 'mobile_money' && !reference.trim(),
+      load: method === 'mobile_money' && !waiting.some(l => l.id === loadId),
     };
     setMissing(gaps);
-    if (gaps.amount || gaps.person || gaps.reference) return;
+    if (gaps.amount || gaps.person || gaps.reference || gaps.load) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -66,6 +73,7 @@ export default function RecordMoney() {
           amount: value,
           method,
           reference: method === 'mobile_money' ? reference.trim() : undefined,
+          gate_load_id: method === 'mobile_money' ? loadId : undefined,
           collected_at: new Date().toISOString(),
           // Either the guard from the list or a typed name, never both (lead, D-GF-16).
           ...(other ? (personId ? { collected_by_id: personId } : { collected_by_name: personName.trim() }) : {}),
@@ -133,7 +141,29 @@ export default function RecordMoney() {
       />
       <Segmented label={t('gate.money.how')} options={[{ value: 'cash', label: t('gate.method.cash'), tone: 'neutral' }, { value: 'mobile_money', label: t('gate.method.mobile_money'), tone: 'neutral' }]} value={method} onChange={value => setMethod(value as Method)} />
       {method === 'mobile_money' ? (
-        <TextField label={t('gate.money.reference')} value={reference} onChangeText={text => { setReference(text); setMissing({ ...missing, reference: false }); }} error={missing.reference ? t('gate.money.referenceMissing') : undefined} />
+        <>
+          <TextField label={t('gate.money.reference')} value={reference} onChangeText={text => { setReference(text); setMissing({ ...missing, reference: false }); }} error={missing.reference ? t('gate.money.referenceMissing') : undefined} />
+          <Text size={15} weight={600}>{t('gate.money.forLoad')}</Text>
+          {loads.error ? <Notice tone="problem" message={errorText(t, loads.error)} /> : null}
+          {!loads.isPending && !loads.error && waiting.length === 0 ? <Notice tone="sand" message={t('gate.money.noLoads')} /> : null}
+          {waiting.length ? (
+            <List>
+              {waiting.map(l => (
+                <ListRow
+                  key={l.id}
+                  icon={l.id === loadId ? 'checkmark-circle' : 'bus-outline'}
+                  tone={l.id === loadId ? 'good' : 'neutral'}
+                  title={l.registration}
+                  subtitle={[l.driver_name, l.customer?.name ?? t('gate.walkIn'), formatTime(l.loaded_at, lang)].filter(Boolean).join(' · ')}
+                  value={formatQuantity(l.quantity, lang)}
+                  accessibilityLabel={l.id === loadId ? t('gate.money.chosen', { name: l.registration }) : l.registration}
+                  onPress={() => { setLoadId(l.id); setMissing({ ...missing, load: false }); }}
+                />
+              ))}
+            </List>
+          ) : null}
+          {missing.load ? <Notice tone="problem" message={t('gate.money.loadMissing')} /> : null}
+        </>
       ) : null}
     </Screen>
   );

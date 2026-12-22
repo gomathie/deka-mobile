@@ -665,7 +665,7 @@ function createMockServer(options = {}) {
       // Route B, later (GF-6): loads made without invoice wait for the office.
       const invoices = sells || can.invoice_waiting;
       if (req.method === 'GET' && sub === '/loads' && q('filter[invoice]') === 'waiting') {
-        if (!invoices) return forbid();
+        if (!invoices && !loads) return forbid();
         const rows = data.gateLoads.filter(l => l.invoice === 'waiting').sort((a, b) => a.loaded_at.localeCompare(b.loaded_at) || a.id - b.id).map(l => {
           return { id: l.id, registration: l.registration, driver_name: data.gateDrivers.find(d => d.id === l.gate_driver_id)?.name || null, customer: l.customer, product: data.gateProducts[0], quantity: String(l.quantity), loaded_at: l.loaded_at, payment_state: l.payment_state, gate_driver_id: l.gate_driver_id };
         });
@@ -729,6 +729,8 @@ function createMockServer(options = {}) {
           if (!(Number(body.amount) > 0)) return capture(422, { message: 'Type the amount.', errors: { amount: ['Type the amount.'] } });
           if (!['cash', 'mobile_money'].includes(body.method)) return capture(422, { message: 'Choose cash or mobile money.', errors: { method: ['Choose cash or mobile money.'] } });
           if (body.method === 'mobile_money' && !body.reference) return capture(422, { message: 'Type the reference.', errors: { reference: ['Type the reference.'] } });
+          // Like v1.25.14: Mobile Money is taken for a load; cash may come without one.
+          if (body.method === 'mobile_money' && !data.gateLoads.some(l => l.id === body.gate_load_id)) return capture(422, { message: 'Mobile Money is taken for a load. Choose the load first.', errors: { gate_load_id: ['Mobile Money is taken for a load. Choose the load first.'] } });
           const problem = gateTime(body.collected_at, 'collected at');
           if (problem) return capture(422, { message: problem, errors: { collected_at: [problem] } });
           const person = body.collected_by_id !== undefined ? data.securityPeople.find(x => x.id === body.collected_by_id) : null;
@@ -736,7 +738,7 @@ function createMockServer(options = {}) {
             id: 950 + data.collections.length + 1, user: person ? person.id : account.user.id,
             amount: Number(body.amount).toFixed(2), currency: 'GHS', method: body.method, reference: body.reference || null,
             collected_by_name: forOther ? (person ? person.name : body.collected_by_name) : null,
-            source: forOther ? 'reported_by_phone' : 'own_phone', collected_at: body.collected_at, state: 'held',
+            source: forOther ? 'reported_by_phone' : 'own_phone', collected_at: body.collected_at, state: 'held', gate_load_id: body.gate_load_id ?? null,
           };
           data.collections.push(row);
           return capture(201, { data: row });

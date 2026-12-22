@@ -659,6 +659,9 @@ export const en = {
       how: 'How',
       reference: 'Mobile money reference',
       referenceMissing: 'Type the reference.',
+      forLoad: 'For which load',
+      loadMissing: 'Choose the load this money is for.',
+      noLoads: 'No load is waiting for an invoice. Mobile Money is taken for a load: record cash, or ask the office.',
     },
   },
 };

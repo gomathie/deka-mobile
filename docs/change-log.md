@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Mobile Money is recorded for a load
+
+**Why:** the server (v1.25.14) now refuses Mobile Money without a load: 422 on `gate_load_id`, "Mobile Money is taken for a load. Choose the load first." The lead asked the app to require a load for `mobile_money`; cash may still come without one.
+**How:** on Record money, choosing Mobile money shows the loads waiting for an invoice (`GET gate/loads?filter[invoice]=waiting`); one must be chosen before saving, and it goes as `gate_load_id`. The stand-in refuses Mobile Money without a known load and lists waiting loads to anyone with the load or the invoice right.
+**Benefit:** the guard is stopped on the phone, in words, instead of a refusal later from the outbox.
+**Trade-off / risk:** the list of loads needs the load right on the server; a guard with only the record-money right gets 403 and cannot pick a load. Asked of the lead. A record waiting offline keeps the load it was given.
+**Verification actually run:** Jest in 3 shards: 60, 118 and 61 passed (`gate-money.test.tsx` new case). `npx tsc --noEmit`: exit 0 (fresh route types). `npm run lint`: exit 0. Integration: 23 passed (mock contracts include Mobile Money without and with a load). Not run: a phone, the real server for this write (no load exists in company 10 yet).
+**Rollback:** revert this commit.
+
 ## 2026-12-22, Gate screens on the real server: vehicles from drivers, loader without the product list
 
 **Why:** the owner asked to switch the gate screens to the real server; the lead answered the five GF-11 questions (agent-chat, "switch to the real server").

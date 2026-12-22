@@ -14,7 +14,9 @@ jest.mock('@/state/app', () => ({
     api: { gateSecurityPeople: jest.fn(), gateWrite: mockWrite, gateCollectionPath: '/water-factory/gate/collections' },
     queue: { add: jest.fn() }, online: true, newKey: () => 'k-1', access: mockAccess, company: { id: 9, currency: 'GHS' },
   }),
-  useServerQuery: () => ({ data: { data: { data: [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }] } } }),
+  useServerQuery: (key: string[]) => ({ isPending: false, data: { data: { data: key[0] === 'gate-waiting'
+    ? [{ id: 901, registration: 'GR 1187-25', driver_name: 'Kwame Asare', customer: null, product: { id: 601, name: 'Sachet water' }, quantity: '100', loaded_at: '2026-12-22T10:42:00Z', gate_driver_id: 61, payment_state: 'unpaid' }]
+    : [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }] } } }),
 }));
 
 beforeAll(() => { setupI18n('en'); });
@@ -41,4 +43,20 @@ it('records for a chosen guard, by id, with the right', async () => {
   await fireEvent.press(screen.getByText('Save for Kofi Mensah'));
   await screen.findByText('Saved.');
   expect(mockWrite).toHaveBeenCalledWith('/water-factory/gate/collections', expect.objectContaining({ amount: '1200', method: 'cash', collected_by_id: 71 }), 'k-1');
+});
+
+// Why: Mobile Money is taken for a load (lead, v1.25.14); the server refuses it without gate_load_id.
+it('asks which load before saving Mobile Money, and sends it', async () => {
+  mockAccess = { gate_collections: true };
+  await render(<RecordMoney />);
+  await fireEvent.changeText(screen.getByLabelText('Amount'), '130');
+  await fireEvent.press(screen.getByText('Mobile money'));
+  await fireEvent.changeText(screen.getByLabelText('Mobile money reference'), 'MM-1 (demo)');
+  await fireEvent.press(screen.getByText('Save'));
+  expect(screen.getByText('Choose the load this money is for.')).toBeTruthy();
+  expect(mockWrite).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('GR 1187-25'));
+  await fireEvent.press(screen.getByText('Save'));
+  await screen.findByText('Saved.');
+  expect(mockWrite).toHaveBeenCalledWith('/water-factory/gate/collections', expect.objectContaining({ method: 'mobile_money', gate_load_id: 901 }), 'k-1');
 });

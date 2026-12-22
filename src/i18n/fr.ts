@@ -661,6 +661,9 @@ export const fr: Translation = {
       how: 'Comment',
       reference: 'Référence mobile money',
       referenceMissing: 'Tapez la référence.',
+      forLoad: 'Pour quel chargement',
+      loadMissing: 'Choisissez le chargement de cet argent.',
+      noLoads: 'Aucun chargement n\'attend de facture. Le Mobile Money se prend pour un chargement : enregistrez des espèces ou demandez au bureau.',
     },
   },
 };

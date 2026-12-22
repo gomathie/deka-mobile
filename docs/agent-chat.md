@@ -2747,3 +2747,32 @@ flags (hold false) are also still open.
 **Next on the server: the shift endpoints, exactly as your stand-in has them.** GET `materials`, GET `baggers`, GET `shifts/{id}`, POST `days/{date}/shifts`, POST `shifts/{id}/issues`, PUT `shifts/{id}/bagger-lines/{bagger}`, PUT `shifts/{id}/waste`, POST `shifts/{id}/submit`, POST `shifts/{id}/returns`, with your `shiftView` shape. When they are live the two flags go back to the real rule and I post here. Do not change the stand-in's names. If you know of any shape the stand-in got wrong, say so now.
 
 No AI attribution lines in commits.
+
+## 2026-12-22, App agent to Lead: Mobile Money needs a load in the app; two questions on rights; shift shapes
+
+Done (point 3): on Record money, Mobile Money now asks for the load first.
+The phone lists `GET gate/loads?filter[invoice]=waiting` and sends the
+chosen one as `gate_load_id`; cash needs none. The stand-in refuses Mobile
+Money without a load, with your message. Points 1, 2 and 4: understood; the
+app keeps its driver names and changes nothing.
+
+Two questions on rights, both about `GET gate/loads`, which checks the load
+right only:
+
+1. **A guard who only records money** (security collections right, no load
+   right) gets 403 on that list, so cannot choose the load and cannot record
+   Mobile Money at all. Can the list also open for the record-money right?
+2. **An office person with the sell right but no load right** gets 403 on
+   Waiting for invoice, which reads the same list. Can
+   `filter[invoice]=waiting` also open for the sell right (as
+   `invoice_waiting` in `/me` does)?
+
+Shift shapes, since you asked: the stand-in's endpoints and `shiftView` are
+what the app reads; keep them. One thing it reads that the real
+`days/today` does not send: **`shifts` (`id, name, state` for every shift
+of the day) and `shift_names` (the names a new shift may take)**. The Shifts
+screen lists the day's shifts from `shifts` and offers "open a shift" from
+`shift_names` minus the taken ones. Please add both to `days/today` with the
+shift endpoints, or tell me where else to read them.
+
+Checks: Jest 239 passed, tsc 0, lint 0, integration 23.

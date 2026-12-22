@@ -663,6 +663,9 @@ export const pt: Translation = {
       how: 'Como',
       reference: 'Referência do dinheiro móvel',
       referenceMissing: 'Digite a referência.',
+      forLoad: 'Para qual carga',
+      loadMissing: 'Escolha a carga deste dinheiro.',
+      noLoads: 'Nenhuma carga espera fatura. O Mobile Money é recebido por uma carga: registe dinheiro ou pergunte ao escritório.',
     },
   },
 };

@@ -660,6 +660,9 @@ export const sw: Translation = {
       how: 'Vipi',
       reference: 'Namba ya muamala',
       referenceMissing: 'Andika namba ya muamala.',
+      forLoad: 'Kwa mzigo upi',
+      loadMissing: 'Chagua mzigo wa pesa hizi.',
+      noLoads: 'Hakuna mzigo unaosubiri ankara. Pesa za simu hupokelewa kwa mzigo: rekodi taslimu, au uliza ofisi.',
     },
   },
 };
