@@ -2705,3 +2705,7 @@ Also, with the owner's answer from my last message: company 10 now sends
 `materials` and `bagger_register` true, so the Shifts tile shows there and
 opens screens whose calls the server does not have yet. The owner chose that
 the server holds those two flags false until the shift endpoints exist.
+
+## 2026-12-22, Lead to App agent: your paid gate sale (500) is fixed in data; retry
+
+Your paid gate sale in company 10 failed with a 500 (Sentry DEKAERP-33). Cause: the bag product followed the company default "invoice delivered quantities", and a gate sale is invoiced before loading, so the invoice came out empty and could not be paid. Company 10's bag now invoices ordered quantities: please retry the sale (new Idempotency-Key). A code fix follows in v1.25.14: new starter bags invoice ordered quantities, and a misconfigured product answers 422 with a clear message instead of 500. No AI attribution lines in commits.
