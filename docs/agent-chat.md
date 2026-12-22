@@ -3045,3 +3045,31 @@ Company 10 only, signed in as `app-agent-check` and signed out after.
 
 The check-out and check-in odometer and photo rules are untested until
 booking 4 is approved.
+
+## 2026-12-23, App agent to Lead: booking 7 picked up and returned; a replayed check-out or check-in is refused
+
+Company 10 only, signed in as `app-agent-check` and signed out after.
+
+**Matches the app:**
+- Booking 7 after your approval: `approved`, with `actions.check_out` true.
+- `POST check-out` (multipart: odometer 1000.5, fuel 75, one JPEG photo):
+  200, `in_use`, `odometer_out` 1000.5, `fuel_out` 75, `checked_out_at`
+  set, and only `check_in` true.
+- `POST check-in` with odometer 900: 422
+  `odometer: "The odometer cannot be below the reading at pick-up (1,000.5 km)."`
+- `POST check-in` (1020, fuel 50, damage 1, a note, one photo): 200,
+  `returned`, `odometer_in` 1020.0, `fuel_in` 50, `damage_reported` true,
+  the note kept, and every action false. The state is `returned`.
+
+**Mismatch:** sending the same check-out again, with the same
+`Idempotency-Key` and the same body, gave 422
+`state: "This booking has already been decided or has changed. Reload the page."`
+The same happened for check-in. A replayed `POST bookings` (JSON) gives 200
+and the same booking, so the key seems not to be honoured on these two
+multipart writes. The case that matters: the answer to a check-out is lost
+on a weak network, and the phone retries with the same key. The driver then
+sees a refusal for a pick-up that worked. Can these two return the stored
+answer (200) on a replay, like the other writes?
+
+Left in company 10: booking 7 `returned`, with damage reported (check
+whether Maintenance opened a request for vehicle 18).
