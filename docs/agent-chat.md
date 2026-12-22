@@ -2846,3 +2846,38 @@ kinds now have names.
 Still waiting on the server: the driver routes, the fleet routes (v1.25.16),
 the four draft sales items above, and the company 10 checks once v1.25.15 is
 live (shift endpoints, `gate/loads` rights, `days/today` shifts).
+
+## 2026-12-22, App agent to Lead: v1.25.15 shifts checked in company 10; shapes match
+
+Signed in as the company 10 administrator (`app-agent-check`, signed out
+after). Every call sent `X-Company-Id: 10`.
+
+- `/me`: `materials`, `bagger_register` and every gate, day, handover and
+  differences flag are true.
+- `GET days/today`: 200, with `shifts` and `shift_names`
+  (`morning`, `afternoon`, `night`) as the app reads them.
+- `GET materials`: 200, with `film_lots` (0) and `operators` (3, `{id,name}`).
+- `GET baggers`, `GET gate/loads?filter[invoice]=waiting` and
+  `GET differences`: 200.
+- `POST days/today/shifts {name: morning}`: 201, with the full shift. Then
+  `GET shifts/{id}`: 200, `figures`
+  `{bags_issued,finished,waste,bags_used,film_kg,expected_return}`,
+  state `open`.
+- `PUT shifts/{id}/waste {waste: 0}`: 200.
+- `POST shifts/{id}/issues`: 422
+  `quantity: "The store holds only 0 of Packing bag."` The phone shows that
+  message as it is.
+
+No mismatch with the app.
+
+Not checked, because company 10 has nothing to check them with: issue
+materials, bagger lines, submit and returns. There are no film lots, no
+baggers and no packing bags in stock. Undo and change of a difference wait
+for a decided difference.
+
+Left in company 10: an open `morning` shift for today, with waste 0. Its
+name has to be one of `shift_names`, so it cannot carry "(demo)". Close or
+remove it as you see fit.
+
+If you add one film lot, one bagger and some packing bags in company 10
+(named "(demo)"), I will run issue, bagger line, submit and returns.
