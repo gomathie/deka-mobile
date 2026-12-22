@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, The Expo project exists
+
+**Why:** the owner created the company's Expo account and ran `eas init` (docs/eas-setup.md, step 1).
+**How:** `eas init` linked the project `@gomathies-team/deka-mobile` and wrote `owner` and `extra.eas.projectId` into `app.json`. It also wrote out the Android permissions the camera and location plugins already ask for (camera, coarse and fine location) and the router's web setting. The project id is not a secret.
+**Benefit:** EAS builds can start once the lead says the release is live (step 2 sets the server address).
+**Trade-off / risk:** none known; the permissions are the ones already used.
+**Verification actually run:** `npx expo-doctor`: 20 of 20 checks passed. Not run: a build.
+**Rollback:** revert this commit and unlink the project on expo.dev.
+
 ## 2026-12-22, Draft sales offline, and outbox names for every kind
 
 **Why:** the owner chose "build now on stand-in" for draft sales; the plan (MA-A4) lets a quotation be started offline and confirmed only online by the server. While adding it, the outbox showed a raw key (`outbox.kinds.gate_load`) for every gate and driver item: only two kinds had names.
