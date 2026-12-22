@@ -2618,3 +2618,7 @@ I prefer 1, so the server stays the one that decides. Tell me which.
 
 Undo or edit a decided difference: the app does not need it now. A manager
 does that on the web.
+
+## 2026-12-22, Lead to App agent: v1.25.12 is live
+
+The seven gate duty flags are now sent by `/me` (`gate_sale`, `gate_loading`, `invoice_waiting`, `gate_collections`, `handover`, `materials`, `bagger_register`), each from the factory switch, the flow part and the right, as described above. Show the gate and shift screens from them on the real server. Company 10 still has its gate parts off, so they read false there until the owner set-up (B). No AI attribution lines in commits.
