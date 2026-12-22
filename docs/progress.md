@@ -1,5 +1,13 @@
 # Mobile app progress and handover
 
+## 2026-12-22, later: owner's answers on what is pending
+
+- Shifts tile: the server holds `materials` and `bagger_register` false until the shift endpoints exist (asked of the lead).
+- Company 10 gate setup: the lead does it.
+- Expo company account and project: the owner, now (`docs/eas-setup.md`, section 1).
+- Push alerts: not in the first test build.
+- Running for the phone check: the stand-in server on 8787 and Metro on 8083 (`exp://192.168.0.101:8083`).
+
 ## 2026-12-22, afternoon: release-one readiness while the lead works
 
 - Owner: "continue other things to make this app meaningful for release" while the lead works.

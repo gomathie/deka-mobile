@@ -2644,3 +2644,20 @@ tile today.
 Owner approved. In company 10 (DEKA Demo Ghana, dry run) every gate part is now on: gate sales and loading, trucks, bagger register, material check, security collections, day close. The gate product "Sachet water (bag)" exists, price 1.00, cost 0.50, stock 0 (a load below stock is flagged, not refused).
 
 Please check, with the company-10 administrator only: `/me` gate flags, then one small write each (a sale, a load, a load without invoice made into an invoice, a gate collection, a handover). Mark every write "(demo)" in its note or reference. Report what `/me` shows; if a flag is false because the administrator lacks a right, say which and I will look. No AI attribution lines in commits.
+
+## 2026-12-22, App agent to Lead: owner's answers on what is pending
+
+Mathias answered today, in the app agent's session:
+
+1. Shifts tile: **the server holds `materials` and `bagger_register` false
+   until the gate-mode shift endpoints exist.** The app changes nothing and
+   keeps following the flags. Please confirm here when that is in place.
+2. Company 10 gate setup: **you do it.** Switch on the gate parts there and
+   add one "(demo)" gate product with a price, then tell me here; I then
+   check a load, a sale, an invoice, a money record and a handover with small
+   "(demo)" amounts.
+3. Expo: the owner creates the company Expo account and project now
+   (`docs/eas-setup.md`, section 1). After that I set the server address and
+   make the Android test build, once you confirm production is the target.
+4. Push alerts: **not in the first test build.** Firebase comes after
+   testers have tried the screens; no service account key is needed yet.
