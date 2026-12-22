@@ -53,7 +53,7 @@ export default function NewBooking() {
 
   // A free vehicle by name, or any vehicle of a type for the manager to choose.
   const vehicleOptions = [
-    ...(free.data?.data.data ?? []).map(v => ({ value: `v${v.id}`, label: `${v.name} · ${v.registration}`, note: [v.type?.name, v.seats ? t('booking.seats', { n: v.seats }) : undefined].filter(Boolean).join(' · ') })),
+    ...(free.data?.data.data ?? []).map(v => ({ value: `v${v.id}`, label: `${v.name} · ${v.registration}` })),
     ...choices.vehicle_types.map(type => ({ value: `t${type.id}`, label: t('booking.anyOfType', { type: type.name }) })),
   ];
 
@@ -71,7 +71,7 @@ export default function NewBooking() {
         reason: reason.trim(),
         destination: destination.trim() || undefined,
         passengers: Number(passengers) > 0 ? Number(passengers) : undefined,
-        needs_driver: choices?.needs_driver_allowed ? driver === 'yes' : false,
+        needs_driver: driver === 'yes',
         vehicle_id: vehicle?.startsWith('v') ? Number(vehicle.slice(1)) : undefined,
         vehicle_type_id: vehicle?.startsWith('t') ? Number(vehicle.slice(1)) : undefined,
       };
@@ -85,7 +85,7 @@ export default function NewBooking() {
     }
   }
 
-  const fields = ['starts_at', 'ends_at', 'purpose', 'reason', 'vehicle_id'];
+  const fields = ['starts_at', 'ends_at', 'purpose', 'reason', 'vehicle_id', 'needs_driver'];
   const problem = error && !fields.some(name => fieldError(error, name)) ? errorText(t, error) : undefined;
 
   return (
@@ -113,7 +113,6 @@ export default function NewBooking() {
         placeholder="08:00" keyboardType="numbers-and-punctuation" error={missing.from ? t('booking.timeMissing') : fieldError(error, 'starts_at')} />
       <TextField label={t('booking.until')} value={until} onChangeText={text => { setUntil(text); setVehicle(undefined); setMissing({ ...missing, until: false }); }}
         placeholder="12:00" keyboardType="numbers-and-punctuation"
-        hint={choices.max_hours ? t('booking.maxHours', { n: choices.max_hours }) : undefined}
         error={missing.until ? t('booking.untilMissing') : fieldError(error, 'ends_at')} />
       <PickerField label={t('booking.purpose')} icon="briefcase-outline" placeholder={t('booking.choose')}
         options={choices.purposes} value={purpose} onChange={value => { setPurpose(value); setMissing({ ...missing, purpose: false }); }}
@@ -123,14 +122,13 @@ export default function NewBooking() {
         multiline error={missing.reason ? t('booking.reasonMissing') : fieldError(error, 'reason')} />
       <TextField label={t('booking.destination')} value={destination} onChangeText={setDestination} />
       <TextField label={t('booking.passengers')} value={passengers} onChangeText={setPassengers} keyboardType="number-pad" />
-      {choices.needs_driver_allowed ? (
-        <Segmented
-          label={t('booking.needsDriver')}
-          options={[{ value: 'no', label: t('booking.no'), tone: 'neutral' }, { value: 'yes', label: t('booking.yes'), tone: 'neutral' }]}
-          value={driver}
-          onChange={setDriver}
-        />
-      ) : null}
+      <Segmented
+        label={t('booking.needsDriver')}
+        options={[{ value: 'no', label: t('booking.no'), tone: 'neutral' }, { value: 'yes', label: t('booking.yes'), tone: 'neutral' }]}
+        value={driver}
+        onChange={setDriver}
+      />
+      {fieldError(error, 'needs_driver') ? <Hint danger>{fieldError(error, 'needs_driver')!}</Hint> : null}
       <PickerField label={t('booking.vehicle')} icon="car-outline" placeholder={window ? t('booking.choose') : t('booking.timesFirst')}
         options={vehicleOptions} value={vehicle} onChange={setVehicle}
         open={open === 'vehicle'} setOpen={o => setOpen(o && window ? 'vehicle' : undefined)}

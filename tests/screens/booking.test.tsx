@@ -9,12 +9,12 @@ import { windowTime } from '@/lib/booking';
 const none = { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false };
 const row = (id: number, state: string, extra: object = {}) => ({
   id, state, state_label: state === 'in_use' ? 'In use' : state[0].toUpperCase() + state.slice(1), starts_at: '2026-12-22T09:00:00Z', ends_at: '2026-12-22T12:00:00Z',
-  purpose: 'bank', purpose_label: 'Bank', reason: 'Deposit (demo)', destination: null, passengers: null, needs_driver: false,
+  purpose: { value: 'bank', label: 'Bank' }, reason: 'Deposit (demo)', destination: null, passengers: null, needs_driver: false,
   vehicle: { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24' }, vehicle_type: null, requester: { id: 3, name: 'Kofi Mensah' },
-  decided_by: null, decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null,
+  mine: true, created_at: '2026-12-21T10:00:00Z', decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null,
   checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null, actions: none, ...extra,
 });
-const options = { purposes: [{ value: 'bank', label: 'Bank' }], vehicle_types: [{ id: 1, name: 'Saloon' }], max_hours: 72, needs_driver_allowed: true };
+const options = { purposes: [{ value: 'bank', label: 'Bank' }], vehicle_types: [{ id: 1, name: 'Saloon' }], may_request: true, may_review: false };
 
 const mockRequest = jest.fn(async (_body: unknown, _key: string) => ({ data: { id: 7009 } }));
 const mockAction = jest.fn(async (_id: number, _action: string, _body: unknown, _key: string) => ({ data: {} }));

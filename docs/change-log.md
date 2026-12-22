@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Fleet booking on the lead's final names
+
+**Why:** the lead wrote the fleet booking API and sent its final names before release; a few differ from what the stand-in assumed.
+**How:** a booking's `purpose` is now `{value,label}`; the row has `mine` and `created_at` and no `decided_by` (the detail says "Decided on …"); `booking-options` is `{purposes, vehicle_types, may_request, may_review}`, so the "at most N hours" hint is gone and "Needs a driver" is always offered, with a licence refusal (422 `needs_driver`) shown under it; free vehicles are `{id,name,registration}`, and an approval asks for them with `booking_id` so the booking's own car stays free to choose; a refusal on `photos` is shown under the photos. The stand-in answers with these names, adds `warnings: []` to writes, lets a manager cancel someone else's booking only with a reason.
+**Benefit:** the screens should work against the real server unchanged when it is live.
+**Trade-off / risk:** none known; not yet run against the real server.
+**Verification actually run:** Jest in 3 shards: 66, 122 and 64 passed. `npx tsc --noEmit`: exit 0 (fresh route types). `npx expo lint`: exit 0. Integration: 28 passed (new contract: final row names, `booking_id` on free vehicles, a reason to cancel someone else's booking). Not run: a phone, the real server (not live yet).
+**Rollback:** revert this commit.
+
 ## 2026-12-22, The Expo project exists
 
 **Why:** the owner created the company's Expo account and ran `eas init` (docs/eas-setup.md, step 1).

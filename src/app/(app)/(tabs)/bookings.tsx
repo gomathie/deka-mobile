@@ -64,8 +64,8 @@ export default function Bookings() {
           <ItemCard
             key={b.id}
             icon="car-outline"
-            title={b.vehicle ? `${b.vehicle.name} · ${b.vehicle.registration}` : b.vehicle_type?.name ?? b.purpose_label}
-            subtitle={[when(b), view === 'review' ? b.requester.name : b.purpose_label].join(' · ')}
+            title={b.vehicle ? `${b.vehicle.name} · ${b.vehicle.registration}` : b.vehicle_type?.name ?? b.purpose.label}
+            subtitle={[when(b), view === 'review' ? b.requester.name : b.purpose.label].join(' · ')}
             chip={{ label: b.state_label, tone: bookingTone(b.state) }}
             onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(b.id) } })}
           />

@@ -1023,10 +1023,11 @@ function createMockServer(options = {}) {
       const LABELS = { requested: 'Requested', approved: 'Approved', in_use: 'In use', returned: 'Returned', refused: 'Refused', cancelled: 'Cancelled', no_show: 'No show' };
       const mine = b => b.requester.id === account.user.id;
       const opensAt = b => Date.parse(b.starts_at) - 60 * 60 * 1000;
-      const view = b => ({
-        ...b, state_label: LABELS[b.state], purpose_label: PURPOSES[b.purpose] || b.purpose,
+      // The lead's final row (2026-12-22 evening): purpose as {value,label}, `mine`, no decided_by.
+      const view = ({ decided_by, purpose, ...b }) => ({
+        ...b, state_label: LABELS[b.state], purpose: { value: purpose, label: PURPOSES[purpose] || purpose }, mine: mine(b), created_at: b.created_at || b.starts_at,
         actions: {
-          cancel: mine(b) && ['requested', 'approved'].includes(b.state),
+          cancel: (mine(b) || reviewer) && ['requested', 'approved'].includes(b.state),
           check_out: mine(b) && b.state === 'approved' && Date.now() >= opensAt(b),
           check_in: mine(b) && b.state === 'in_use',
           approve: reviewer && b.state === 'requested',
@@ -1040,13 +1041,15 @@ function createMockServer(options = {}) {
       const booking = bookingId ? data.bookings.find(b => b.id === Number(bookingId[1])) : null;
       if (bookingId && !booking) return send(404, { message: 'Not found.' });
       if (req.method === 'GET' && path === '/fleet/booking-options') {
-        return send(200, { data: { purposes: Object.entries(PURPOSES).map(([value, label]) => ({ value, label })), vehicle_types: [{ id: 1, name: 'Saloon' }, { id: 2, name: 'Pick-up' }, { id: 3, name: 'Minibus' }], max_hours: 72, needs_driver_allowed: true } });
+        return send(200, { data: { purposes: Object.entries(PURPOSES).map(([value, label]) => ({ value, label })), vehicle_types: [{ id: 1, name: 'Saloon' }, { id: 2, name: 'Pick-up' }, { id: 3, name: 'Minibus' }], may_request: true, may_review: reviewer } });
       }
       if (req.method === 'GET' && path === '/fleet/vehicles/free') {
         const from = Date.parse(q('from') || ''), until = Date.parse(q('until') || '');
         const problem = windowError(from, until);
         if (problem) return invalid('from', problem);
-        return send(200, { data: data.fleetVehicles.filter(v => !clash(v, from, until)).map(({ id, name, registration, type, seats }) => ({ id, name, registration, type, seats })) });
+        // booking_id (managers): leave that booking out, to choose a car for its approval.
+        const except = reviewer && q('booking_id') ? Number(q('booking_id')) : undefined;
+        return send(200, { data: data.fleetVehicles.filter(v => !clash(v, from, until, except)).map(({ id, name, registration }) => ({ id, name, registration })) });
       }
       if (req.method === 'GET' && path === '/fleet/bookings') {
         if (!q('filter[mine]') && !reviewer) return forbid();
@@ -1071,7 +1074,7 @@ function createMockServer(options = {}) {
           const type = body.vehicle_type_id ? [{ id: 1, name: 'Saloon' }, { id: 2, name: 'Pick-up' }, { id: 3, name: 'Minibus' }].find(x => x.id === body.vehicle_type_id) : null;
           const row = { id: 7000 + data.bookings.length + 1, state: 'requested', starts_at: body.starts_at, ends_at: body.ends_at, purpose: body.purpose, reason: String(body.reason).trim(), destination: body.destination || null, passengers: body.passengers ?? null, needs_driver: Boolean(body.needs_driver), vehicle: vehicle ? { id: vehicle.id, name: vehicle.name, registration: vehicle.registration } : null, vehicle_type: type, requester: { id: account.user.id, name: account.user.name }, decided_by: null, decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null, checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null };
           data.bookings.push(row);
-          return capture(201, { data: view(row) });
+          return capture(201, { data: view(row), warnings: [] });
         });
       }
       if (req.method === 'POST' && booking && (m = path.match(/\/(cancel|approve|refuse|reschedule|check-out|check-in)$/))) {
@@ -1083,6 +1086,7 @@ function createMockServer(options = {}) {
           const reading = String(body.odometer ?? '').trim();
           const fuel = Number(body.fuel);
           const decided = { decided_by: { id: account.user.id, name: account.user.name }, decided_at: new Date().toISOString() };
+          if (action === 'cancel' && !mine(booking) && !String(body.reason || '').trim()) return capture(422, { message: 'Say why you cancel it.', errors: { reason: ['Say why you cancel it.'] } });
           if (action === 'cancel') Object.assign(booking, { state: 'cancelled' });
           if (action === 'approve') {
             const vehicle = body.vehicle_id ? data.fleetVehicles.find(v => v.id === body.vehicle_id) : booking.vehicle && data.fleetVehicles.find(v => v.id === booking.vehicle.id);
@@ -1115,7 +1119,7 @@ function createMockServer(options = {}) {
               Object.assign(booking, { state: 'returned', checked_in_at: new Date().toISOString(), odometer_in: Number(reading).toFixed(1), fuel_in: fuel, damage_reported: damage, return_note: body.note || null });
             }
           }
-          return capture(201, { data: view(booking) });
+          return capture(201, { data: view(booking), warnings: [] });
         });
       }
       return send(404, { message: 'Not found.' });

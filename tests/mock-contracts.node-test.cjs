@@ -412,7 +412,7 @@ test('a fleet booking is asked, decided, picked up and returned, following its a
   assert.equal(mine.find(b => b.id === 7001).actions.approve, false, 'a booker does not decide');
   assert.equal((await office('/fleet/bookings?filter[state]=requested')).status, 403, 'only a manager sees every request');
   const options = (await (await office('/fleet/booking-options')).json()).data;
-  assert.ok(options.purposes.length && options.max_hours === 72);
+  assert.ok(options.purposes.length && options.may_request === true && options.may_review === false);
   // Asking: the window, the purpose and the reason are checked; a vehicle must be free.
   const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
   assert.equal((await post(office, '/fleet/bookings', { starts_at: at(2, 8), ends_at: at(6, 8), purpose: 'bank', reason: 'x' }, 'b-1')).status, 422);
@@ -459,4 +459,24 @@ test('a draft sale from the outbox is stored once, priced by the server, and sta
   const again = (await (await post(order, 's-3')).json()).data;
   assert.equal(again.id, made.id, 'sent twice, stored once');
   assert.equal((await (await signIn('driver'))('/sales/form-options')).status, 403);
+});
+
+test('a booking row has the lead\'s final names, and a manager can choose a car for an approval', async () => {
+  server.reset();
+  const office = await signIn('office');
+  const owner = await signIn('owner');
+  const row = (await (await office('/fleet/bookings/7002')).json()).data;
+  assert.deepEqual(row.purpose, { value: 'bank', label: 'Bank' });
+  assert.equal(row.mine, true);
+  assert.ok(!('decided_by' in row) && !('purpose_label' in row) && 'created_at' in row);
+  const options = (await (await office('/fleet/booking-options')).json()).data;
+  assert.deepEqual(Object.keys(options).sort(), ['may_request', 'may_review', 'purposes', 'vehicle_types']);
+  const b = (await (await owner('/fleet/bookings/7002')).json()).data;
+  const window = `from=${encodeURIComponent(b.starts_at)}&until=${encodeURIComponent(b.ends_at)}`;
+  const without = (await (await owner('/fleet/vehicles/free?' + window)).json()).data.map(v => v.id);
+  const withIt = (await (await owner('/fleet/vehicles/free?' + window + '&booking_id=7002')).json()).data;
+  assert.ok(!without.includes(52) && withIt.some(v => v.id === 52), 'its own car is free for its approval');
+  assert.deepEqual(Object.keys(withIt[0]).sort(), ['id', 'name', 'registration']);
+  const cancel = await owner('/fleet/bookings/7001/cancel', { method: 'POST', body: JSON.stringify({}), headers: { 'Idempotency-Key': 'c-1' } });
+  assert.equal(cancel.status, 422, 'a manager cancelling someone else\'s booking says why');
 });

@@ -53,7 +53,7 @@ export default function BookingScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const key = useRef(newKey());
-  const free = useServerQuery(['booking-free', booking?.starts_at ?? '', booking?.ends_at ?? ''], () => api.freeVehicles(booking!.starts_at, booking!.ends_at), {
+  const free = useServerQuery(['booking-free', booking?.starts_at ?? '', booking?.ends_at ?? '', String(booking?.id ?? '')], () => api.freeVehicles(booking!.starts_at, booking!.ends_at, booking!.id), {
     enabled: asking === 'approve' && booking !== undefined && online,
   });
 
@@ -125,7 +125,7 @@ export default function BookingScreen() {
     }
   }
 
-  const fields = ['reason', 'note', 'vehicle_id', 'starts_at', 'ends_at', 'odometer', 'fuel'];
+  const fields = ['reason', 'note', 'vehicle_id', 'starts_at', 'ends_at', 'odometer', 'fuel', 'photos'];
   const problem = error && !fields.some(name => fieldError(error, name)) ? errorText(t, error) : undefined;
   const a = booking.actions;
   const when = t('booking.window', { from: `${formatDay(booking.starts_at, lang)} ${formatTime(booking.starts_at, lang)}`, until: `${formatDay(booking.ends_at, lang)} ${formatTime(booking.ends_at, lang)}` });
@@ -160,13 +160,13 @@ export default function BookingScreen() {
       <Badge label={booking.state_label} tone={bookingTone(booking.state)} />
       <List>
         <ListRow icon="time-outline" title={when} />
-        <ListRow icon="briefcase-outline" title={booking.purpose_label} subtitle={booking.reason} />
+        <ListRow icon="briefcase-outline" title={booking.purpose.label} subtitle={booking.reason} />
         {booking.destination ? <ListRow icon="location-outline" title={booking.destination} /> : null}
         {booking.passengers ? <ListRow icon="people-outline" title={t('booking.passengersCount', { n: booking.passengers })} /> : null}
         {booking.needs_driver ? <ListRow icon="person-outline" title={t('booking.withDriver')} /> : null}
         <ListRow icon="person-circle-outline" title={t('booking.askedBy', { name: booking.requester.name })} />
-        {booking.decided_by ? (
-          <ListRow icon="checkmark-done-outline" title={t('booking.decidedBy', { name: booking.decided_by.name, day: formatDay(booking.decided_at, lang) })} subtitle={booking.decision_note ?? undefined} />
+        {booking.decided_at ? (
+          <ListRow icon="checkmark-done-outline" title={t('booking.decidedOn', { day: formatDay(booking.decided_at, lang) })} subtitle={booking.decision_note ?? undefined} />
         ) : null}
         {booking.checked_out_at ? (
           <ListRow icon="key-outline" title={t('booking.pickedUp', { time: formatTime(booking.checked_out_at, lang), km: formatQuantity(booking.odometer_out, lang), fuel: booking.fuel_out ?? 0 })} />
@@ -191,7 +191,7 @@ export default function BookingScreen() {
         problem={problem}>
         {asking === 'approve' ? (
           <PickerField label={t('booking.vehicle')} icon="car-outline" placeholder={booking.vehicle ? `${booking.vehicle.name} · ${booking.vehicle.registration}` : t('booking.choose')}
-            options={(free.data?.data.data ?? []).map(v => ({ value: String(v.id), label: `${v.name} · ${v.registration}`, note: v.type?.name }))}
+            options={(free.data?.data.data ?? []).map(v => ({ value: String(v.id), label: `${v.name} · ${v.registration}` }))}
             value={vehicle} onChange={value => { setVehicle(value); setMissing({}); }} open={picking} setOpen={setPicking}
             error={missing.vehicle ? t('booking.vehicleMissing') : fieldError(error, 'vehicle_id')} />
         ) : null}
@@ -225,6 +225,7 @@ export default function BookingScreen() {
               <Button label={t('booking.photo', { have: photos.length, max: MAX_PHOTOS })} icon="camera-outline" variant="plain" small
                 onPress={async () => { const photo = await takeUploadPhoto(); if (photo) setPhotos([...photos, photo]); }} />
             ) : null}
+            {fieldError(error, 'photos') ? <Hint danger>{fieldError(error, 'photos')!}</Hint> : null}
           </>
         ) : null}
         {asking === 'cancel' || asking === 'refuse' || asking === 'approve' || asking === 'check-in' ? (

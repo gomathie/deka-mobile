@@ -392,7 +392,8 @@ export function createApi(session: Session) {
     // Online only: not on the owner's offline list.
     bookings: (scope: 'mine' | 'review', page = 1) => get<Page<Booking>>('/fleet/bookings' + query({ 'filter[mine]': scope === 'mine' ? 1 : undefined, 'filter[state]': scope === 'review' ? 'requested' : undefined, page })),
     booking: (id: number) => get<One<Booking>>(`/fleet/bookings/${id}`),
-    freeVehicles: (from: string, until: string) => get<{ data: FreeVehicle[] }>('/fleet/vehicles/free' + query({ from, until })),
+    // booking_id (managers): leave this booking out of the clash check, to choose a car for an approval (lead, 2026-12-22).
+    freeVehicles: (from: string, until: string, bookingId?: number) => get<{ data: FreeVehicle[] }>('/fleet/vehicles/free' + query({ from, until, booking_id: bookingId })),
     bookingOptions: () => get<One<BookingOptions>>('/fleet/booking-options'),
     requestBooking: (body: unknown, key: string) => session.request<One<Booking>>('/fleet/bookings', { body, key }),
     /** cancel, approve, refuse, reschedule (JSON) and check-out, check-in (multipart with photos). */
@@ -511,21 +512,22 @@ export type Trip = TripRow & {
   stops: Stop[];
 };
 
-// ---- Fleet booking (lead's contract, 2026-12-22). Odometer readings are
-// strings with one decimal; fuel is 0 to 100. The buttons follow `actions`.
+// ---- Fleet booking (lead's contract, 2026-12-22; final names the same evening).
+// Odometer readings are strings with one decimal; fuel is 0 to 100. The
+// buttons follow `actions`; `mine` says the person asked for it.
 export type BookingState = 'requested' | 'approved' | 'in_use' | 'returned' | 'refused' | 'cancelled' | 'no_show';
 export type BookingAction = 'cancel' | 'approve' | 'refuse' | 'reschedule' | 'check-out' | 'check-in';
 export type Booking = {
   id: number; state: BookingState; state_label: string; starts_at: string; ends_at: string;
-  purpose: string; purpose_label: string; reason: string; destination: string | null; passengers: number | null; needs_driver: boolean;
+  purpose: { value: string; label: string }; reason: string; destination: string | null; passengers: number | null; needs_driver: boolean;
   vehicle: { id: number; name: string; registration: string } | null; vehicle_type: Named | null;
-  requester: Named; decided_by: Named | null; decided_at: string | null; decision_note: string | null;
+  requester: Named; mine: boolean; decided_at: string | null; decision_note: string | null; created_at: string;
   checked_out_at: string | null; odometer_out: string | null; fuel_out: number | null;
   checked_in_at: string | null; odometer_in: string | null; fuel_in: number | null; damage_reported: boolean; return_note: string | null;
   actions: { cancel: boolean; check_out: boolean; check_in: boolean; approve: boolean; refuse: boolean; reschedule: boolean };
 };
-export type FreeVehicle = { id: number; name: string; registration: string; type: Named | null; seats: number | null };
-export type BookingOptions = { purposes: { value: string; label: string }[]; vehicle_types: Named[]; max_hours: number | null; needs_driver_allowed: boolean };
+export type FreeVehicle = { id: number; name: string; registration: string };
+export type BookingOptions = { purposes: { value: string; label: string }[]; vehicle_types: Named[]; may_request: boolean; may_review: boolean };
 
 // ---- Draft sales (plan MA-A4). Everything needed to start a quotation offline
 // comes in one read, kept on the phone. `price_unit` is only a guide: an order
