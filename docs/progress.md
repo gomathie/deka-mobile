@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-22: gate screens on the real server, waiting on company 10 setup
+
+- GF-11 names applied (quote, handover, sales to load, differences). Vehicle suggestions now come from drivers. A loader without the product list is sent to a supervisor.
+- Production check, company 10: every gate read answers with the agreed names. No write checked: company 10 has no gate product and the gate parts are off.
+- Blocked: `/me` sends no flag for loading, gate money, gate sale, waiting for invoice or handover, so those screens do not show on the real server. Asked the lead.
+- Shift screens: stand-in only until the lead posts the names.
+
 ## 2026-12-21, afternoon: gate screens, part 1
 
 - Owner's go-ahead: gate screens built against the stand-in server. Done: Loading (paid sales, load without invoice, vehicle and driver suggestions, new driver) and Gate money (list, record, for a guard). Loads and money records wait on the phone without network.

@@ -622,6 +622,7 @@ export const es: Translation = {
     free: {
       title: 'Cargar sin factura',
       subtitle: 'La oficina hace la factura después.',
+      askSupervisor: 'Todavía no puede cargar sin factura. Pida ayuda a un supervisor o cargue una venta pagada de la lista.',
     },
     sale: {
       paid: 'Pagado',

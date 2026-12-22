@@ -619,6 +619,7 @@ export const fr: Translation = {
     free: {
       title: 'Charger sans facture',
       subtitle: 'Le bureau fait la facture plus tard.',
+      askSupervisor: 'Vous ne pouvez pas encore charger sans facture. Demandez à un superviseur, ou chargez une vente payée de la liste.',
     },
     sale: {
       paid: 'Payé',

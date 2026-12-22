@@ -617,6 +617,7 @@ export const en = {
     free: {
       title: 'Load without invoice',
       subtitle: 'The office makes the invoice later.',
+      askSupervisor: 'You cannot load without an invoice yet. Ask a supervisor, or load a paid sale from the list.',
     },
     sale: {
       paid: 'Paid for',

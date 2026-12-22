@@ -200,9 +200,10 @@ test('a gate load makes a new driver once, warns below zero, and replays its key
   await load(body, 'g-1');
   const drivers = (await (await call('/water-factory/gate/drivers?filter[search]=kojo', {}, 9)).json()).data;
   assert.deepEqual(drivers.map(d => d.name), ['Kojo Badu']);
-  const vehicles = (await (await call('/water-factory/gate/vehicles?filter[search]=7730', {}, 9)).json()).data;
-  assert.equal(vehicles[0].gate_driver_id, drivers[0].id);
-  assert.equal((await call('/water-factory/gate/vehicles?filter[search]=gt', {}, 9)).status, 422);
+  // No gate/vehicles on the server (lead, 2026-12-22): the drivers' search finds a lorry by its last vehicle.
+  const vehicles = (await (await call('/water-factory/gate/drivers?filter[search]=7730', {}, 9)).json()).data;
+  assert.equal(vehicles[0].id, drivers[0].id);
+  assert.equal((await call('/water-factory/gate/drivers?filter[search]=gt', {}, 9)).status, 422);
   const old = new Date(Date.now() - 73 * 3600 * 1000).toISOString();
   assert.equal((await load({ ...body, loaded_at: old }, 'g-2')).status, 422);
 });

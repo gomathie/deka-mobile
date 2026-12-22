@@ -6,6 +6,7 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- Gate: lorries seen before are found through their drivers. A loader who may not see the product list is told to ask a supervisor.
 - Gate screens now read the names the real DEKA server answers with. A paid sale shows how many bags are left to load, and a handover shows how much was short.
 - Water factory gate (tried against a practice server so far):
   - Loading: load bags for a paid sale, or load without an invoice. Works without a connection too; it is sent when the phone is back online.

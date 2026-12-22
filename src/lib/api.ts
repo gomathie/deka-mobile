@@ -308,7 +308,15 @@ export function createApi(session: Session) {
 
     gateSalesToLoad: () => everyPage(page => get<Page<GateSaleToLoad>>('/water-factory/gate/sales' + query({ 'filter[to_load]': 1, sort: 'id', page }))),
     gateFormOptions: () => get<One<GateFormOptions>>('/water-factory/gate/form-options'),
-    gateVehicles: (search: string) => get<{ data: GateVehicle[] }>('/water-factory/gate/vehicles' + query({ 'filter[search]': search })),
+    /**
+     * Lorries seen before. There is no gate/vehicles and none is planned: a
+     * vehicle is text (D-GF-14), so the suggestions are the drivers' last
+     * vehicles; the drivers' search also matches the vehicle (lead, 2026-12-22).
+     */
+    gateVehicles: async (search: string): Promise<{ data: GateVehicle[] }> => {
+      const drivers = await get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[search]': search }));
+      return { data: drivers.data.filter(d => d.last_vehicle).map(d => ({ registration: d.last_vehicle!, driver_name: d.name, gate_driver_id: d.id, customer: d.customer, last_loaded_at: d.last_seen_at })) };
+    },
     gateDrivers: (search: string) => get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[search]': search })),
     gateSecurityPeople: () => everyPage(page => get<Page<Named>>('/water-factory/gate/security-people' + query({ sort: 'name,id', page }))),
     /** Security's own money, with the server's `total_held` (lead, §8a): the phone adds nothing up. */

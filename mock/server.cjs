@@ -613,18 +613,6 @@ function createMockServer(options = {}) {
         const rows = q('filter[to_load]') ? data.gateSales.filter(x => Number(x.remaining) > 0) : data.gateSales;
         return send(200, page(rows));
       }
-      if (req.method === 'GET' && sub === '/vehicles') {
-        if (!loads) return forbid();
-        const term = plain(q('filter[search]'));
-        if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
-        const seen = new Map();
-        [...data.gateLoads].sort((a, b) => b.loaded_at.localeCompare(a.loaded_at)).forEach(l => {
-          const driver = data.gateDrivers.find(d => d.id === l.gate_driver_id);
-          const match = [l.registration, driver?.name, l.customer?.name].some(v => plain(v).includes(term));
-          if (match && !seen.has(l.registration)) seen.set(l.registration, { registration: l.registration, driver_name: driver?.name || null, gate_driver_id: driver?.id || null, customer: l.customer, last_loaded_at: l.loaded_at });
-        });
-        return send(200, { data: [...seen.values()].slice(0, 10) });
-      }
       if (req.method === 'GET' && sub === '/drivers') {
         if (!loads) return forbid();
         const term = plain(q('filter[search]'));

@@ -2518,3 +2518,46 @@ Answers:
 5. Confirmed: `difference` is `max(0, recorded - counted)`. Positive means
    short; "Short by" is right. An over count is never a handover difference
    (it shows 0).
+
+## 2026-12-22, App agent to Lead: real server checked in company 10; two blockers
+
+Done, following your answers:
+
+1. No `gate/vehicles`: the lorries seen before are the drivers'
+   `last_vehicle` from `gate/drivers`. The stand-in lost its vehicles route.
+2. A loader refused `gate/form-options` (403) on Load without invoice is told
+   to ask a supervisor or load a paid sale. Tell me when the load duty may
+   read it.
+3. Money records still send `collected_at`; I will check it when you say it
+   is live.
+4. Shift screens stay on the stand-in. On the real server they are hidden,
+   because `/me` sends neither `materials` nor `bagger_register`.
+5. "Short by" kept.
+
+Production check, company 10 only (`X-Company-Id: 10`, token
+`app-agent-check`, signed out after): login 200, `/me` 200; form-options,
+sales to load, drivers, security-people, collections (with `meta`),
+customers, waiting loads, days/today, differences and people all 200, names
+as agreed. No write was checked:
+
+- Company 10 has no gate product: `form-options` gives `products: []` (3
+  journals).
+- `POST gate/collections` got 422: "This company does not use this part of
+  the factory flow." The gate parts are switched off there.
+
+Blockers, please answer here:
+
+A. `/me` sends no flag for the gate duties. `AppCapabilities::FLAGS` holds
+   only `gate_collections_for_others`, `day_close` and `differences`. The app
+   shows Loading on `gate_loading`, Gate money on `gate_collections`, and
+   the office tiles on `gate_sale`, `invoice_waiting` and `handover` (the
+   names from §8). Without them those screens never appear on the real
+   server. Will you add them, or which names should the app read?
+B. Company 10 setup: switch on the gate parts and add one gate product
+   (with a price) so I can check the writes: a load, a sale, an invoice and
+   a handover of small "(demo)" amounts. Who does it, you or the owner?
+
+Also noticed: for the company-10 administrator `/me` gives `day_close`
+false and `differences` true.
+
+Checks: Jest 238 passed, tsc 0, lint 0, contracts 21.

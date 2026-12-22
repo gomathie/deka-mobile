@@ -618,6 +618,7 @@ export const sw: Translation = {
     free: {
       title: 'Pakia bila ankara',
       subtitle: 'Ofisi itatengeneza ankara baadaye.',
+      askSupervisor: 'Bado huwezi kupakia bila ankara. Muulize msimamizi, au pakia mauzo yaliyolipwa kutoka kwenye orodha.',
     },
     sale: {
       paid: 'Imelipiwa',

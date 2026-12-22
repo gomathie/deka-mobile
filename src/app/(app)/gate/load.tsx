@@ -13,6 +13,7 @@ import { Segmented } from '@/components/segmented';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { Stepper } from '@/components/stepper';
 import { errorText } from '@/lib/errors';
+import { RequestError } from '@/lib/session';
 import { saveGateWrite } from '@/lib/gate';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -34,6 +35,9 @@ export default function LoadWithoutInvoice() {
   const key = useRef(newKey());
 
   if (options.isPending) return <Screen header={<Header back={t('gate.loading.title')} />}><LoadingView /></Screen>;
+  // The product list needs the sell right on the server for now: a loader
+  // without it is told to ask a supervisor, not shown an error (lead, 2026-12-22).
+  if (options.error instanceof RequestError && options.error.status === 403) return <Screen header={<Header back={t('gate.loading.title')} title={t('gate.free.title')} />}><Notice tone="waiting" message={t('gate.free.askSupervisor')} /></Screen>;
   if (options.error) return <Screen header={<Header back={t('gate.loading.title')} />}><ErrorView error={options.error} onRetry={() => options.refetch()} /></Screen>;
 
   // One gate product needs no choice.
