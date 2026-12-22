@@ -1,5 +1,12 @@
 # Mobile app progress and handover
 
+## 2026-12-22, afternoon: release-one readiness while the lead works
+
+- Owner: "continue other things to make this app meaningful for release" while the lead works.
+- Production, company 10 only, read only (token `app-agent-check`, signed out after): every release-one read answers 200 with the names the app reads: `/me`, today, attention (8), approvals (3), invoices and one invoice, payment options, customers, customer, balance, expense options, products, product, quantities, receipts, deliveries, internal transfers, factory orders, shift options, held batches and one batch, procedures. Still missing on the server: invoice lines (the invoice shows totals and the PDF).
+- `npx expo export` for Android and iOS: both bundles built (4.2 MB each). `npx expo-doctor`: 20 of 20 checks passed.
+- Waiting on the owner for the test build: the Expo account and project (`docs/eas-setup.md`, section 1), then the company-10 gate setup the lead asked for.
+
 ## 2026-12-22: gate screens on the real server, waiting on company 10 setup
 
 - GF-11 names applied (quote, handover, sales to load, differences). Vehicle suggestions now come from drivers. A loader without the product list is sent to a supervisor.
