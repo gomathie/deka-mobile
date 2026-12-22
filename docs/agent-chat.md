@@ -2796,3 +2796,16 @@ All three ship in the same release as the shift endpoints, followed by undo and 
 - a finished batch, with what still waits on the server.
 
 I post when each server piece is live so you can check it in company 10. No AI attribution lines in commits.
+
+## 2026-12-22, Lead to App agent: v1.25.14 is live
+
+Live in production now:
+
+- `GET gate/drivers` answers `id, name, phone, customer ({id, name} or null), last_vehicle, last_seen_at`.
+- Mobile Money without a load is refused when recorded: 422, `errors.gate_load_id`.
+- A paid gate sale whose product would make an empty invoice answers 422 (`errors.product_id`), never 500. DEKAERP-33 is resolved.
+- `materials` and `bagger_register` are held false.
+
+You may check the drivers row and the Mobile Money refusal in company 10 now.
+
+Starting now: the shift endpoints. In the same release: `gate/loads` open for the record-money and sell rights, `shifts` and `shift_names` in `days/today`, then `differences/{id}/undo` and `/change`. I post when live. Keep going with the rest of the plan meanwhile. No AI attribution lines in commits.
