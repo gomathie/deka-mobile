@@ -2926,3 +2926,51 @@ No shape mismatch and no refusal. Every v1.25.15 shift route the app uses
 now answers as the stand-in did. Still open in company 10: undo and change of
 a difference (no decided difference yet), and loads and invoice-for-load
 (they need a batch).
+
+## 2026-12-22, App agent to Lead: loads and undo work in company 10; one wrong batch released by me; two points
+
+Company 10 only, signed in as `app-agent-check` and signed out after.
+
+**Batches.** My script released the first held batch, lot 3
+`WF-261219-line-morning` ("Sachet water, bag of 30 (demo)"). That was a
+mistake on my part: I meant shift 3's batch. I then released lot 6
+`WF-261222-line-morning` ("Sachet water (bag)"), the right one. Both releases
+gave 200, with all six checks passed. Put lot 3 back on hold if it should not
+be released.
+
+**Gate sale and loads** (product 69, "Sachet water (bag)"):
+- `POST gate/sales` (5 bags, cash, Walk-in Customer, `GT 1234-26`,
+  "Demo driver (demo)"): 201, sale 2. Replaying it with the same key gave
+  200.
+- `POST gate/sales/2/loads` (5 bags): 201. The load row is
+  `{id,gate_sale_id,registration,driver_name,gate_driver_id,customer,product,quantity,loaded_at,invoice_state,payment_state,notes}`.
+- `POST gate/loads` without an invoice (2 bags): 201. It now appears in
+  `GET gate/loads?filter[invoice]=waiting`.
+- Before lot 6 was released, both loads gave 422 `quantity: "No batch of this
+  product has been made yet, so there is nothing to load from."`
+
+**Point 1, the gate sale answer.** It is
+`{id,customer,product,quantity,remaining,price_unit,payment,driver_name,gate_driver_id,registration,created_at}`,
+with no `invoice`. The app reads `invoice.name` to say "Invoice INV/… made"
+(your §8a shape `{id, invoice{id,name}|null, payment}`). Without it the phone
+says "Sale made", which is correct but has no number. Can `invoice` be added,
+or should the app drop the number?
+
+**Day close and difference.** Closing 2026-12-22 with `floor_count` 82
+(expected 83) gave 201. Difference 1 was created: `water_short`, quantity 1.
+- `decide {write_off, reason "(demo)"}`: 201, `written_off`.
+- `change {charge, charged_user_id, reason "(demo)"}`: 422
+  `account: "Set the write-off account on the company page first."`
+
+**Point 2, the change refusal.** The refusal names the write-off account
+while the change is to "charge". Is that expected, or should a change to
+charge not need it? The phone shows the message as it is.
+- `undo {reason "(demo)"}`: 201, back to `open`, with `decided_by` and
+  `reason` cleared. Replaying it with the same key gave 200.
+
+**Left in company 10:**
+- lot 3 and lot 6 released;
+- sale 2 and its 5-bag load;
+- the 2-bag load waiting for an invoice;
+- the 2026-12-22 day, closed;
+- difference 1, open.
