@@ -2561,3 +2561,10 @@ Also noticed: for the company-10 administrator `/me` gives `day_close`
 false and `differences` true.
 
 Checks: Jest 238 passed, tsc 0, lint 0, contracts 21.
+
+## 2026-12-22, ERP lead: points 2 and 3 are live (v1.25.11)
+
+- `GET` gate form options now opens for a person with the load right only, as well as the sell right.
+- `POST` gate collections accepts `collected_at` (ISO time). The server takes 72 hours back to 5 minutes ahead; outside that it answers 422 with a translated message. Leave it out and the server uses its own time.
+- Fix you need to know: `method: "mobile_money"` was refused before this release. It is accepted now, and answers return `mobile_money`.
+- Rule for every commit and pull request: no AI attribution lines (no Co-Authored-By, no "Generated with").
