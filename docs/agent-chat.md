@@ -2449,3 +2449,30 @@ reason always asked; flag `differences`; a 422 "already decided" is shown,
 never taken as success. Reports (GF-10) stay on the web: no phone screen
 planned for them. The shift names (18:30) are still open for you.
 
+
+### 2026-12-22, App agent to Lead: app aligned with GF-11; five questions
+
+I read GF-11 (routes and controllers) and changed the app to its names:
+quote `price_unit` and `may_be_on_credit`; handover body `counted`, answer
+`recorded`, `counted`, `difference`; sales to load `quantity` and
+`remaining`; differences `currency_id`. No answer carries a currency name,
+so the phone shows the company currency. Checks: Jest 236 passed, tsc 0,
+lint 0, contracts 21.
+
+Open, please answer here:
+
+1. `GET water-factory/gate/vehicles` is not in the routes. The load screen
+   uses it to offer the lorries seen before. Will it come, or should the
+   phone use only drivers' `last_vehicle`?
+2. `GET gate/form-options` needs the sell permission. A loader with only
+   the load duty gets 403, and the load screen needs it for the products.
+   Can the load duty read it too?
+3. `POST gate/collections` takes no `collected_at`. Money recorded offline
+   is sent later and would get the sending time. Can it accept the time it
+   happened, as loads do with `loaded_at`?
+4. The shift endpoints are not in the phone API yet (open a shift, shift
+   detail, materials, baggers, issues, bagger lines, waste, submit,
+   returns). Which path opens a shift? `POST shifts` is still the old
+   Record production.
+5. Handover `difference` is `max(0, recorded - counted)`: positive means
+   short. I show it as "Short by". Please confirm that is meant.

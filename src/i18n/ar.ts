@@ -617,7 +617,7 @@ export const ar: Translation = {
       done: 'تم التسليم',
       expected: 'المتوقع',
       counted: 'المعدود',
-      difference: 'الفرق',
+      difference: 'العجز',
       short: 'يذهب الفرق إلى قائمة المدير.',
       even: 'المبلغ مطابق.',
     },
@@ -627,7 +627,7 @@ export const ar: Translation = {
       ready: 'مدفوع، جاهز للتحميل',
       empty: 'لا شيء للتحميل',
       emptyBody: 'تظهر هنا المبيعات المدفوعة للتحميل.',
-      bags: 'مدفوع {{paid}} · محمّل {{loaded}}',
+      bags: 'مدفوع {{paid}} · المتبقي {{left}}',
       waiting: 'تحميلات بانتظار الإرسال: {{count}}',
     },
     free: {
@@ -636,7 +636,7 @@ export const ar: Translation = {
     },
     sale: {
       paid: 'المدفوع',
-      loaded: 'المحمّل سابقًا',
+      left: 'المتبقي للتحميل',
       hint: 'يُرفض ما يزيد على المتبقي من البيع: يزيد المكتب البيع أولًا.',
     },
     method: {

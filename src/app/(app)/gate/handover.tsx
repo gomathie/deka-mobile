@@ -54,9 +54,9 @@ export default function Handover() {
     return (
       <Screen gap={12} header={<Header title={t('gate.handover.done')} subtitle={name} />} footer={<Button label={t('gate.done')} onPress={() => router.back()} />}>
         <List>
-          <ListRow title={t('gate.handover.expected')} value={formatMoney(done.expected_amount, done.currency, lang)} valueNote={t('gate.fromDeka')} />
-          <ListRow title={t('gate.handover.counted')} value={formatMoney(done.counted_amount, done.currency, lang)} />
-          <ListRow title={t('gate.handover.difference')} value={formatMoney(done.difference, done.currency, lang)} valueNote={t('gate.fromDeka')} />
+          <ListRow title={t('gate.handover.expected')} value={formatMoney(done.recorded, currency, lang)} valueNote={t('gate.fromDeka')} />
+          <ListRow title={t('gate.handover.counted')} value={formatMoney(done.counted, currency, lang)} />
+          <ListRow title={t('gate.handover.difference')} value={formatMoney(done.difference, currency, lang)} valueNote={t('gate.fromDeka')} />
         </List>
         <Notice tone={short ? 'problem' : 'good'} message={short ? t('gate.handover.short') : t('gate.handover.even')} />
       </Screen>
@@ -72,7 +72,7 @@ export default function Handover() {
     setBusy(true);
     setError(undefined);
     try {
-      const answer = await api.handover({ collection_ids: mine.map(row => row.id), counted_amount: value, journal_id: journal }, key.current);
+      const answer = await api.handover({ collection_ids: mine.map(row => row.id), counted: value, journal_id: journal }, key.current);
       await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('gate-held') || q.queryKey.includes('gate-collections') });
       setDone(answer.data);
     } catch (failure) {

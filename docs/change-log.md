@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Gate screens use the names GF-11 answers with
+
+**Why:** GF-11 landed on the server (dekaerp v1.25.9). Reading its routes and controllers showed a few answers named differently from what the app read.
+**How:** the quote reads `price_unit` and `may_be_on_credit`; the handover sends `counted` and shows `recorded`, `counted` and `difference` (recorded minus counted, positive when short, so the label now says "Short by"); a sale to load shows `quantity` and `remaining` as the server sends them, not bags paid and loaded; differences carry `currency_id`. None of these answers carry a currency name, so the screens show the company currency. The stand-in server and the tests now use the same shapes.
+**Benefit:** the gate screens work against the real server, not only the stand-in.
+**Trade-off / risk:** the loader sees what is left on a sale, not what was loaded before; the server sends no loaded figure and the phone does not subtract.
+**Verification actually run:** Jest in 3 shards: 66, 110 and 60 passed. `npx tsc --noEmit`: exit 0 (fresh route types). `npm run lint`: exit 0. Mock contracts: 21 passed. Not run: integration, a phone, the real server.
+**Rollback:** revert this commit.
+
 ## 2026-12-21, Differences as GF-9 was built
 
 **Why:** the lead built GF-9 (v1.25.9) and settled the names ("differences names settled").

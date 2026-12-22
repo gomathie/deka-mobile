@@ -49,7 +49,7 @@ export default function Loading() {
               key={sale.id}
               initials={initials(sale.customer?.name ?? t('gate.walkIn'))}
               title={sale.customer?.name ?? t('gate.walkIn')}
-              subtitle={[sale.invoice?.name, t('gate.loading.bags', { paid: formatQuantity(sale.bags_paid, lang), loaded: formatQuantity(sale.bags_loaded, lang) })].filter(Boolean).join(' · ')}
+              subtitle={[sale.product?.name, t('gate.loading.bags', { paid: formatQuantity(sale.quantity, lang), left: formatQuantity(sale.remaining, lang) })].filter(Boolean).join(' · ')}
               chip={sale.payment === 'credit' ? { label: t('gate.credit'), tone: 'neutral' } : { label: t('gate.paid'), tone: 'good' }}
               onPress={() => router.push({ pathname: '/gate/sale/[id]', params: { id: String(sale.id) } })}
             />

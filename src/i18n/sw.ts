@@ -602,7 +602,7 @@ export const sw: Translation = {
       done: 'Imekabidhiwa',
       expected: 'Inayotarajiwa',
       counted: 'Iliyohesabiwa',
-      difference: 'Tofauti',
+      difference: 'Upungufu',
       short: 'Tofauti inaenda kwenye orodha ya meneja.',
       even: 'Inalingana.',
     },
@@ -612,7 +612,7 @@ export const sw: Translation = {
       ready: 'Imelipwa, tayari kupakia',
       empty: 'Hakuna cha kupakia',
       emptyBody: 'Mauzo yaliyolipwa yanaonekana hapa kwa upakiaji.',
-      bags: 'Imelipwa {{paid}} · imepakiwa {{loaded}}',
+      bags: 'Imelipwa {{paid}} · imebaki {{left}}',
       waiting: 'Upakiaji unaosubiri kutumwa: {{count}}',
     },
     free: {
@@ -621,7 +621,7 @@ export const sw: Translation = {
     },
     sale: {
       paid: 'Imelipiwa',
-      loaded: 'Imepakiwa tayari',
+      left: 'Imebaki kupakia',
       hint: 'Zaidi ya kilichobaki kwenye mauzo kinakataliwa: ofisi iongeze mauzo kwanza.',
     },
     method: {

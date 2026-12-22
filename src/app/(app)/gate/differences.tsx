@@ -45,7 +45,7 @@ export default function Differences() {
   const chosen = rows.find(row => row.id === chosenId);
   const kind = (row: Difference) => t(`gate.differences.kinds.${row.kind}`);
   const size = (row: Difference) =>
-    row.amount !== null ? formatMoney(row.amount, row.currency ?? company?.currency ?? '', lang) : t('gate.day.bags', { n: formatQuantity(row.quantity, lang) });
+    row.amount !== null ? formatMoney(row.amount, company?.currency ?? '', lang) : t('gate.day.bags', { n: formatQuantity(row.quantity, lang) });
   const surplus = (row: Difference) => row.kind.endsWith('_over');
   const person = people.data?.data.data.find(p => p.id === personId) ?? (chosen?.person?.id === personId ? chosen?.person : undefined);
 

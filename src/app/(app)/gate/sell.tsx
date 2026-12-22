@@ -28,7 +28,7 @@ type How = 'cash' | 'credit';
 // come from DEKA (gate/quote); the phone works out nothing.
 export default function GateSale() {
   const { t, i18n } = useTranslation();
-  const { api, online, newKey } = useApp();
+  const { api, online, newKey, company } = useApp();
   const queryClient = useQueryClient();
   const lang = i18n.language;
   const options = useServerQuery(['gate-options'], api.gateFormOptions);
@@ -88,7 +88,7 @@ export default function GateSale() {
 
   const methods: { value: How; label: string; tone: 'neutral' }[] = [
     { value: 'cash', label: t('gate.method.cash'), tone: 'neutral' },
-    ...(price?.credit_allowed ? [{ value: 'credit' as const, label: t('gate.credit'), tone: 'neutral' as const }] : []),
+    ...(price?.may_be_on_credit ? [{ value: 'credit' as const, label: t('gate.credit'), tone: 'neutral' as const }] : []),
   ];
 
   return (
@@ -123,8 +123,8 @@ export default function GateSale() {
       <Stepper label={t('gate.sell.bags')} value={bags} onChange={text => { setBags(text); setMissing({ ...missing, bags: false }); }} error={missing.bags ? t('gate.bagsMissing') : undefined} />
       {price ? (
         <List>
-          <ListRow title={t('gate.sell.price')} value={formatMoney(price.unit_price, price.currency, lang)} valueNote={t('gate.fromDeka')} />
-          <ListRow title={t('gate.sell.total')} value={formatMoney(price.total, price.currency, lang)} valueNote={t('gate.fromDeka')} />
+          <ListRow title={t('gate.sell.price')} value={formatMoney(price.price_unit, company?.currency ?? '', lang)} valueNote={t('gate.fromDeka')} />
+          <ListRow title={t('gate.sell.total')} value={formatMoney(price.total, company?.currency ?? '', lang)} valueNote={t('gate.fromDeka')} />
         </List>
       ) : quote.error ? <Notice tone="problem" message={errorText(t, quote.error)} /> : null}
       <Segmented label={t('gate.sell.how')} options={methods} value={how} onChange={value => setHow(value)} />

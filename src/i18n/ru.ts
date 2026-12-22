@@ -608,7 +608,7 @@ export const ru: Translation = {
       done: 'Сдано',
       expected: 'Ожидалось',
       counted: 'Пересчитано',
-      difference: 'Разница',
+      difference: 'Недостача',
       short: 'Разница попадёт в список руководителя.',
       even: 'Сходится.',
     },
@@ -618,7 +618,7 @@ export const ru: Translation = {
       ready: 'Оплачено, можно грузить',
       empty: 'Грузить нечего',
       emptyBody: 'Здесь появятся оплаченные продажи для погрузки.',
-      bags: 'Оплачено {{paid}} · погружено {{loaded}}',
+      bags: 'Оплачено {{paid}} · осталось {{left}}',
       waiting: 'Погрузок ждут отправки: {{count}}',
     },
     free: {
@@ -627,7 +627,7 @@ export const ru: Translation = {
     },
     sale: {
       paid: 'Оплачено',
-      loaded: 'Уже погружено',
+      left: 'Осталось погрузить',
       hint: 'Больше остатка по продаже не примут: сначала офис увеличит продажу.',
     },
     method: {

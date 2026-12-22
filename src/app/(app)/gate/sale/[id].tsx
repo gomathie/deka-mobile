@@ -73,7 +73,7 @@ export default function LoadPaidSale() {
   return (
     <Screen
       gap={16}
-      header={<Header back={t('gate.loading.title')} title={customer} subtitle={[sale.invoice?.name, sale.product?.name].filter(Boolean).join(' · ')} />}
+      header={<Header back={t('gate.loading.title')} title={customer} subtitle={[sale.registration, sale.product?.name].filter(Boolean).join(' · ')} />}
       footer={
         <>
           {!online ? <Notice tone="waiting" message={t('gate.offlineOk')} /> : null}
@@ -83,8 +83,8 @@ export default function LoadPaidSale() {
       }>
       {/* The server's two figures; the phone does not work out what is left. */}
       <List>
-        <ListRow title={t('gate.sale.paid')} value={`${formatQuantity(sale.bags_paid, lang)} ${sale.uom ?? ''}`.trim()} />
-        <ListRow title={t('gate.sale.loaded')} value={`${formatQuantity(sale.bags_loaded, lang)} ${sale.uom ?? ''}`.trim()} />
+        <ListRow title={t('gate.sale.paid')} value={formatQuantity(sale.quantity, lang)} />
+        <ListRow title={t('gate.sale.left')} value={formatQuantity(sale.remaining, lang)} />
       </List>
       <Stepper label={t('gate.bagsNow')} value={bags} onChange={text => { setBags(text); setMissing({ ...missing, bags: false }); }} error={missing.bags ? t('gate.bagsMissing') : undefined} hint={t('gate.sale.hint')} />
       <PartyFields party={party} onChange={setParty} errors={{ registration: missing.registration ? t('gate.vehicleMissing') : undefined }} />

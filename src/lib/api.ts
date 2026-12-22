@@ -374,11 +374,15 @@ type Named = { id: number; name: string };
 export type GateSaleToLoad = {
   id: number;
   customer: Named | null;
-  invoice: { id: number; name: string } | null;
   product: Named | null;
-  uom?: string | null;
-  bags_paid: number;
-  bags_loaded: number;
+  /** GF-11: what was sold and what is still to load, both the server's strings; the phone works out nothing. */
+  quantity: string;
+  remaining: string;
+  price_unit?: string;
+  driver_name?: string | null;
+  gate_driver_id?: number | null;
+  registration?: string | null;
+  created_at?: string;
   /** "credit" for a customer on the credit list (D-GF-5). */
   payment: 'paid' | 'credit';
 };
@@ -400,7 +404,8 @@ export type GateCollection = {
   state: 'held' | 'handed_over';
   gate_load_id?: number | null;
 };
-export type GateQuote = { unit_price: string; total: string; currency: string; credit_allowed: boolean };
+/** GF-11 names; no currency comes with it, so the screen uses the company's. */
+export type GateQuote = { price_unit: string; total: string; may_be_on_credit: boolean };
 export type GateSaleWritten = { data: { id: number; invoice: { id: number; name: string } | null; payment: 'paid' | 'credit' }; warnings?: string[] };
 export type WaitingLoad = {
   id: number; registration: string; driver_name: string | null; customer: Named | null; product: Named;
@@ -433,14 +438,15 @@ export type MaterialOptions = { film_lots: { id: number; lot: string; kg: string
 /** Plan 13 §6.7, names as the lead set them (2026-12-21): bags, finished water and money. */
 export type Difference = {
   id: number; kind: 'bags_short' | 'bags_over' | 'water_short' | 'water_over' | 'money_short';
-  quantity: string | null; amount: string | null; currency: string | null;
+  quantity: string | null; amount: string | null; currency_id?: number | null;
   state: 'open' | 'written_off' | 'charged' | 'replaced';
   /** The business day, the server's words for where it came from, and the suggested person (the money holder; null for bags and water). */
   date: string; source: string; person: Named | null; after_closing: boolean;
   decided_by: Named | null; decided_at: string | null; reason: string | null; charged_to: Named | null;
 };
 export type HeldCollection = GateCollection & { collected_by: Named | null };
-export type Handover = { id: number; expected_amount: string; counted_amount: string; difference: string; currency: string };
+/** GF-11: recorded is what security held, counted is the office's count, difference is recorded minus counted (positive when short). */
+export type Handover = { id: number; recorded: string; counted: string; difference: string };
 /** What a gate write answers: the stored record, and the server's warnings in words. */
 export type GateWritten = { data: { id: number }; warnings?: string[] };
 

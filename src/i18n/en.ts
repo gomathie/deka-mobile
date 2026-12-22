@@ -601,7 +601,7 @@ export const en = {
       done: 'Handed over',
       expected: 'Expected',
       counted: 'Counted',
-      difference: 'Difference',
+      difference: 'Short by',
       short: "The difference goes on the manager's list.",
       even: 'It matches.',
     },
@@ -611,7 +611,7 @@ export const en = {
       ready: 'Paid, ready to load',
       empty: 'Nothing to load',
       emptyBody: 'Paid sales appear here for loading.',
-      bags: 'Paid {{paid}} · loaded {{loaded}}',
+      bags: 'Paid {{paid}} · left {{left}}',
       waiting: 'Loads waiting to send: {{count}}',
     },
     free: {
@@ -620,7 +620,7 @@ export const en = {
     },
     sale: {
       paid: 'Paid for',
-      loaded: 'Loaded before',
+      left: 'Left to load',
       hint: 'More than is left on the sale is refused: the office adds to the sale first.',
     },
     method: {

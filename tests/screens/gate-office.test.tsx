@@ -6,7 +6,7 @@ import WaitingForInvoice from '@/app/(app)/gate/waiting';
 import { setupI18n } from '@/i18n';
 
 let mockOnline = true;
-const mockHandover = jest.fn(async () => ({ data: { id: 1, expected_amount: '1500.00', counted_amount: '1450.00', difference: '-50.00', currency: 'GHS' } }));
+const mockHandover = jest.fn(async () => ({ data: { id: 1, recorded: '1500.00', counted: '1450.00', difference: '50.00' } }));
 const mockInvoiceLoad = jest.fn(async () => ({ data: { id: 901, invoice: { id: 4501, name: 'INV-260901' }, payment: 'paid' }, warnings: [] }));
 const waiting = [
   { id: 901, registration: 'GR 1187-25', driver_name: 'Kwame Asare', customer: null, product: { id: 601, name: 'Sachet water' }, quantity: '100.00', gate_driver_id: 61, loaded_at: '2026-12-20T10:42:00Z', payment_state: 'with_security' },
@@ -24,7 +24,7 @@ jest.mock('@/state/app', () => ({
     online: mockOnline, newKey: () => 'k-1', access: {}, company: { id: 9, currency: 'GHS' },
   }),
   useServerQuery: (key: string[]) => ({
-    data: { data: { data: key[0] === 'gate-waiting' ? waiting : key[0] === 'gate-quote' ? { unit_price: '13.00', total: '1300.00', currency: 'GHS', credit_allowed: false } : key[0] === 'gate-held' ? held : key[0] === 'gate-options' ? { products: [{ id: 601, name: 'Sachet water' }], journals: [{ id: 21, name: 'Gate cash box', type: 'cash' }] } : [] } },
+    data: { data: { data: key[0] === 'gate-waiting' ? waiting : key[0] === 'gate-quote' ? { price_unit: '13.00', total: '1300.00', may_be_on_credit: false } : key[0] === 'gate-held' ? held : key[0] === 'gate-options' ? { products: [{ id: 601, name: 'Sachet water' }], journals: [{ id: 21, name: 'Gate cash box', type: 'cash' }] } : [] } },
   }),
 }));
 
@@ -39,7 +39,7 @@ it("accepts a guard's money and shows the server's difference", async () => {
   await fireEvent.changeText(screen.getByLabelText('Counted'), '1450');
   await fireEvent.press(screen.getByText('Accept from Kwesi Appiah'));
   await screen.findByText('Handed over');
-  expect(mockHandover).toHaveBeenCalledWith({ collection_ids: [951, 954], counted_amount: '1450', journal_id: 21 }, 'k-1');
+  expect(mockHandover).toHaveBeenCalledWith({ collection_ids: [951, 954], counted: '1450', journal_id: 21 }, 'k-1');
   expect(screen.getByText('The difference goes on the manager\'s list.')).toBeTruthy();
 });
 

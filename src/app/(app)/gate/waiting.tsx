@@ -82,7 +82,7 @@ export default function WaitingForInvoice() {
 
   const methods: { value: How; label: string; tone: 'neutral' }[] = [
     { value: 'cash', label: t('gate.method.cash'), tone: 'neutral' },
-    ...(price?.credit_allowed ? [{ value: 'credit' as const, label: t('gate.credit'), tone: 'neutral' as const }] : []),
+    ...(price?.may_be_on_credit ? [{ value: 'credit' as const, label: t('gate.credit'), tone: 'neutral' as const }] : []),
   ];
   const buyer = (row: WaitingLoad) => row.customer?.name ?? t('gate.walkIn');
 
@@ -122,8 +122,8 @@ export default function WaitingForInvoice() {
               <Text size={17} weight={600} accessibilityRole="header">{t('gate.waiting.invoiceFor', { name: buyer(load) })}</Text>
               {price ? (
                 <List>
-                  <ListRow title={t('gate.sell.price')} value={formatMoney(price.unit_price, price.currency, lang)} valueNote={t('gate.fromDeka')} />
-                  <ListRow title={t('gate.sell.total')} value={formatMoney(price.total, price.currency, lang)} valueNote={t('gate.fromDeka')} />
+                  <ListRow title={t('gate.sell.price')} value={formatMoney(price.price_unit, company?.currency ?? '', lang)} valueNote={t('gate.fromDeka')} />
+                  <ListRow title={t('gate.sell.total')} value={formatMoney(price.total, company?.currency ?? '', lang)} valueNote={t('gate.fromDeka')} />
                 </List>
               ) : quote.error ? <Notice tone="problem" message={errorText(t, quote.error)} /> : null}
               {/* Security holds money for this load: it pays the invoice at handover, so the office chooses nothing (lead, §8a). */}

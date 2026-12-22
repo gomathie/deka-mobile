@@ -605,7 +605,7 @@ export const pt: Translation = {
       done: 'Entregue',
       expected: 'Esperado',
       counted: 'Contado',
-      difference: 'Diferença',
+      difference: 'Em falta',
       short: 'A diferença vai para a lista do gerente.',
       even: 'Confere.',
     },
@@ -615,7 +615,7 @@ export const pt: Translation = {
       ready: 'Pago, pronto para carregar',
       empty: 'Nada para carregar',
       emptyBody: 'As vendas pagas aparecem aqui para carregar.',
-      bags: 'Pago {{paid}} · carregado {{loaded}}',
+      bags: 'Pago {{paid}} · falta {{left}}',
       waiting: 'Cargas aguardando envio: {{count}}',
     },
     free: {
@@ -624,7 +624,7 @@ export const pt: Translation = {
     },
     sale: {
       paid: 'Pago',
-      loaded: 'Já carregado',
+      left: 'Falta carregar',
       hint: 'Mais do que resta na venda é recusado: o escritório aumenta a venda antes.',
     },
     method: {

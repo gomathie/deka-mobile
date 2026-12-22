@@ -606,7 +606,7 @@ export const es: Translation = {
       done: 'Entregado',
       expected: 'Esperado',
       counted: 'Contado',
-      difference: 'Diferencia',
+      difference: 'Faltante',
       short: 'La diferencia va a la lista del encargado.',
       even: 'Cuadra.',
     },
@@ -616,7 +616,7 @@ export const es: Translation = {
       ready: 'Pagado, listo para cargar',
       empty: 'Nada que cargar',
       emptyBody: 'Las ventas pagadas aparecen aquí para cargar.',
-      bags: 'Pagado {{paid}} · cargado {{loaded}}',
+      bags: 'Pagado {{paid}} · falta {{left}}',
       waiting: 'Cargas pendientes de envío: {{count}}',
     },
     free: {
@@ -625,7 +625,7 @@ export const es: Translation = {
     },
     sale: {
       paid: 'Pagado',
-      loaded: 'Ya cargado',
+      left: 'Falta cargar',
       hint: 'Más de lo que queda en la venta se rechaza: la oficina primero amplía la venta.',
     },
     method: {

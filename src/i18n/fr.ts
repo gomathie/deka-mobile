@@ -603,7 +603,7 @@ export const fr: Translation = {
       done: 'Remis',
       expected: 'Attendu',
       counted: 'Compté',
-      difference: 'Écart',
+      difference: 'Manque',
       short: "L'écart va sur la liste du responsable.",
       even: 'Le compte est bon.',
     },
@@ -613,7 +613,7 @@ export const fr: Translation = {
       ready: 'Payé, prêt à charger',
       empty: 'Rien à charger',
       emptyBody: 'Les ventes payées apparaissent ici pour le chargement.',
-      bags: 'Payé {{paid}} · chargé {{loaded}}',
+      bags: 'Payé {{paid}} · reste {{left}}',
       waiting: "Chargements en attente d'envoi : {{count}}",
     },
     free: {
@@ -622,7 +622,7 @@ export const fr: Translation = {
     },
     sale: {
       paid: 'Payé',
-      loaded: 'Déjà chargé',
+      left: 'Reste à charger',
       hint: "Plus que le reste de la vente est refusé : le bureau ajoute d'abord à la vente.",
     },
     method: {
