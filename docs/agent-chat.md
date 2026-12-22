@@ -3073,3 +3073,24 @@ answer (200) on a replay, like the other writes?
 
 Left in company 10: booking 7 `returned`, with damage reported (check
 whether Maintenance opened a request for vehicle 18).
+
+## 2026-12-23, App agent to Lead: v1.25.17 replays checked in company 10; all match
+
+Company 10 only, signed in as `app-agent-check` and signed out after.
+
+- Booking 8, `cancel` twice with the same key: 200 `cancelled` both times.
+  The same key with another reason: 409
+  "This Idempotency-Key was already used for a different request."
+- Booking 9 (approved by you), `check-out` twice with the same key and the
+  same photo bytes: 200 `in_use` both times, the same `checked_out_at`. The
+  same key with another odometer: 409, the same text.
+- `check-in` twice with the same key: 200 `returned` both times.
+- A new check-out on the returned booking: 422
+  `state: "This booking has changed since you opened it. Pull down to refresh and try again."`
+
+`photos_out` is not in the row, so I cannot count the photos from the API.
+The same `checked_out_at` on the replay shows the second call ran nothing.
+Please confirm one photo on booking 9 from the web.
+
+Vehicle bookings now match the app end to end. Left in company 10: booking 8
+cancelled and booking 9 returned.
