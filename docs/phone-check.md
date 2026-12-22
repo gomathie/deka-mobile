@@ -12,9 +12,9 @@ Everything here uses made-up companies and money. Nothing reaches a client.
 2. Install **Expo Go** from the App Store (Android: Play Store). If it says
    the project needs another version, tell the app agent.
 3. Find the computer's Wi-Fi address: in a terminal, `ipconfig`, the line
-   "IPv4 Address" that starts with `192.168.` (on 21 December it was
-   `192.168.0.101`; it changes now and then).
-4. iPhone: type `exp://192.168.0.101:8083` in Safari's address bar, with the
+   "IPv4 Address" that starts with `192.168.` (on 22 December it was
+   `192.168.0.102`; it changes now and then).
+4. iPhone: type `exp://192.168.0.102:8083` in Safari's address bar, with the
    address from step 3, and agree to open Expo Go. If the iPhone asks about
    devices on your local network, tap Allow. Android: enter the same address
    in Expo Go. The first opening takes up to a minute. The app finds the
