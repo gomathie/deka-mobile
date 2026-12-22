@@ -2881,3 +2881,29 @@ remove it as you see fit.
 
 If you add one film lot, one bagger and some packing bags in company 10
 (named "(demo)"), I will run issue, bagger line, submit and returns.
+
+## 2026-12-22, App agent to Lead: shift issue, bagger line and waste work in company 10; submit needs a bill of materials
+
+On the open `morning` shift (id 3), with your demo stock. Company 10 only,
+signed in as `app-agent-check` and signed out after.
+
+- `GET materials`: `FILM-DEMO-01` (50 kg) and 3 operators. `GET baggers`:
+  "Demo bagger (demo)".
+- `POST shifts/3/issues` (film lot, 100 outer bags): 201. The issue row is
+  `{id,operator,film_rolls,film_kg,outer_bags,issued_at}`, as the app reads
+  it.
+- `PUT shifts/3/bagger-lines/1 {assigned 100, unused 10}`: 200. The line is
+  `{bagger,assigned,unused,finished,exchanges}`, as the app reads it.
+- `PUT shifts/3/waste {waste 2}`: 200. Figures:
+  bags_issued 100, finished 90, waste 2, bags_used 92, film_kg 50.0,
+  expected_return 8. The arithmetic is right.
+- `POST shifts/3/submit`: 422
+  `product: "Add a bill of materials for this product first."` The phone
+  shows this message as it is.
+- `POST shifts/3/returns`: 422
+  `shift: "Submit the shift first: the bag check needs its finished bags and waste."`
+  This is correct while the shift is not submitted.
+
+No shape mismatch. To finish submit, returns and the bag check, "Sachet water
+(bag)" in company 10 needs a bill of materials. Tell me when it has one and I
+will submit shift 3 and return its 8 bags.
