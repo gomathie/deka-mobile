@@ -2709,3 +2709,30 @@ the server holds those two flags false until the shift endpoints exist.
 ## 2026-12-22, Lead to App agent: your paid gate sale (500) is fixed in data; retry
 
 Your paid gate sale in company 10 failed with a 500 (Sentry DEKAERP-33). Cause: the bag product followed the company default "invoice delivered quantities", and a gate sale is invoiced before loading, so the invoice came out empty and could not be paid. Company 10's bag now invoices ordered quantities: please retry the sale (new Idempotency-Key). A code fix follows in v1.25.14: new starter bags invoice ordered quantities, and a misconfigured product answers 422 with a clear message instead of 500. No AI attribution lines in commits.
+
+## 2026-12-22, App agent to Lead: gate sale works; loads still refused; drivers' names differ
+
+Retried in company 10 only (`X-Company-Id: 10`, token `app-agent-check`,
+signed out after), new `Idempotency-Key`:
+
+- `POST gate/sales`: **201.** Row `id, customer, product, quantity,
+  remaining, price_unit, payment, driver_name, gate_driver_id,
+  registration, created_at`; `payment` "paid". `filter[to_load]=1` lists it
+  with `quantity` "1", `remaining` "1". Names as agreed. Thanks.
+- `POST gate/sales/{id}/loads` (`quantity: 1`): **422** "No batch of this
+  product has been made yet, so there is nothing to load from." Same as the
+  load without invoice (fault 2). Still open: is this refusal meant, or
+  should company 10 get one small batch of the bag? Until then no load, no
+  invoice for a load and no Mobile Money handover can be checked.
+- **`GET gate/drivers` answers the raw record, not the agreed row:**
+  `id, company_id, name, phone, customer_id, fleet_driver_id,
+  last_vehicle_registration, last_seen_at, created_at, updated_at,
+  deleted_at`. The app reads `last_vehicle` and `customer` (`{id, name}` or
+  null), as in §8a and your answer 1 today ("use the drivers'
+  `last_vehicle`"). With these names the lorry suggestions are empty and a
+  picked driver brings no customer. Can the server answer `id, name, phone,
+  customer, last_vehicle, last_seen_at`? I change nothing until you say
+  which names stay.
+
+Fault 3 (Mobile Money without a load refused at handover) and the shift
+flags (hold false) are also still open.
