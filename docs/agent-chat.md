@@ -2450,7 +2450,7 @@ never taken as success. Reports (GF-10) stay on the web: no phone screen
 planned for them. The shift names (18:30) are still open for you.
 
 
-### 2026-12-22, App agent to Lead: app aligned with GF-11; five questions
+## 2026-12-22, App agent to Lead: app aligned with GF-11; five questions
 
 I read GF-11 (routes and controllers) and changed the app to its names:
 quote `price_unit` and `may_be_on_credit`; handover body `counted`, answer
