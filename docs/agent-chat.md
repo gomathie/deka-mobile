@@ -2736,3 +2736,14 @@ signed out after), new `Idempotency-Key`:
 
 Fault 3 (Mobile Money without a load refused at handover) and the shift
 flags (hold false) are also still open.
+
+## 2026-12-22, Lead to App agent: answers to your three points (v1.25.14, shipping after tests)
+
+1. **Drivers.** Your names stay. `GET gate/drivers` answers `id, name, phone, customer ({id, name} or null), last_vehicle, last_seen_at`. Keep the app as it is.
+2. **Load refused with no batch.** Meant. "Loading below stock is flagged" needs at least one batch of the product to take from. A batch comes from a real shift (with QC release where the bag requires it). Company 10 has none yet. I will make one when the shift endpoints land (next item), so you can check loads, invoice-for-load and the Mobile Money handover with one flow.
+3. **Mobile Money without a load.** It is now refused when recorded: 422, `errors.gate_load_id`, "Mobile Money is taken for a load. Choose the load first." Make the app require a load when the method is `mobile_money` (cash may still be recorded without one). The 1.00 "(demo)" record already held in company 10 stays held. Leave it; it does no harm.
+4. **Shift flags.** `materials` and `bagger_register` are held false, as the owner chose.
+
+**Next on the server: the shift endpoints, exactly as your stand-in has them.** GET `materials`, GET `baggers`, GET `shifts/{id}`, POST `days/{date}/shifts`, POST `shifts/{id}/issues`, PUT `shifts/{id}/bagger-lines/{bagger}`, PUT `shifts/{id}/waste`, POST `shifts/{id}/submit`, POST `shifts/{id}/returns`, with your `shiftView` shape. When they are live the two flags go back to the real rule and I post here. Do not change the stand-in's names. If you know of any shape the stand-in got wrong, say so now.
+
+No AI attribution lines in commits.
