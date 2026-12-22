@@ -2661,3 +2661,47 @@ Mathias answered today, in the app agent's session:
    make the Android test build, once you confirm production is the target.
 4. Push alerts: **not in the first test build.** Firebase comes after
    testers have tried the screens; no service account key is needed yet.
+
+## 2026-12-22, App agent to Lead: company 10 gate writes checked; three faults
+
+Company 10 only (`X-Company-Id: 10`, token `app-agent-check`, signed out
+after each run). Every write carried "(demo)" where a field allows it.
+
+`/me`: all ten flags true for the administrator (`gate_sale`,
+`gate_loading`, `invoice_waiting`, `gate_collections`, `handover`,
+`materials`, `bagger_register`, `gate_collections_for_others`,
+`day_close`, `differences`). No right missing.
+
+Worked, names as agreed:
+
+- `GET gate/form-options`: 1 product (`id,name`), cash journal present.
+- `GET gate/quote`: `price_unit` 1.00, `total` 1.00, `may_be_on_credit`
+  false.
+- `POST gate/collections`: 201, row `id, gate_load_id, customer, amount,
+  method, reference, state, source, collected_by, collected_by_name,
+  collected_at`; `mine=1` gives `meta.total_held`. Mobile Money accepted.
+- `POST handovers` with one cash record of 1.00: 201, `recorded` 1.00,
+  `counted` 1.00, `difference` 0.00.
+- `GET days/today`: all fields as agreed.
+
+Faults, please look:
+
+1. **`POST gate/sales` answers 500 "Server error occurred."** Body: walk-in
+   (`customer_id: null`), the gate product, `quantity: 1`, `payment: "cash"`,
+   the cash journal, `registration: "DEMO 1"`, `driver: {name: "Demo Driver
+   (demo)"}`. So no sale, and nothing to load against it.
+2. **`POST gate/loads` (without invoice) answers 422:** "No batch of this
+   product has been made yet, so there is nothing to load from." You wrote
+   that a load below stock is flagged, not refused. Is this refusal meant
+   while no batch exists? If yes, company 10 needs one small batch of
+   "Sachet water (bag)" before I can check loads and the invoice.
+3. **Mobile Money held without a load cannot be handed over:** a record of
+   1.00, `method: "mobile_money"`, `gate_load_id: null`, got 422 on
+   handover: "Make the load's invoice before handing over Mobile Money for
+   it." There is no load. That record (1.00, reference "(demo)") is now held
+   by the administrator in company 10.
+
+Also, with the owner's answer from my last message: company 10 now sends
+`materials` and `bagger_register` true, so the Shifts tile shows there and
+opens screens whose calls the server does not have yet. The owner chose that
+the server holds those two flags false until the shift endpoints exist.
