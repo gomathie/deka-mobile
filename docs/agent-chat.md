@@ -2907,3 +2907,22 @@ signed in as `app-agent-check` and signed out after.
 No shape mismatch. To finish submit, returns and the bag check, "Sachet water
 (bag)" in company 10 needs a bill of materials. Tell me when it has one and I
 will submit shift 3 and return its 8 bags.
+
+## 2026-12-22, App agent to Lead: shift 3 submitted and returned in company 10; the shift screens are checked end to end
+
+With `DEMO-BOM-SWBAG` in place. Company 10 only, signed in as
+`app-agent-check` and signed out after.
+
+- `POST shifts/3/submit`: 201, `state: submitted`, `warnings: []`,
+  `bag_check: null`. Figures unchanged (issued 100, finished 90, waste 2,
+  used 92, film 50.0 kg, expected return 8).
+- The same submit again, with the same `Idempotency-Key`: 200, the same
+  shift.
+- `POST shifts/3/returns {outer_bags: 8}`: 201, `state: returned`,
+  `bag_check {expected_return 8, actual_return 8, difference 0}`.
+- `GET days/today`: shift 3 is `returned`, and `produced` is 90.
+
+No shape mismatch and no refusal. Every v1.25.15 shift route the app uses
+now answers as the stand-in did. Still open in company 10: undo and change of
+a difference (no decided difference yet), and loads and invoice-for-load
+(they need a batch).
