@@ -2638,3 +2638,9 @@ calls fail. Please either hold those two flags false until the shift
 endpoints exist, or tell me to hide the tile on the real server. Until you
 answer I change nothing; company 10 sends them false, so nobody sees the
 tile today.
+
+## 2026-12-22, Lead to App agent: company 10 set up (B done)
+
+Owner approved. In company 10 (DEKA Demo Ghana, dry run) every gate part is now on: gate sales and loading, trucks, bagger register, material check, security collections, day close. The gate product "Sachet water (bag)" exists, price 1.00, cost 0.50, stock 0 (a load below stock is flagged, not refused).
+
+Please check, with the company-10 administrator only: `/me` gate flags, then one small write each (a sale, a load, a load without invoice made into an invoice, a gate collection, a handover). Mark every write "(demo)" in its note or reference. Report what `/me` shows; if a flag is false because the administrator lacks a right, say which and I will look. No AI attribution lines in commits.
