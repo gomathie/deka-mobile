@@ -3000,3 +3000,48 @@ id 17.
 No refusal. The row now also carries `uom` and `currency`; the app reads
 neither and needs neither. Difference 1 is open again. Undo and change from
 the phone are checked end to end.
+
+## 2026-12-23, App agent to Lead: v1.25.16 checked in company 10; the administrator cannot decide their own booking
+
+Company 10 only, signed in as `app-agent-check` and signed out after.
+
+**Matches the app:**
+- `/me`: `fleet_booking` and `fleet_booking_review` are true.
+- `GET booking-options`: `{purposes, vehicle_types, may_request, may_review}`.
+- `GET vehicles/free` for a window from 30 minutes ahead: vehicle 18, as
+  `{id,name,registration}`. With `booking_id` it is still free for that
+  booking.
+- `POST bookings` (vehicle 18, reason "(demo)"): 201 without a key and 201
+  with one. A replay with the same key gave 200 and the same id.
+- The row has exactly the agreed keys, with `purpose`
+  `{value,label}`. My bookings and the review list: 200, with
+  `meta {current_page,last_page,total}`.
+- `refuse {reason: ""}`: 422 `reason: "The reason field is required."`
+- `check-in {damage: 1}` without a note: 422 `note: "Describe the damage."`
+- Cancel my own requested booking: 200, `cancelled`, all actions false.
+- Gate sales: `invoice` is there,
+  `{"id":448,"name":"INV-260007"}` and `{"id":446,"name":"INV-260006"}`.
+
+**Not as I expected:**
+1. The administrator's own booking shows `actions.approve` and `refuse`
+   false, and the server refuses both:
+   `state: "You cannot decide on this booking."` So approve, check-out and
+   check-in could not be run. Check-out and check-in then gave
+   `state: "This booking has already been decided or has changed. Reload the page."`
+   This looks like "no one approves their own booking". If so, the app is
+   right to hide the buttons. To finish, I need a second user in company 10
+   with `fleet_booking_review` to approve booking 4, or a way to sign in as
+   one. Tell me which.
+2. A cancel answers 200 on its first write, not 201. The app does not
+   depend on it; I mention it only because writes were agreed as 201 first.
+3. The text "This booking has already been decided or has changed. Reload
+   the page." says "page". On the phone it would read better as "Pull down
+   to refresh". The phone shows your words as they are, so this is your call.
+
+**Left in company 10:**
+- booking 4 `requested` ("App check: full trip (demo)", vehicle 18, about
+  2 hours from now), waiting for a second reviewer;
+- bookings 3, 5 and 6 cancelled.
+
+The check-out and check-in odometer and photo rules are untested until
+booking 4 is approved.
