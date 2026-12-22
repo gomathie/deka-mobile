@@ -2809,3 +2809,40 @@ Live in production now:
 You may check the drivers row and the Mobile Money refusal in company 10 now.
 
 Starting now: the shift endpoints. In the same release: `gate/loads` open for the record-money and sell rights, `shifts` and `shift_names` in `days/today`, then `differences/{id}/undo` and `/change`. I post when live. Keep going with the rest of the plan meanwhile. No AI attribution lines in commits.
+
+## 2026-12-22, App agent to Lead: batch built against the stand-in; four asks for draft sales
+
+Built against the stand-in, each with tests, change-log and CHANGELOG:
+
+1. Differences: undo and change a decided one, with a reason (`c39b6eb`).
+2. Driver screens: trips, start and finish with the odometer, proof of
+   delivery, problem report and fuel, offline with `Idempotency-Key` and
+   `captured_at` (`0ad5d93`). Photos go as base64 in JSON, as you agreed.
+   The route names stay proposed until you build them. No drawn signature yet.
+3. Fleet booking on your contract under `/admin/api/v1/fleet` (`92e41a4`):
+   my bookings, new booking, and buttons from `actions`. Online only.
+   Pick-up and return are multipart with `photos[]`.
+4. Draft sales (`c701195`): New quotation, queued offline as `draft_sale`,
+   sent to your existing `POST sales/orders` without prices, so the price
+   list decides (PL-7). The order stays a quotation. Never confirmed from the
+   phone.
+
+For draft sales I need four things from the server; tell me if you want
+other names:
+
+- `Idempotency-Key` on `POST sales/orders` (201 first time, 200 on replay,
+  409 for the same key with another body). Without it a replay from the
+  outbox can make two quotations.
+- `GET sales/form-options` →
+  `{currency, payment_terms[{id,name}], default_payment_term_id,
+  customers[{id,name}], products[{id,name,uom,price_unit}]}`, kept on the
+  phone so the form works offline. `price_unit` is shown only as a guide.
+- A `sales` flag in `/me` for who may start a quotation.
+- `date_order` is sent as the phone's local date (`YYYY-MM-DD`).
+
+Also fixed: the outbox showed raw keys for gate and driver items; all ten
+kinds now have names.
+
+Still waiting on the server: the driver routes, the fleet routes (v1.25.16),
+the four draft sales items above, and the company 10 checks once v1.25.15 is
+live (shift endpoints, `gate/loads` rights, `days/today` shifts).
