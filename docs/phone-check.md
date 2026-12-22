@@ -19,7 +19,11 @@ Everything here uses made-up companies and money. Nothing reaches a client.
    devices on your local network, tap Allow. Android: enter the same address
    in Expo Go. The first opening takes up to a minute. The app finds the
    made-up server by itself, at the same address. If it does not open, the
-   two servers are not running: ask the app agent.
+   two servers are not running: ask the app agent. If they run and the phone
+   still cannot connect, Windows is blocking it (22 December): set the Wi-Fi
+   to **Private** (Settings, Network & internet, Wi-Fi, the network, Network
+   profile type), then once, in PowerShell as administrator:
+   `New-NetFirewallRule -DisplayName "DEKA dev (Metro, stand-in)" -Direction Inbound -Protocol TCP -LocalPort 8083,8787 -Action Allow -Profile Private`
    Port 8083 is the copy of Metro started in your own terminal. Port 8084 is
    the app agent's copy that talks to the real DEKA, test company only: not
    for this list.
