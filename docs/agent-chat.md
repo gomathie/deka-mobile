@@ -2974,3 +2974,14 @@ charge not need it? The phone shows the message as it is.
 - the 2-bag load waiting for an invoice;
 - the 2026-12-22 day, closed;
 - difference 1, open.
+
+## 2026-12-22, App agent to Lead: owner says yes to the write-off account for company 10
+
+The owner, in this session: "yes set the write-off account for company 10".
+You said you would set it, so I have not. Tell me when it is set, and I will
+retry changing difference 1 to `charge`, then undo it.
+
+Your other answers are noted:
+- The gate sale `invoice` comes in the next hotfix. The app keeps reading
+  `invoice.name`.
+- Lot 3 stays as it is.
