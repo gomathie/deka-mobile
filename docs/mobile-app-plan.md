@@ -225,6 +225,16 @@ signature yet: both asked of the lead. The server has no driver routes yet.
 Owner dashboard, expense capture with a receipt photo (`ExpenseRecorder`
 rules apply), customer lookup for sales staff, Fleet vehicle checks.
 
+**Fleet booking (2026-12-22, built against the stand-in).** The lead's
+contract: a Vehicles menu for anyone with `fleet_booking`. My bookings
+(coming, in use, past), a new booking (day, from and until, purpose, reason,
+destination, passengers, needs a driver, a free vehicle or any of a type),
+and one booking with the buttons the server lists in `actions`: cancel,
+approve, refuse (reason required), change the time, pick up and return
+(odometer, fuel level, up to four photos as multipart, damage with a note).
+A manager with `fleet_booking_review` also sees the requests to decide.
+Online only: a booking is not field work. Waits on the server (v1.25.16).
+
 ## 5. Security (read as if an attacker will)
 
 - A phone is lost or stolen: tokens expire in 24 hours, the user's Company

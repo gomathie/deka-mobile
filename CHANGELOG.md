@@ -6,6 +6,7 @@ move them under "# CHANGELOG — vX.Y.Z — YYYY-MM-DD" when a build is handed o
 
 ## Unreleased
 
+- Vehicles: book a company vehicle, see your bookings, pick it up and return it with the odometer, fuel and photos. Managers approve, refuse or change the time. Needs a connection. Tried against a practice server so far.
 - Drivers: today's trips, start and finish with the odometer, proof of delivery with photos, problem reports and fuel. Works without a connection. Tried against a practice server so far.
 - Differences: a decided one can be undone or changed, with a reason. Tried against a practice server so far.
 - Gate money: Mobile Money is recorded for a load. Choose the load it was paid for; cash needs none.

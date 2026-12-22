@@ -3,6 +3,15 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-22, Fleet booking built against the stand-in
+
+**Why:** the lead sent the fleet booking contract (server v1.25.16, coming) and asked for the screens against the stand-in; the owner asked to finish everything open in the plan.
+**How:** a Vehicles menu for a person with `fleet_booking` (`src/lib/areas.ts`). My bookings in three lists (coming, in use, past) and, for `fleet_booking_review`, the requests to decide. New booking: day (today, tomorrow, day after) and two times, purpose from `booking-options`, reason, destination, passengers, needs a driver when allowed, and a free vehicle from `vehicles/free` for that window or any vehicle of a type. One booking: its details and only the buttons the server sets in `actions`. Cancel (reason optional), approve (vehicle, note), refuse (reason required), change the time, pick up and return (odometer, fuel 0 to 100 in quarters, up to four photos, damage with a required note) as multipart. Every write carries an `Idempotency-Key` and is online only: a booking is not on the offline list (protected decision "Offline writes"). The stand-in answers every route with the contract's rules and reads multipart text fields.
+**Benefit:** staff ask for a company vehicle and hand it back from the phone; managers decide on the spot.
+**Trade-off / risk:** built on the stand-in; the prefix `/admin/api/v1/fleet` is asked of the lead. Times are typed (08:00), not picked from a clock, to avoid a new package.
+**Verification actually run:** Jest in 3 shards: 66, 117 and 66 passed (`booking.test.tsx` new: lists and review, new booking, actions and refusal, pick-up multipart). `npx tsc --noEmit`: exit 0 (fresh route types). `npx expo lint`: exit 0. Integration: 26 passed (mock contracts: fleet booking flow). Not run: a phone, the real server (not live yet).
+**Rollback:** revert this commit.
+
 ## 2026-12-22, Driver screens built against the stand-in
 
 **Why:** the owner unparked the driver screens ("build now on stand-in", 2026-12-22) and the lead asked to finish every open plan item against the stand-in.

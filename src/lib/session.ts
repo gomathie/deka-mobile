@@ -3,6 +3,9 @@ export type Capabilities = {
   approvals?: boolean;
   push?: boolean;
   driver?: boolean;
+  /** Fleet booking (lead, 2026-12-22): request a vehicle; review everyone's requests. */
+  fleet_booking?: boolean;
+  fleet_booking_review?: boolean;
   // Requested from the lead 2026-12-18 (agent-chat): one flag per work area.
   // A missing flag hides the area; the server refuses regardless.
   accounting?: boolean;

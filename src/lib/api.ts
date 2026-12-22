@@ -384,6 +384,16 @@ export function createApi(session: Session) {
     stopProblemPath: (id: number) => `/logistics/stops/${id}/problems`,
     fuelPath: '/fleet/fuel-entries',
 
+    // ---- Fleet booking (lead's contract, 2026-12-22; server v1.25.16).
+    // Online only: not on the owner's offline list.
+    bookings: (scope: 'mine' | 'review', page = 1) => get<Page<Booking>>('/fleet/bookings' + query({ 'filter[mine]': scope === 'mine' ? 1 : undefined, 'filter[state]': scope === 'review' ? 'requested' : undefined, page })),
+    booking: (id: number) => get<One<Booking>>(`/fleet/bookings/${id}`),
+    freeVehicles: (from: string, until: string) => get<{ data: FreeVehicle[] }>('/fleet/vehicles/free' + query({ from, until })),
+    bookingOptions: () => get<One<BookingOptions>>('/fleet/booking-options'),
+    requestBooking: (body: unknown, key: string) => session.request<One<Booking>>('/fleet/bookings', { body, key }),
+    /** cancel, approve, refuse, reschedule (JSON) and check-out, check-in (multipart with photos). */
+    bookingAction: (id: number, action: BookingAction, body: unknown, key: string) => session.request<One<Booking>>(`/fleet/bookings/${id}/${action}`, { body, key }),
+
     registerDevice: (platform: string, token: string) =>
       session.device<One<{ id: number }>>({ body: { platform, token } }),
     removeDevice: (id: number) => session.device({ method: 'DELETE', id }),
@@ -496,5 +506,21 @@ export type Trip = TripRow & {
   started_at: string | null; completed_at: string | null;
   stops: Stop[];
 };
+
+// ---- Fleet booking (lead's contract, 2026-12-22). Odometer readings are
+// strings with one decimal; fuel is 0 to 100. The buttons follow `actions`.
+export type BookingState = 'requested' | 'approved' | 'in_use' | 'returned' | 'refused' | 'cancelled' | 'no_show';
+export type BookingAction = 'cancel' | 'approve' | 'refuse' | 'reschedule' | 'check-out' | 'check-in';
+export type Booking = {
+  id: number; state: BookingState; state_label: string; starts_at: string; ends_at: string;
+  purpose: string; purpose_label: string; reason: string; destination: string | null; passengers: number | null; needs_driver: boolean;
+  vehicle: { id: number; name: string; registration: string } | null; vehicle_type: Named | null;
+  requester: Named; decided_by: Named | null; decided_at: string | null; decision_note: string | null;
+  checked_out_at: string | null; odometer_out: string | null; fuel_out: number | null;
+  checked_in_at: string | null; odometer_in: string | null; fuel_in: number | null; damage_reported: boolean; return_note: string | null;
+  actions: { cancel: boolean; check_out: boolean; check_in: boolean; approve: boolean; refuse: boolean; reschedule: boolean };
+};
+export type FreeVehicle = { id: number; name: string; registration: string; type: Named | null; seats: number | null };
+export type BookingOptions = { purposes: { value: string; label: string }[]; vehicle_types: Named[]; max_hours: number | null; needs_driver_allowed: boolean };
 
 export type Api = ReturnType<typeof createApi>;

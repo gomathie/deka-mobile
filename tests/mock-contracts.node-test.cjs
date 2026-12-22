@@ -392,3 +392,52 @@ test('a driver starts a trip, delivers a stop once and records fuel', async () =
   assert.equal((await post('/fleet/fuel-entries', { vehicle_id: trip.vehicle.id, quantity: '40.5', odometer: '48262', captured_at: now() }, 'd-9')).status, 201);
   assert.equal((await (await signIn('owner'))('/logistics/trips', {}, 9)).status, 403);
 });
+
+test('a fleet booking is asked, decided, picked up and returned, following its actions', async () => {
+  server.reset();
+  const office = await signIn('office');
+  const owner = await signIn('owner');
+  const post = (call, path, body, key) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  // Pick-up and return go as multipart, so the photos travel as files.
+  const officeToken = async () => (await (await fetch(base + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'office', password: 'example-only' }) })).json()).token;
+  const token = await officeToken();
+  const form = (path, fields, key) => {
+    const body = new FormData();
+    for (const [name, value] of Object.entries(fields)) body.append(name, value);
+    body.append('photos[]', new Blob(['x'], { type: 'image/jpeg' }), 'p.jpg');
+    return fetch(base + path, { method: 'POST', body, headers: { Authorization: 'Bearer ' + token, 'X-Company-Id': '7', 'Idempotency-Key': key } });
+  };
+  const mine = (await (await office('/fleet/bookings?filter[mine]=1')).json()).data;
+  assert.deepEqual(mine.map(b => b.id).sort(), [7001, 7002, 7003]);
+  assert.equal(mine.find(b => b.id === 7001).actions.approve, false, 'a booker does not decide');
+  assert.equal((await office('/fleet/bookings?filter[state]=requested')).status, 403, 'only a manager sees every request');
+  const options = (await (await office('/fleet/booking-options')).json()).data;
+  assert.ok(options.purposes.length && options.max_hours === 72);
+  // Asking: the window, the purpose and the reason are checked; a vehicle must be free.
+  const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
+  assert.equal((await post(office, '/fleet/bookings', { starts_at: at(2, 8), ends_at: at(6, 8), purpose: 'bank', reason: 'x' }, 'b-1')).status, 422);
+  assert.equal((await post(office, '/fleet/bookings', { starts_at: at(2, 8), ends_at: at(2, 10), purpose: 'bank', reason: '' }, 'b-2')).status, 422);
+  const free = (await (await office(`/fleet/vehicles/free?from=${encodeURIComponent(at(0, 0))}&until=${encodeURIComponent(at(0, 23))}`)).json()).data;
+  assert.ok(!free.some(v => v.id === 52), 'the approved Hilux is not free today');
+  const asked = await post(office, '/fleet/bookings', { starts_at: at(2, 8), ends_at: at(2, 10), purpose: 'bank', reason: 'Deposit (demo)', vehicle_id: 53 }, 'b-3');
+  assert.equal(asked.status, 201);
+  assert.equal((await asked.json()).data.state, 'requested');
+  // Deciding: only the manager; a refusal needs a reason.
+  assert.equal((await post(office, '/fleet/bookings/7001/approve', { vehicle_id: 51 }, 'b-4')).status, 422);
+  assert.equal((await post(owner, '/fleet/bookings/7001/refuse', { reason: '' }, 'b-5')).status, 422);
+  const approved = (await (await post(owner, '/fleet/bookings/7001/approve', { vehicle_id: 51, note: 'Keys at the gate' }, 'b-6')).json()).data;
+  assert.equal(approved.state, 'approved');
+  assert.equal(approved.vehicle.id, 51);
+  // Pick-up: the reading cannot go below the vehicle's last return.
+  assert.equal((await form('/fleet/bookings/7002/check-out', { odometer: '38000', fuel: '75' }, 'b-7')).status, 422);
+  const out = await form('/fleet/bookings/7002/check-out', { odometer: '38810.5', fuel: '75' }, 'b-8');
+  assert.equal(out.status, 201);
+  assert.equal((await out.json()).data.state, 'in_use');
+  // Return: damage needs a note.
+  assert.equal((await form('/fleet/bookings/7002/check-in', { odometer: '38900', fuel: '50', damage: '1' }, 'b-9')).status, 422);
+  const back = (await (await form('/fleet/bookings/7002/check-in', { odometer: '38900', fuel: '50', damage: '1', note: 'Scratch on the door (demo)' }, 'b-10')).json()).data;
+  assert.equal(back.state, 'returned');
+  assert.equal(back.damage_reported, true);
+  assert.deepEqual(back.actions, { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false });
+  assert.equal((await (await signIn('driver'))('/fleet/bookings?filter[mine]=1')).status, 403, 'hidden without fleet_booking');
+});

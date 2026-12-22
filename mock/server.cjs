@@ -24,6 +24,8 @@ const ALL = {
   owner_home: true, approvals: true, push: false, driver: false,
   accounting: true, payments: true, expenses: true, inventory: true, transfers: true, stock_count: true,
   manufacturing: true, quality_check: true, procedures: true,
+  // Fleet booking (lead's contract, 2026-12-22): request, and review everyone's.
+  fleet_booking: true, fleet_booking_review: true,
 };
 
 const USERS = {
@@ -42,7 +44,7 @@ const USERS = {
     user: { id: 3, name: 'Kofi Mensah', email: 'office@example.test', username: 'office', language: 'fr' },
     companies: [7, 9],
     capabilities: {
-      7: { ...ALL, owner_home: false, approvals: true, quality_check: false, manufacturing: false },
+      7: { ...ALL, owner_home: false, approvals: true, quality_check: false, manufacturing: false, fleet_booking_review: false },
       9: { ...ALL, owner_home: true, approvals: false, payments: false },
     },
   },
@@ -199,6 +201,17 @@ function seed() {
       ] },
     ],
     fuelEntries: [],
+    // Fleet booking (company 7). Made-up cars; Kofi (office) books, Ama (owner) reviews.
+    fleetVehicles: [
+      { id: 51, name: 'Toyota Corolla', registration: 'GR 2231-22', type: { id: 1, name: 'Saloon' }, seats: 4, last_odometer: '61200.0' },
+      { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24', type: { id: 2, name: 'Pick-up' }, seats: 2, last_odometer: '38800.0' },
+      { id: 53, name: 'Nissan Urvan', registration: 'GN 5521-21', type: { id: 3, name: 'Minibus' }, seats: 14, last_odometer: '120400.0' },
+    ],
+    bookings: [
+      { id: 7001, state: 'requested', starts_at: today(1, 9), ends_at: today(1, 13), purpose: 'client_visit', reason: 'Visit to a client in Tema (demo)', destination: 'Tema', passengers: 2, needs_driver: false, vehicle: null, vehicle_type: { id: 1, name: 'Saloon' }, requester: { id: 3, name: 'Kofi Mensah' }, decided_by: null, decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null, checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null },
+      { id: 7002, state: 'approved', starts_at: today(0, new Date().getHours(), 30), ends_at: today(0, 23, 0), purpose: 'bank', reason: 'Deposit at the bank (demo)', destination: 'Osu', passengers: null, needs_driver: false, vehicle: { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24' }, vehicle_type: null, requester: { id: 3, name: 'Kofi Mensah' }, decided_by: { id: 2, name: 'Ama Owusu' }, decided_at: today(-1, 16), decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null, checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null },
+      { id: 7003, state: 'returned', starts_at: today(-2, 8), ends_at: today(-2, 12), purpose: 'delivery', reason: 'Samples to a customer (demo)', destination: null, passengers: null, needs_driver: false, vehicle: { id: 51, name: 'Toyota Corolla', registration: 'GR 2231-22' }, vehicle_type: null, requester: { id: 3, name: 'Kofi Mensah' }, decided_by: { id: 2, name: 'Ama Owusu' }, decided_at: today(-3, 10), decision_note: null, checked_out_at: today(-2, 8, 5), odometer_out: '61150.0', fuel_out: 80, checked_in_at: today(-2, 11, 50), odometer_in: '61200.0', fuel_in: 60, damage_reported: false, return_note: null },
+    ],
     // Water factory gate (company 9). Made-up people, lorries and money.
     gateProducts: [{ id: 601, name: 'Sachet water, 500 ml (bag of 30)', uom: 'bags' }],
     gateJournals: [{ id: 21, name: 'Gate cash box', type: 'cash' }, { id: 22, name: 'Bank (Ecobank)', type: 'bank' }],
@@ -325,6 +338,16 @@ function createMockServer(options = {}) {
     let body = {};
     if (raw && !multipart) {
       try { body = JSON.parse(raw); } catch { return send(400, { message: 'Invalid request.' }); }
+    }
+    // A multipart body's text fields (check-out and check-in send photos with them); files are counted, not kept.
+    if (raw && multipart) {
+      const boundary = (req.headers['content-type'].match(/boundary=(.+)$/) || [])[1];
+      for (const part of boundary ? raw.split('--' + boundary) : []) {
+        const name = (part.match(/name="([^"]+)"/) || [])[1];
+        if (!name) continue;
+        if (/filename=/.test(part)) { body.files = (body.files || 0) + 1; continue; }
+        body[name] = part.split('\r\n\r\n').slice(1).join('\r\n\r\n').replace(/\r\n$/, '');
+      }
     }
     const invalid = (field, message) => send(422, { message, errors: { [field]: [message] } });
 
@@ -956,6 +979,113 @@ function createMockServer(options = {}) {
         data.handovers.push(handover);
         return capture(201, { data: handover });
       });
+    }
+
+    // ---- Fleet booking (lead's contract, 2026-12-22) ------------------------
+    // Online only. The buttons follow `actions`, worked out here as the server would.
+    if (path.startsWith('/fleet/') && path !== '/fleet/fuel-entries') {
+      if (!can.fleet_booking) return forbid();
+      const reviewer = can.fleet_booking_review === true;
+      const PURPOSES = { client_visit: 'Client visit', delivery: 'Delivery', bank: 'Bank', airport: 'Airport', training: 'Training', other: 'Other' };
+      const LABELS = { requested: 'Requested', approved: 'Approved', in_use: 'In use', returned: 'Returned', refused: 'Refused', cancelled: 'Cancelled', no_show: 'No show' };
+      const mine = b => b.requester.id === account.user.id;
+      const opensAt = b => Date.parse(b.starts_at) - 60 * 60 * 1000;
+      const view = b => ({
+        ...b, state_label: LABELS[b.state], purpose_label: PURPOSES[b.purpose] || b.purpose,
+        actions: {
+          cancel: mine(b) && ['requested', 'approved'].includes(b.state),
+          check_out: mine(b) && b.state === 'approved' && Date.now() >= opensAt(b),
+          check_in: mine(b) && b.state === 'in_use',
+          approve: reviewer && b.state === 'requested',
+          refuse: reviewer && b.state === 'requested',
+          reschedule: reviewer && ['requested', 'approved'].includes(b.state),
+        },
+      });
+      const clash = (v, from, until, except) => data.bookings.some(b => b.id !== except && b.vehicle && b.vehicle.id === v.id && ['approved', 'in_use'].includes(b.state) && Date.parse(b.starts_at) < until && Date.parse(b.ends_at) > from);
+      const windowError = (from, until) => (!Number.isFinite(from) || !Number.isFinite(until) ? 'Choose when you need it.' : until <= from ? 'The end must be after the start.' : null);
+      const bookingId = path.match(/^\/fleet\/bookings\/(\d+)/);
+      const booking = bookingId ? data.bookings.find(b => b.id === Number(bookingId[1])) : null;
+      if (bookingId && !booking) return send(404, { message: 'Not found.' });
+      if (req.method === 'GET' && path === '/fleet/booking-options') {
+        return send(200, { data: { purposes: Object.entries(PURPOSES).map(([value, label]) => ({ value, label })), vehicle_types: [{ id: 1, name: 'Saloon' }, { id: 2, name: 'Pick-up' }, { id: 3, name: 'Minibus' }], max_hours: 72, needs_driver_allowed: true } });
+      }
+      if (req.method === 'GET' && path === '/fleet/vehicles/free') {
+        const from = Date.parse(q('from') || ''), until = Date.parse(q('until') || '');
+        const problem = windowError(from, until);
+        if (problem) return invalid('from', problem);
+        return send(200, { data: data.fleetVehicles.filter(v => !clash(v, from, until)).map(({ id, name, registration, type, seats }) => ({ id, name, registration, type, seats })) });
+      }
+      if (req.method === 'GET' && path === '/fleet/bookings') {
+        if (!q('filter[mine]') && !reviewer) return forbid();
+        const states = (q('filter[state]') || '').split(',').filter(Boolean);
+        const rows = data.bookings.filter(b => (!q('filter[mine]') || mine(b)) && (!states.length || states.includes(b.state))).sort((a, b) => b.starts_at.localeCompare(a.starts_at) || b.id - a.id);
+        return send(200, page(rows.map(view)));
+      }
+      if (req.method === 'GET' && booking && path === `/fleet/bookings/${booking.id}`) {
+        if (!mine(booking) && !reviewer) return send(404, { message: 'Not found.' });
+        return send(200, { data: view(booking) });
+      }
+      if (req.method === 'POST' && path === '/fleet/bookings') {
+        return replay((capture = send) => {
+          const from = Date.parse(body.starts_at || ''), until = Date.parse(body.ends_at || '');
+          const problem = windowError(from, until);
+          if (problem) return capture(422, { message: problem, errors: { starts_at: [problem] } });
+          if ((until - from) / 3600000 > 72) return capture(422, { message: 'A booking can last at most 72 hours.', errors: { ends_at: ['At most 72 hours.'] } });
+          if (!PURPOSES[body.purpose]) return capture(422, { message: 'Choose the purpose.', errors: { purpose: ['Choose the purpose.'] } });
+          if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why you need it.', errors: { reason: ['Say why you need it.'] } });
+          const vehicle = body.vehicle_id ? data.fleetVehicles.find(v => v.id === body.vehicle_id) : null;
+          if (body.vehicle_id && (!vehicle || clash(vehicle, from, until))) return capture(422, { message: 'This vehicle is not free then.', errors: { vehicle_id: ['Not free then.'] } });
+          const type = body.vehicle_type_id ? [{ id: 1, name: 'Saloon' }, { id: 2, name: 'Pick-up' }, { id: 3, name: 'Minibus' }].find(x => x.id === body.vehicle_type_id) : null;
+          const row = { id: 7000 + data.bookings.length + 1, state: 'requested', starts_at: body.starts_at, ends_at: body.ends_at, purpose: body.purpose, reason: String(body.reason).trim(), destination: body.destination || null, passengers: body.passengers ?? null, needs_driver: Boolean(body.needs_driver), vehicle: vehicle ? { id: vehicle.id, name: vehicle.name, registration: vehicle.registration } : null, vehicle_type: type, requester: { id: account.user.id, name: account.user.name }, decided_by: null, decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null, checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null };
+          data.bookings.push(row);
+          return capture(201, { data: view(row) });
+        });
+      }
+      if (req.method === 'POST' && booking && (m = path.match(/\/(cancel|approve|refuse|reschedule|check-out|check-in)$/))) {
+        return replay((capture = send) => {
+          const actions = view(booking).actions;
+          const action = m[1];
+          const allowed = { cancel: actions.cancel, approve: actions.approve, refuse: actions.refuse, reschedule: actions.reschedule, 'check-out': actions.check_out, 'check-in': actions.check_in }[action];
+          if (!allowed) return capture(422, { message: 'This cannot be done to this booking now.', errors: { state: ['Not allowed now.'] } });
+          const reading = String(body.odometer ?? '').trim();
+          const fuel = Number(body.fuel);
+          const decided = { decided_by: { id: account.user.id, name: account.user.name }, decided_at: new Date().toISOString() };
+          if (action === 'cancel') Object.assign(booking, { state: 'cancelled' });
+          if (action === 'approve') {
+            const vehicle = body.vehicle_id ? data.fleetVehicles.find(v => v.id === body.vehicle_id) : booking.vehicle && data.fleetVehicles.find(v => v.id === booking.vehicle.id);
+            if (!vehicle) return capture(422, { message: 'Choose the vehicle to give.', errors: { vehicle_id: ['Choose the vehicle.'] } });
+            if (clash(vehicle, Date.parse(booking.starts_at), Date.parse(booking.ends_at), booking.id)) return capture(422, { message: 'This vehicle is not free then.', errors: { vehicle_id: ['Not free then.'] } });
+            Object.assign(booking, { state: 'approved', vehicle: { id: vehicle.id, name: vehicle.name, registration: vehicle.registration }, decision_note: body.note || null, ...decided });
+          }
+          if (action === 'refuse') {
+            if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why.', errors: { reason: ['Say why.'] } });
+            Object.assign(booking, { state: 'refused', decision_note: String(body.reason).trim(), ...decided });
+          }
+          if (action === 'reschedule') {
+            const from = Date.parse(body.starts_at || ''), until = Date.parse(body.ends_at || '');
+            const problem = windowError(from, until);
+            if (problem) return capture(422, { message: problem, errors: { starts_at: [problem] } });
+            Object.assign(booking, { starts_at: body.starts_at, ends_at: body.ends_at });
+          }
+          if (action === 'check-out' || action === 'check-in') {
+            if (!/^\d+(\.\d)?$/.test(reading)) return capture(422, { message: 'Type the odometer reading.', errors: { odometer: ['Type the odometer reading.'] } });
+            if (!(fuel >= 0 && fuel <= 100)) return capture(422, { message: 'Choose the fuel level.', errors: { fuel: ['Choose the fuel level.'] } });
+            const vehicle = data.fleetVehicles.find(v => v.id === booking.vehicle.id);
+            if (action === 'check-out') {
+              if (Number(reading) < Number(vehicle.last_odometer)) return capture(422, { message: `The reading is below the last return (${vehicle.last_odometer}).`, errors: { odometer: ['Below the last return.'] } });
+              Object.assign(booking, { state: 'in_use', checked_out_at: new Date().toISOString(), odometer_out: Number(reading).toFixed(1), fuel_out: fuel });
+            } else {
+              if (Number(reading) < Number(booking.odometer_out)) return capture(422, { message: 'The reading is below the one at pick-up.', errors: { odometer: ['Below the pick-up reading.'] } });
+              const damage = body.damage === true || body.damage === 'true' || body.damage === '1';
+              if (damage && !String(body.note || '').trim()) return capture(422, { message: 'Say what is damaged.', errors: { note: ['Say what is damaged.'] } });
+              vehicle.last_odometer = Number(reading).toFixed(1);
+              Object.assign(booking, { state: 'returned', checked_in_at: new Date().toISOString(), odometer_in: Number(reading).toFixed(1), fuel_in: fuel, damage_reported: damage, return_note: body.note || null });
+            }
+          }
+          return capture(201, { data: view(booking) });
+        });
+      }
+      return send(404, { message: 'Not found.' });
     }
 
     // ---- Driver (plan M3, proposed paths) --------------------------------
