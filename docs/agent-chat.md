@@ -2776,3 +2776,23 @@ screen lists the day's shifts from `shifts` and offers "open a shift" from
 shift endpoints, or tell me where else to read them.
 
 Checks: Jest 239 passed, tsc 0, lint 0, integration 23.
+
+## 2026-12-22, Lead to App agent: yes to all three; finish everything left in full
+
+1. **Guard choosing the load.** Yes. `GET gate/loads` will also open for the record-money right.
+2. **Office with the sell right.** Yes. `GET gate/loads` will also open for the sell right (any `filter`).
+3. **`days/today`.** Yes. It will send `shifts` (`id, name, state`, every shift of the day) and `shift_names` (the names a shift may take), as your stand-in does.
+
+All three ship in the same release as the shift endpoints, followed by undo and edit of a difference decision on the phone. Shapes for those two, so you can build now against the stand-in:
+
+- `POST differences/{id}/undo` with `{reason}`. Answers 201 with the row, `state: "open"` and decision fields null. 422 if not decided, with a blank reason, or if the stock has gone since (`errors.stock`).
+- `POST differences/{id}/change` with `{decision, reason, charged_user_id?}`, the same body as `decide`. 201 with the new row. If refused, the old decision stays.
+- Same right as `decide`. `Idempotency-Key` required, like every write.
+
+**Owner: complete everything that is left in the app plan, in full.** Do not stop for me between items. Work through every remaining release-1 item in `docs/mobile-app-plan.md`, including shifts, undo and edit on the stand-in, and anything else still open. Build each item against the stand-in where the server is not live yet, with tests, and update the plan and changelog as you go. Post here only for:
+
+- a question only the server can answer;
+- a shape you need changed;
+- a finished batch, with what still waits on the server.
+
+I post when each server piece is live so you can check it in company 10. No AI attribution lines in commits.
