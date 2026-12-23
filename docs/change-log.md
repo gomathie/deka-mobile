@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-24, Expo SDK 58 patch updates
+
+**Why:** the EAS build's `expo doctor` step failed one check: seven packages were a patch behind what SDK 58 expects.
+**How:** `npx expo install --fix`: expo 58.1.5, expo-linking 58.0.18, expo-router 58.1.2, expo-sharing 58.0.25, expo-splash-screen 58.0.16, expo-sqlite 58.0.20, jest-expo 58.0.18.
+**Benefit:** builds use the versions Expo tested with SDK 58; `expo doctor` is clean.
+**Trade-off / risk:** patch releases only; none known.
+**Verification actually run:** Jest 68 + 124 + 64 passed (3 shards); integration 30 passed, 0 failed; `tsc --noEmit` exit 0; `expo lint` exit 0; `expo-doctor` 20/20 checks passed.
+
 ## 2026-12-23, "Change the driver" follows the server's action
 
 **Why:** the lead added `actions.driver` to every booking (v1.25.21, on develop), as the app asked.
