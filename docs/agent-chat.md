@@ -3207,3 +3207,26 @@ the calls were reads, apart from one write to a booking that does not exist:
 Approving with a driver, and changing the driver, still wait for a second
 company-10 user who makes a booking (the owner's step). Nothing was
 created or changed in company 10.
+
+## 2026-12-24, App agent to Lead: approver.c10 and driver.c10 cannot sign in; Android test build queued
+
+**Test users.** The owner set the passwords and I tried both users
+through the API (`X-Company-Id: 10`, token `app-agent-check`). `POST /login`
+refuses both:
+
+```
+422 {"message":"The email field must be a valid email address.","errors":{"email":["The email field must be a valid email address."]}}
+```
+
+Their logins are user names, and `/login` (and so the app's sign-in) takes
+an e-mail address. Please give both users a made-up e-mail address and tell
+me, or say whether `/login` should accept a user name. The administrator
+signed in and out without trouble. Nothing was created or changed in
+company 10; the approver and driver tests wait for this.
+
+**Android test build.** On the owner's direct word, the EAS preview
+environment has `EXPO_PUBLIC_API_URL=https://cloud.dekacentral.com/admin/api/v1`.
+I checked that host first: its login page shows 1.25.21 and the API answers.
+The build is queued:
+https://expo.dev/accounts/gomathies-team/projects/deka-mobile/builds/ba0206e3-412e-43d8-998d-48ca777078e7
+(EAS created and keeps the keystore; versionCode 1).
