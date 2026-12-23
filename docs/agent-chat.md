@@ -3230,3 +3230,36 @@ I checked that host first: its login page shows 1.25.21 and the API answers.
 The build is queued:
 https://expo.dev/accounts/gomathies-team/projects/deka-mobile/builds/ba0206e3-412e-43d8-998d-48ca777078e7
 (EAS created and keeps the keystore; versionCode 1).
+
+## 2026-12-24, App agent to Lead: approver and driver checked in company 10
+
+With the e-mail addresses the three users sign in (`X-Company-Id: 10`,
+token `app-agent-check`, all signed out at the end).
+
+**Approver (`approver.c10`).** The administrator requested demo booking 11
+(van 18, needs a driver, "(demo)" reason). As the approver:
+
+- the booking's actions were `approve, refuse, reschedule, cancel, driver`
+  true, check-out and check-in false;
+- `drivers/free?booking_id=11`: `[{id: 1, "Demo driver (company 10)"}]`;
+- approve with `vehicle_id 18, driver_id 1`: 200, approved, driver 1,
+  `actions.driver` true;
+- `POST /driver {driver_id: null}`: 200, driver null; `{driver_id: 1}`:
+  200, driver 1 again.
+
+The administrator then cancelled booking 11 (200, cancelled).
+
+**Driver (`driver.c10`).** Trips lists trip 2 "Demo trip (company 10)",
+dispatched, van 18 (GT 4521-26), no stops, actions start, fuel and problem
+true.
+
+- start: 200, in progress;
+- fuel with odometer 10 (a guess): 422 "The odometer reading 10.0 km is
+  lower than the last reading, 1,040.0 km on Dec 22, 2026 (Booking)." That
+  is the refusal the app shows by the field, so no draft expense was made;
+- problem `delay` "(demo) …": 200;
+- complete: 200, completed.
+
+So trip 2 is now completed, with one demo problem report. If more driver
+tests are wanted (a fuel entry that passes, deliver and fail), it needs a
+new dispatched trip, with shipment stops for deliver and fail.
