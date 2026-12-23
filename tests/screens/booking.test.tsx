@@ -6,7 +6,7 @@ import NewBooking from '@/app/(app)/booking/new';
 import { setupI18n } from '@/i18n';
 import { windowTime } from '@/lib/booking';
 
-const none = { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false };
+const none = { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false, driver: false };
 const row = (id: number, state: string, extra: object = {}) => ({
   id, state, state_label: state === 'in_use' ? 'In use' : state[0].toUpperCase() + state.slice(1), starts_at: '2026-12-22T09:00:00Z', ends_at: '2026-12-22T12:00:00Z',
   purpose: { value: 'bank', label: 'Bank' }, reason: 'Deposit (demo)', destination: null, passengers: null, needs_driver: false,
@@ -132,12 +132,13 @@ it('names a driver when approving a booking that needs one', async () => {
 });
 
 // Why: a manager may change or clear the driver of an approved booking that needs one
-// (lead, v1.25.21); "No driver" is sent as null. A self-drive booking offers no change.
+// (lead, v1.25.21); "No driver" is sent as null. The button follows the server's
+// `actions.driver`, so without it there is no change.
 it('changes or clears the driver of an approved booking', async () => {
-  mockBooking = row(7002, 'approved', { actions: { ...none, reschedule: true } });
+  mockBooking = row(7002, 'approved', { needs_driver: true, actions: { ...none, reschedule: true } });
   await render(<BookingScreen />);
   expect(screen.queryByText('Change the driver')).toBeNull();
-  mockBooking = row(7002, 'approved', { needs_driver: true, driver: { id: 2, name: 'Esi Driver (demo)' }, actions: { ...none, reschedule: true } });
+  mockBooking = row(7002, 'approved', { needs_driver: true, driver: { id: 2, name: 'Esi Driver (demo)' }, actions: { ...none, driver: true } });
   await render(<BookingScreen />);
   await fireEvent.press(screen.getByText('Change the driver'));
   await fireEvent.press(screen.getByLabelText(/^Driver:/));

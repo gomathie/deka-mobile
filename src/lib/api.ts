@@ -529,7 +529,7 @@ export type Booking = {
   requester: Named; mine: boolean; decided_at: string | null; decision_note: string | null; created_at: string;
   checked_out_at: string | null; odometer_out: string | null; fuel_out: number | null;
   checked_in_at: string | null; odometer_in: string | null; fuel_in: number | null; damage_reported: boolean; return_note: string | null;
-  actions: { cancel: boolean; check_out: boolean; check_in: boolean; approve: boolean; refuse: boolean; reschedule: boolean };
+  actions: { cancel: boolean; check_out: boolean; check_in: boolean; approve: boolean; refuse: boolean; reschedule: boolean; driver: boolean };
 };
 export type FreeVehicle = { id: number; name: string; registration: string };
 export type BookingOptions = { purposes: { value: string; label: string }[]; vehicle_types: Named[]; may_request: boolean; may_review: boolean };

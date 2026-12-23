@@ -3,6 +3,19 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-23, "Change the driver" follows the server's action
+
+**Why:** the lead added `actions.driver` to every booking (v1.25.21, on develop), as the app asked.
+**How:** the button shows only when `actions.driver` is true. It no longer follows `reschedule` with the app's own checks. The stand-in sends the flag with the server's rules.
+**Benefit:** the button is hidden wherever the server would refuse, for example on a manager's own booking.
+**Trade-off / risk:** none known; not live yet.
+**Verification actually run:**
+- Jest in 3 shards: 68, 124 and 64 passed. The booking test now shows the button only with `actions.driver`.
+- `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0.
+- Integration: 30 passed. The contract covers `actions.driver` for the manager and not for the booker.
+- Not run: production (v1.25.21 is not live).
+**Rollback:** revert this commit.
+
 ## 2026-12-23, Change the driver of a vehicle booking
 
 **Why:** server v1.25.21 (on develop, not yet live) adds `POST fleet/bookings/{id}/driver` and the free-drivers list in the shape the app proposed.

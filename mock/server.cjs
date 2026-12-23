@@ -1038,6 +1038,8 @@ function createMockServer(options = {}) {
           approve: reviewer && b.state === 'requested',
           refuse: reviewer && b.state === 'requested',
           reschedule: reviewer && ['requested', 'approved'].includes(b.state),
+          // Lead, v1.25.21: the same checks as POST bookings/{id}/driver.
+          driver: reviewer && !mine(b) && b.needs_driver && ['requested', 'approved'].includes(b.state),
         },
       });
       const clash = (v, from, until, except) => data.bookings.some(b => b.id !== except && b.vehicle && b.vehicle.id === v.id && ['approved', 'in_use'].includes(b.state) && Date.parse(b.starts_at) < until && Date.parse(b.ends_at) > from);

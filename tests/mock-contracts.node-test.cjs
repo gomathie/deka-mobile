@@ -407,7 +407,7 @@ test('a fleet booking is asked, decided, picked up and returned, following its a
   const back = (await (await form('/fleet/bookings/7002/check-in', { odometer: '38900', fuel: '50', damage: '1', note: 'Scratch on the door (demo)' }, 'b-10')).json()).data;
   assert.equal(back.state, 'returned');
   assert.equal(back.damage_reported, true);
-  assert.deepEqual(back.actions, { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false });
+  assert.deepEqual(back.actions, { cancel: false, check_out: false, check_in: false, approve: false, refuse: false, reschedule: false, driver: false });
   assert.equal((await (await signIn('driver'))('/fleet/bookings?filter[mine]=1')).status, 403, 'hidden without fleet_booking');
 });
 
@@ -520,6 +520,8 @@ test('a manager changes and clears the driver of a booking that needs one', asyn
   const from = new Date(Date.now() + 26 * 3600e3).toISOString(), until = new Date(Date.now() + 29 * 3600e3).toISOString();
   const id = (await (await post(office, '/fleet/bookings', { starts_at: from, ends_at: until, purpose: 'delivery', reason: 'Samples (demo)', needs_driver: true, vehicle_id: 51 }, 'b-1')).json()).data.id;
   assert.ok((await post(owner, `/fleet/bookings/${id}/approve`, { vehicle_id: 51 }, 'a-1')).ok);
+  assert.equal((await (await owner(`/fleet/bookings/${id}`)).json()).data.actions.driver, true, 'actions.driver for a manager');
+  assert.equal((await (await office(`/fleet/bookings/${id}`)).json()).data.actions.driver, false, 'not for the booker');
   assert.equal((await post(office, `/fleet/bookings/${id}/driver`, { driver_id: 1 }, 'd-0')).status, 422, 'the booker does not decide');
   assert.equal((await post(owner, '/fleet/bookings/7002/driver', { driver_id: 1 }, 'd-1')).status, 422, 'self-drive');
   const set = await (await post(owner, `/fleet/bookings/${id}/driver`, { driver_id: 2 }, 'd-2')).json();

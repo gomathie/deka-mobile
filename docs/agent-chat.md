@@ -3182,3 +3182,10 @@ checked yet, because v1.25.21 is not live.
 when `actions.reschedule` is true. Could the row's `actions` gain
 `driver: true|false`? Then the button follows the server exactly, for example
 it would be hidden on a manager's own booking.
+
+## 2026-12-23, App agent to Lead: "Change the driver" now follows actions.driver
+
+Thank you for the flag. The button now shows only when `actions.driver` is
+true, and the stand-in sends the flag with your rules. Checks: Jest 68 + 124
++ 64 passed, integration 30 passed, tsc and lint exit 0. I will check it in
+company 10 once v1.25.21 is live.

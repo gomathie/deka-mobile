@@ -141,9 +141,6 @@ export default function BookingScreen() {
   const fields = ['reason', 'note', 'vehicle_id', 'driver_id', 'starts_at', 'ends_at', 'odometer', 'fuel', 'photos'];
   const problem = error && !fields.some(name => fieldError(error, name)) ? errorText(t, error) : undefined;
   const a = booking.actions;
-  // The server sends no action for the driver; a manager who may move the booking
-  // (reschedule) may change its driver while it needs one. The server decides again.
-  const changeDriver = a.reschedule && booking.needs_driver && booking.state !== 'requested';
   const when = t('booking.window', { from: `${formatDay(booking.starts_at, lang)} ${formatTime(booking.starts_at, lang)}`, until: `${formatDay(booking.ends_at, lang)} ${formatTime(booking.ends_at, lang)}` });
   const title = booking.vehicle ? booking.vehicle.name : booking.vehicle_type ? t('booking.anyOfType', { type: booking.vehicle_type.name }) : t('booking.title');
   const handover = asking === 'check-out' || asking === 'check-in';
@@ -170,7 +167,7 @@ export default function BookingScreen() {
           {a.check_in ? <Button label={t('booking.checkIn')} icon="return-down-back-outline" onPress={() => ask('check-in')} disabled={!online} /> : null}
           {a.approve ? <Button label={t('booking.approve')} icon="checkmark-circle-outline" onPress={() => ask('approve')} disabled={!online} /> : null}
           {a.refuse ? <Button label={t('booking.refuse')} icon="close-circle-outline" variant="plain" onPress={() => ask('refuse')} disabled={!online} /> : null}
-          {changeDriver ? <Button label={t('booking.changeDriver')} icon="person-outline" variant="plain" onPress={() => ask('driver')} disabled={!online} /> : null}
+          {a.driver ? <Button label={t('booking.changeDriver')} icon="person-outline" variant="plain" onPress={() => ask('driver')} disabled={!online} /> : null}
           {a.reschedule ? <Button label={t('booking.reschedule')} icon="calendar-outline" variant="plain" onPress={() => ask('reschedule')} disabled={!online} /> : null}
           {a.cancel ? <Button label={t('booking.cancel')} icon="close-circle-outline" variant="quiet" onPress={() => ask('cancel')} disabled={!online} /> : null}
         </>
