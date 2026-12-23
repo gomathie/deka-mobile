@@ -13,15 +13,16 @@ import { formatDate, formatTime } from '@/lib/format';
 import { useToday } from '@/lib/use-today';
 import { useApp, useServerQuery } from '@/state/app';
 
-// The driver's duty (plan M3, unparked by the owner 2026-12-22): today's
-// trips from the server, in its order. The counts are the server's; the
-// phone adds nothing up. A saved copy shows when there is no network.
+// The driver's duty (plan M3, unparked by the owner 2026-12-22): the
+// driver's own trips from the server, in its order: open ones and those
+// finished today (lead's contract, v1.25.19). The state is the server's
+// label in words. A saved copy shows when there is no network.
 export default function Trips() {
   const { t, i18n } = useTranslation();
   const back = useListBack('trips');
   const { api, company, outbox } = useApp();
   const today = useToday(company?.timezone);
-  const query = useServerQuery(['trips', today], () => api.trips(today));
+  const query = useServerQuery(['trips', today], () => api.trips());
   const lang = i18n.language;
   const trips = query.data?.data.data ?? [];
   const waiting = outbox.filter(item => DRIVER_KINDS.includes(item.kind) && item.state === 'waiting').length;
@@ -46,8 +47,8 @@ export default function Trips() {
               key={trip.id}
               icon="navigate-outline"
               title={trip.name}
-              subtitle={[trip.vehicle?.registration, t('driver.stops', { done: trip.stops_done, total: trip.stops_total })].filter(Boolean).join(' · ')}
-              chip={{ label: t(`driver.states.${trip.state}`), tone: tripStateTone(trip.state) }}
+              subtitle={[trip.planned_start_at ? formatTime(trip.planned_start_at, lang) : null, trip.vehicle?.registration, t('driver.stops', { count: trip.stops.length })].filter(Boolean).join(' · ')}
+              chip={{ label: trip.state_label, tone: tripStateTone(trip.state) }}
               onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(trip.id) } })}
             />
           ))}

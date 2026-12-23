@@ -3,6 +3,32 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-23, Driver screens on the lead's final contract
+
+**Why:** the lead released the driver API (server v1.25.19) and sent its exact routes and names. The screens were built on proposed names that differ.
+**How:**
+- **Routes:** every read and write is under `/logistics/driver/trips`. The list has no date; it holds the driver's open trips and those finished today.
+- **Buttons:** start and finish take no reading. Every button comes from the server's `actions` on the trip or the stop. A start still waiting in the outbox offers finish next.
+- **States:** the trip shows the server's `state_label`. A stop shows its shipment's outcome (delivered, not delivered), else its own state in words.
+- **Delivery:** proof of delivery is the recipient, an optional ID number, one photo sent as `photo_base64`, a note and the phone's place.
+- **Not delivered:** a separate action, with a reason (`fail`).
+- **Problems:** a problem is reported on the trip (new screen `trip-problem`), with a kind from the six the server knows and a description. It changes no stop.
+- **Fuel:** the fuel entry goes to the trip and names no vehicle. It takes litres, amount paid, odometer, fuel type, an optional station and a receipt photo.
+- **Offline:** each write may still wait in the outbox under the existing kinds; `stop_problem` holds both "not delivered" and trip problems.
+- **Stand-in:** it answers the final routes with the server's rules: one 404 for every refusal, 200 with the trip row on every write, and an odometer below the vehicle's highest reading refused.
+**Benefit:** a driver linked in DEKA can work a trip from the phone against the real server.
+**Trade-off / risk:**
+- The contract has no field for when a write happened, so a write sent late from the outbox is stamped with the time it arrives. The phone sends `captured_at` anyway; asked of the lead.
+- No signature pad yet; the signature is optional, and a pad needs a new package.
+- A fuel entry with an amount waits offline as a fleet record. The lead is asked to confirm that it books no money.
+**Verification actually run:**
+- Jest in 3 shards: 68, 122 and 64 passed. `driver.test.tsx` was rewritten: start with no reading offline, a waiting start, delivery with a photo and the place, not delivered, fuel, and a trip problem.
+- `npx tsc --noEmit`: exit 0, with fresh route types. `npx expo lint`: exit 0.
+- Integration: 28 passed. The new mock contract covers the final row names, one 404 for a non-driver, start, deliver, fail, fuel below the highest reading, a problem and finish.
+- Production, company 10, reads only: `/me` `driver` is false for the administrator, and `driver/trips` and `driver/trips/1` answer 404.
+- Not run: a write in production, because company 10 has no driver user yet. Not run on a phone.
+**Rollback:** revert this commit.
+
 ## 2026-12-22, Fleet booking on the lead's final names
 
 **Why:** the lead wrote the fleet booking API and sent its final names before release; a few differ from what the stand-in assumed.

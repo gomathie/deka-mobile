@@ -13,17 +13,17 @@ import { Screen } from '@/components/screen';
 import { ConfirmSheet } from '@/components/sheet';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { Text } from '@/components/text';
-import { TextField } from '@/components/text-field';
-import { odometerValue, stopStateTone, tripStateTone, waitingFor } from '@/lib/driver';
-import { errorText, fieldError } from '@/lib/errors';
-import { formatQuantity, formatTime } from '@/lib/format';
+import { stopOutcome, stopOutcomeTone, stopTitle, tripStateTone, waitingFor } from '@/lib/driver';
+import { errorText } from '@/lib/errors';
+import { formatTime } from '@/lib/format';
 import { saveGateWrite } from '@/lib/gate';
 import { useApp, useServerQuery } from '@/state/app';
 
-// One trip (plan M3): start it and finish it with the odometer, then each
-// stop. Start and finish may wait on the phone with the time they happened
-// (protected decision "Offline writes", driver writes unparked 2026-12-22);
-// a write still waiting shows as "waiting to send", never as done.
+// One trip (plan M3): start it, finish it, then each stop. The buttons are
+// the server's actions for this trip (lead's contract, v1.25.19); start and
+// finish carry no reading. Both may wait on the phone (protected decision
+// "Offline writes", driver writes unparked 2026-12-22); a write still waiting
+// shows as "waiting to send", never as done.
 export default function TripScreen() {
   const { t, i18n } = useTranslation();
   const { api, queue, online, newKey, outbox } = useApp();
@@ -33,8 +33,6 @@ export default function TripScreen() {
   const query = useServerQuery(['trip', id], () => api.trip(id), { enabled: id > 0 });
   const trip = query.data?.data.data;
   const [asking, setAsking] = useState<'start' | 'complete'>();
-  const [reading, setReading] = useState('');
-  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -45,32 +43,29 @@ export default function TripScreen() {
 
   const startWaiting = waitingFor(outbox, api.tripStartPath(trip.id), ['trip_start']);
   const completeWaiting = waitingFor(outbox, api.tripCompletePath(trip.id), ['trip_complete']);
-  // Started on the server, or started here and waiting to send.
-  const started = trip.state !== 'planned' || Boolean(startWaiting);
-  const finished = trip.state === 'done' || Boolean(completeWaiting);
+  const waiting = Boolean(startWaiting || completeWaiting);
+  // A start waiting here counts as started, so finish is offered next.
+  const canStart = trip.actions.start && !startWaiting;
+  const canComplete = (trip.actions.complete || (Boolean(startWaiting) && trip.state === 'dispatched')) && !completeWaiting;
 
   function ask(action: 'start' | 'complete') {
     key.current = newKey();
-    setReading('');
-    setMissing(false);
     setError(undefined);
     setAsking(action);
   }
 
   async function save() {
     if (!asking || !trip) return;
-    const value = odometerValue(reading);
-    setMissing(!value);
-    if (!value) return;
     setBusy(true);
     setError(undefined);
     try {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: asking === 'start' ? 'trip_start' : 'trip_complete',
         path: asking === 'start' ? api.tripStartPath(trip.id) : api.tripCompletePath(trip.id),
-        // The time it happened, from the phone: a reading sent later keeps its own time.
-        body: { odometer: value, captured_at: new Date().toISOString() },
-        label: `${trip.name} · ${asking === 'start' ? t('driver.start') : t('driver.finish')} · ${value} km`,
+        // The contract has no body; the time it happened is sent for the
+        // record of a late replay, and asked of the lead (agent-chat 2026-12-23).
+        body: { captured_at: new Date().toISOString() },
+        label: `${trip.name} · ${asking === 'start' ? t('driver.start') : t('driver.finish')}`,
         key: key.current,
       });
       if (!result.queued) await queryClient.invalidateQueries({ predicate: q => q.queryKey.includes('trip') || q.queryKey.includes('trips') });
@@ -83,45 +78,51 @@ export default function TripScreen() {
     }
   }
 
-  const problem = error && !fieldError(error, 'odometer') ? errorText(t, error) : undefined;
-  const stateLabel = finished && trip.state !== 'done' ? t('driver.waiting') : started && trip.state === 'planned' ? t('driver.waiting') : t(`driver.states.${trip.state}`);
+  const vehicle = trip.vehicle ? `${trip.vehicle.name} · ${trip.vehicle.registration}` : undefined;
 
   return (
     <Screen
       gap={12}
       onRefresh={() => query.refetch()}
       refreshing={query.isRefetching}
-      header={<Header back={t('driver.title')} title={trip.name} subtitle={trip.vehicle?.registration ?? undefined} />}
+      header={<Header back={t('driver.title')} title={trip.name} subtitle={vehicle} />}
       footer={
         <>
-          {!started ? <Button label={t('driver.start')} icon="play-outline" onPress={() => ask('start')} /> : null}
-          {started && !finished ? <Button label={t('driver.finish')} icon="flag-outline" variant="plain" onPress={() => ask('complete')} /> : null}
-          {trip.vehicle ? (
+          {canStart ? <Button label={t('driver.start')} icon="play-outline" onPress={() => ask('start')} /> : null}
+          {canComplete ? <Button label={t('driver.finish')} icon="flag-outline" variant="plain" onPress={() => ask('complete')} /> : null}
+          {trip.actions.fuel || (startWaiting && trip.vehicle) ? (
             <Button label={t('driver.fuel')} icon="water-outline" variant="quiet"
-              onPress={() => router.push({ pathname: '/fuel', params: { vehicle: String(trip.vehicle!.id), registration: trip.vehicle!.registration } })} />
+              onPress={() => router.push({ pathname: '/fuel', params: { trip: String(trip.id), registration: trip.vehicle?.registration ?? '' } })} />
+          ) : null}
+          {trip.actions.problem ? (
+            <Button label={t('driver.problem')} icon="alert-circle-outline" variant="quiet"
+              onPress={() => router.push({ pathname: '/trip-problem', params: { trip: String(trip.id), name: trip.name } })} />
           ) : null}
         </>
       }>
-      <Badge label={stateLabel} tone={startWaiting || completeWaiting ? 'waiting' : tripStateTone(trip.state)} />
+      <Badge label={waiting ? t('driver.waiting') : trip.state_label} tone={waiting ? 'waiting' : tripStateTone(trip.state)} />
       {warnings.map(warning => <Notice key={warning} tone="sand" message={warning} />)}
-      {startWaiting || completeWaiting ? <Notice tone="waiting" message={t('gate.savedOffline')} /> : null}
-      {trip.started_at || trip.completed_at ? (
+      {waiting ? <Notice tone="waiting" message={t('gate.savedOffline')} /> : null}
+      {trip.planned_start_at || trip.actual_start_at || trip.actual_end_at ? (
         <List>
-          {trip.started_at ? <ListRow title={t('driver.startedAt', { time: formatTime(trip.started_at, lang), km: formatQuantity(trip.odometer_start, lang) })} icon="play-outline" /> : null}
-          {trip.completed_at ? <ListRow title={t('driver.finishedAt', { time: formatTime(trip.completed_at, lang), km: formatQuantity(trip.odometer_end, lang) })} icon="flag-outline" /> : null}
+          {trip.planned_start_at && !trip.actual_start_at ? <ListRow title={t('driver.plannedAt', { time: formatTime(trip.planned_start_at, lang) })} icon="time-outline" /> : null}
+          {trip.actual_start_at ? <ListRow title={t('driver.startedAt', { time: formatTime(trip.actual_start_at, lang) })} icon="play-outline" /> : null}
+          {trip.actual_end_at ? <ListRow title={t('driver.finishedAt', { time: formatTime(trip.actual_end_at, lang) })} icon="flag-outline" /> : null}
         </List>
       ) : null}
       <Text size={17} weight={600} accessibilityRole="header">{t('driver.stopsTitle')}</Text>
       <List>
         {trip.stops.map(stop => {
-          const done = waitingFor(outbox, api.stopProofPath(stop.id), ['delivery_proof']);
+          const sent = waitingFor(outbox, api.stopDeliverPath(trip.id, stop.id), ['delivery_proof'])
+            || waitingFor(outbox, api.stopFailPath(trip.id, stop.id), ['stop_problem']);
+          const outcome = stopOutcome(stop);
           return (
             <ListRow
               key={stop.id}
-              icon="location-outline"
-              title={`${stop.sequence}. ${stop.customer?.name ?? stop.address ?? ''}`}
-              subtitle={stop.customer ? stop.address ?? undefined : undefined}
-              chip={done && stop.state === 'pending' ? { label: t('driver.waiting'), tone: 'waiting' } : { label: t(`driver.stopStates.${stop.state}`), tone: stopStateTone(stop.state) }}
+              icon={stop.type === 'pickup' ? 'cube-outline' : 'location-outline'}
+              title={`${stop.sequence}. ${stopTitle(stop)}`}
+              subtitle={stop.shipment?.destination ?? undefined}
+              chip={sent ? { label: t('driver.waiting'), tone: 'waiting' } : { label: t(`driver.stopStates.${outcome}`), tone: stopOutcomeTone(outcome) }}
               onPress={() => router.push({ pathname: '/trip/[id]/stop/[stop]', params: { id: String(trip.id), stop: String(stop.id) } })}
             />
           );
@@ -133,22 +134,12 @@ export default function TripScreen() {
         visible={asking !== undefined}
         onClose={() => setAsking(undefined)}
         title={asking === 'complete' ? t('driver.finishTitle', { name: trip.name }) : t('driver.startTitle', { name: trip.name })}
-        subtitle={trip.vehicle?.registration ?? undefined}
+        subtitle={vehicle}
         label={asking === 'complete' ? t('driver.finish') : t('driver.start')}
         icon={asking === 'complete' ? 'flag-outline' : 'play-outline'}
         onConfirm={save}
         busy={busy}
-        problem={problem}>
-        <TextField
-          label={t('driver.odometer')}
-          value={reading}
-          onChangeText={text => { setReading(text); setMissing(false); }}
-          keyboardType="decimal-pad"
-          big
-          suffix="km"
-          hint={t('driver.odometerHint')}
-          error={missing ? t('driver.odometerMissing') : fieldError(error, 'odometer')}
-        />
+        problem={error ? errorText(t, error) : undefined}>
         {!online ? <Notice tone="waiting" message={t('gate.offlineOk')} /> : null}
       </ConfirmSheet>
     </Screen>

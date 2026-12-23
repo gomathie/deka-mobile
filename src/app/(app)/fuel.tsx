@@ -8,26 +8,35 @@ import { GateSaved } from '@/components/gate-saved';
 import { Header } from '@/components/header';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { Segmented } from '@/components/segmented';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { odometerValue, takePhoto } from '@/lib/driver';
+import { FUEL_TYPES } from '@/lib/api';
+import { numberValue, takePhoto } from '@/lib/driver';
 import { errorText, fieldError } from '@/lib/errors';
 import { saveGateWrite } from '@/lib/gate';
 import { useApp } from '@/state/app';
 
-// Fuel for the trip's vehicle (plan M3): litres, the odometer and a photo of
-// the receipt. A fuel entry is a record, not a payment; it may wait on the
-// phone with the time it happened (protected decision "Offline writes",
-// driver writes unparked 2026-12-22).
+type FuelType = (typeof FUEL_TYPES)[number];
+const FIELDS = ['litres', 'amount', 'odometer', 'fuel_type', 'station', 'notes', 'receipt_base64'];
+
+// Fuel for the trip's own vehicle (plan M3; lead's contract, v1.25.19):
+// litres, what it cost, the odometer, the fuel, and a photo of the receipt.
+// A fuel entry is the fleet's record, not a payment; it may wait on the
+// phone (protected decision "Offline writes", driver writes unparked
+// 2026-12-22). The server refuses an odometer below the vehicle's highest.
 export default function Fuel() {
   const { t } = useTranslation();
   const { api, queue, online, newKey } = useApp();
-  const params = useLocalSearchParams<{ vehicle: string; registration: string }>();
-  const vehicleId = Number(params.vehicle);
+  const params = useLocalSearchParams<{ trip: string; registration: string }>();
+  const tripId = Number(params.trip);
   const [litres, setLitres] = useState('');
+  const [amount, setAmount] = useState('');
   const [reading, setReading] = useState('');
+  const [fuelType, setFuelType] = useState<FuelType>('diesel');
+  const [station, setStation] = useState('');
   const [receipt, setReceipt] = useState<string | null>(null);
-  const [missing, setMissing] = useState<{ litres?: boolean; odometer?: boolean }>({});
+  const [missing, setMissing] = useState<{ litres?: boolean; amount?: boolean; odometer?: boolean }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState<{ queued: boolean; warnings: string[] }>();
@@ -36,19 +45,18 @@ export default function Fuel() {
   if (saved) return <GateSaved title={t('driver.fuelTitle')} {...saved} />;
 
   async function save() {
-    const quantity = litres.replace(/\s/g, '').replace(',', '.');
-    const odometer = odometerValue(reading);
-    const gaps = { litres: !(Number(quantity) > 0), odometer: !odometer };
+    const values = { litres: numberValue(litres), amount: numberValue(amount), odometer: numberValue(reading) };
+    const gaps = { litres: !(Number(values.litres) > 0), amount: values.amount === null, odometer: values.odometer === null };
     setMissing(gaps);
-    if (gaps.litres || gaps.odometer) return;
+    if (gaps.litres || gaps.amount || gaps.odometer) return;
     setBusy(true);
     setError(undefined);
     try {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: 'fuel_entry',
-        path: api.fuelPath,
-        body: { vehicle_id: vehicleId, quantity, odometer, receipt_photo: receipt ?? undefined, captured_at: new Date().toISOString() },
-        label: `${params.registration ?? ''} · ${quantity} l`,
+        path: api.tripFuelPath(tripId),
+        body: { ...values, fuel_type: fuelType, station: station.trim() || undefined, receipt_base64: receipt ?? undefined, captured_at: new Date().toISOString() },
+        label: `${params.registration ?? ''} · ${values.litres} l`,
         key: key.current,
       });
       setSaved(result);
@@ -59,12 +67,12 @@ export default function Fuel() {
     }
   }
 
-  const problem = error && !fieldError(error, 'quantity') && !fieldError(error, 'odometer') ? errorText(t, error) : undefined;
+  const problem = error && !FIELDS.some(field => fieldError(error, field)) ? errorText(t, error) : undefined;
 
   return (
     <Screen
       gap={16}
-      header={<Header back={t('driver.title')} title={t('driver.fuelTitle')} subtitle={params.registration} />}
+      header={<Header back={t('driver.title')} title={t('driver.fuelTitle')} subtitle={params.registration || undefined} />}
       footer={
         <>
           {!online ? <Notice tone="waiting" message={t('gate.offlineOk')} /> : null}
@@ -72,13 +80,23 @@ export default function Fuel() {
           <Button label={t('gate.money.save')} icon="checkmark" onPress={save} loading={busy} />
         </>
       }>
+      <Segmented
+        label={t('driver.fuelType')}
+        options={FUEL_TYPES.map(value => ({ value, label: t(`driver.fuelTypes.${value}`), tone: 'neutral' as const }))}
+        value={fuelType}
+        onChange={value => setFuelType(value as FuelType)}
+      />
       <TextField label={t('driver.litres')} value={litres} onChangeText={text => { setLitres(text); setMissing({ ...missing, litres: false }); }}
-        keyboardType="decimal-pad" big suffix="l" error={missing.litres ? t('driver.litresMissing') : fieldError(error, 'quantity')} />
+        keyboardType="decimal-pad" big suffix="l" error={missing.litres ? t('driver.litresMissing') : fieldError(error, 'litres')} />
+      <TextField label={t('driver.amount')} value={amount} onChangeText={text => { setAmount(text); setMissing({ ...missing, amount: false }); }}
+        keyboardType="decimal-pad" error={missing.amount ? t('driver.amountMissing') : fieldError(error, 'amount')} />
       <TextField label={t('driver.odometer')} value={reading} onChangeText={text => { setReading(text); setMissing({ ...missing, odometer: false }); }}
         keyboardType="decimal-pad" suffix="km" hint={t('driver.odometerHint')} error={missing.odometer ? t('driver.odometerMissing') : fieldError(error, 'odometer')} />
+      <TextField label={t('driver.station')} value={station} onChangeText={setStation} maxLength={255} error={fieldError(error, 'station')} />
       <Text size={15} weight={600}>{t('driver.receipt')}</Text>
       {receipt ? <Image source={{ uri: `data:image/jpeg;base64,${receipt}` }} style={styles.image} accessibilityIgnoresInvertColors /> : null}
       <Button label={t('driver.receiptTake')} icon="camera-outline" variant="plain" onPress={async () => { const photo = await takePhoto(); if (photo) setReceipt(photo); }} />
+      {fieldError(error, 'receipt_base64') ? <Notice tone="problem" message={fieldError(error, 'receipt_base64')!} /> : null}
     </Screen>
   );
 }

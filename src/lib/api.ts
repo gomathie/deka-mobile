@@ -373,16 +373,18 @@ export function createApi(session: Session) {
     /** A gate write sent now, to read the server's warnings; offline it goes to the outbox instead (lib/gate). */
     gateWrite: (path: string, body: unknown, key: string) => session.request<GateWritten>(path, { body, key }),
 
-    // ---- Driver (plan M3, unparked by the owner 2026-12-22). Built against
-    // the stand-in with the plan's proposed paths until the lead builds them.
-    trips: (date: string) => get<{ data: TripRow[] }>('/logistics/trips' + query({ date })),
-    trip: (id: number) => get<One<Trip>>(`/logistics/trips/${id}`),
+    // ---- Driver (plan M3; lead's contract, server v1.25.19). Only the
+    // driver's own trips: open ones and those finished today; any other trip
+    // answers 404. Every write answers the whole trip row again.
+    trips: () => get<{ data: Trip[] }>('/logistics/driver/trips'),
+    trip: (id: number) => get<One<Trip>>(`/logistics/driver/trips/${id}`),
     /** The paths the driver writes go to; each may wait on the phone (protected decision, driver writes). */
-    tripStartPath: (id: number) => `/logistics/trips/${id}/start`,
-    tripCompletePath: (id: number) => `/logistics/trips/${id}/complete`,
-    stopProofPath: (id: number) => `/logistics/stops/${id}/proof`,
-    stopProblemPath: (id: number) => `/logistics/stops/${id}/problems`,
-    fuelPath: '/fleet/fuel-entries',
+    tripStartPath: (id: number) => `/logistics/driver/trips/${id}/start`,
+    tripCompletePath: (id: number) => `/logistics/driver/trips/${id}/complete`,
+    stopDeliverPath: (trip: number, stop: number) => `/logistics/driver/trips/${trip}/stops/${stop}/deliver`,
+    stopFailPath: (trip: number, stop: number) => `/logistics/driver/trips/${trip}/stops/${stop}/fail`,
+    tripProblemPath: (id: number) => `/logistics/driver/trips/${id}/problems`,
+    tripFuelPath: (id: number) => `/logistics/driver/trips/${id}/fuel-entries`,
     // Draft sales (plan MA-A4): the server's own sales orders route makes a quotation;
     // it is confirmed, numbered and posted only online, by the server.
     salesOptions: () => get<One<SalesOptions>>('/sales/form-options'),
@@ -488,29 +490,28 @@ export type Handover = { id: number; recorded: string; counted: string; differen
 /** What a gate write answers: the stored record, and the server's warnings in words. */
 export type GateWritten = { data: { id: number }; warnings?: string[] };
 
-// ---- Driver (plan M3). Quantities and odometer readings are strings, like
-// every quantity the server sends; the phone works nothing out.
-export type TripState = 'planned' | 'started' | 'done';
-export type StopState = 'pending' | 'delivered' | 'failed';
-export type TripRow = {
-  id: number; name: string; date: string; state: TripState;
-  vehicle: { id: number; registration: string } | null;
-  /** The server's counts; the phone does not add stops up. */
-  stops_total: number; stops_done: number;
-};
+// ---- Driver (plan M3; lead's contract, server v1.25.19). The trip's
+// state comes with its label in words; the stop's outcome is its shipment's.
+// The actions say what the server allows now; the phone shows only those.
+export type TripState = 'planned' | 'assigned' | 'dispatched' | 'in_progress' | 'completed' | 'cancelled';
+export type StopState = 'pending' | 'arrived' | 'departed' | 'skipped';
 export type Stop = {
-  id: number; sequence: number; state: StopState;
-  customer: Named | null; address: string | null; phone: string | null;
-  latitude: number | null; longitude: number | null; notes: string | null;
-  items: { product: Named; quantity: string; uom: string | null }[];
-  delivered_at: string | null; recipient_name: string | null;
-  problem: { type: 'failed' | 'damage' | 'delay'; reason: string; occurred_at: string } | null;
+  id: number; sequence: number; type: 'pickup' | 'delivery' | 'via'; state: StopState;
+  contact_name: string | null; contact_phone: string | null; instructions: string | null;
+  planned_arrival_at: string | null; latitude: number | null; longitude: number | null;
+  shipment: { id: number; name: string; state: string; customer: string | null; destination: string | null } | null;
+  actions: { deliver: boolean; fail: boolean };
 };
-export type Trip = TripRow & {
-  odometer_start: string | null; odometer_end: string | null;
-  started_at: string | null; completed_at: string | null;
+export type Trip = {
+  id: number; name: string; state: TripState; state_label: string;
+  planned_start_at: string | null; planned_end_at: string | null;
+  actual_start_at: string | null; actual_end_at: string | null;
+  vehicle: { id: number; name: string; registration: string } | null;
   stops: Stop[];
+  actions: { start: boolean; complete: boolean; fuel: boolean; problem: boolean };
 };
+export const FUEL_TYPES = ['diesel', 'petrol', 'lpg'] as const;
+export const PROBLEM_KINDS = ['breakdown', 'accident', 'damage', 'delay', 'road', 'other'] as const;
 
 // ---- Fleet booking (lead's contract, 2026-12-22; final names the same evening).
 // Odometer readings are strings with one decimal; fuel is 0 to 100. The

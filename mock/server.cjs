@@ -193,15 +193,18 @@ function seed() {
       ],
     },
     // Driver (company 7, plan M3). Made-up customers, places and lorries.
+    // Driver trips (lead's contract, v1.25.19): made-up customers. A stop's
+    // outcome is its shipment's state, as on the server.
     trips: [
-      { id: 3001, name: 'TRP-0001', date: day(0), state: 'planned', vehicle: { id: 41, registration: 'GT 4410-23' }, odometer_start: null, odometer_end: null, started_at: null, completed_at: null, stops: [
-        { id: 3101, sequence: 1, state: 'pending', customer: { id: 81, name: 'Example Mini Mart' }, address: 'Spintex Road, near the junction', phone: '020 000 0001', latitude: 5.6401, longitude: -0.1102, notes: 'Back door', items: [{ product: { id: 601, name: 'Sachet water (bag)' }, quantity: '40', uom: 'bags' }], delivered_at: null, recipient_name: null, problem: null },
-        { id: 3102, sequence: 2, state: 'pending', customer: { id: 82, name: 'Example Chop Bar' }, address: 'Teshie, market lane', phone: null, latitude: null, longitude: null, notes: null, items: [{ product: { id: 601, name: 'Sachet water (bag)' }, quantity: '25', uom: 'bags' }, { product: { id: 602, name: 'Bottled water, 1.5 l (pack)' }, quantity: '6', uom: 'packs' }], delivered_at: null, recipient_name: null, problem: null },
+      { id: 3001, name: 'TRP-0001', state: 'dispatched', planned_start_at: today(0, 8), planned_end_at: today(0, 14), actual_start_at: null, actual_end_at: null, vehicle: { id: 41, name: 'Isuzu NQR', registration: 'GT 4410-23' }, last_odometer: 48200, stops: [
+        { id: 3101, sequence: 1, type: 'delivery', state: 'pending', contact_name: 'Akos Mensah', contact_phone: '020 000 0001', instructions: 'Back door', planned_arrival_at: today(0, 9), latitude: 5.6401, longitude: -0.1102, shipment: { id: 5101, name: 'SHP-0101', state: 'out_for_delivery', customer: 'Example Mini Mart', destination: 'Spintex Road, near the junction' } },
+        { id: 3102, sequence: 2, type: 'delivery', state: 'pending', contact_name: null, contact_phone: null, instructions: null, planned_arrival_at: today(0, 11), latitude: null, longitude: null, shipment: { id: 5102, name: 'SHP-0102', state: 'out_for_delivery', customer: 'Example Chop Bar', destination: 'Teshie, market lane' } },
       ] },
-      { id: 3002, name: 'TRP-0002', date: day(0), state: 'planned', vehicle: { id: 41, registration: 'GT 4410-23' }, odometer_start: null, odometer_end: null, started_at: null, completed_at: null, stops: [
-        { id: 3103, sequence: 1, state: 'pending', customer: { id: 83, name: 'Example School Canteen' }, address: 'Nungua, school road', phone: '020 000 0003', latitude: null, longitude: null, notes: null, items: [{ product: { id: 601, name: 'Sachet water (bag)' }, quantity: '60', uom: 'bags' }], delivered_at: null, recipient_name: null, problem: null },
+      { id: 3002, name: 'TRP-0002', state: 'dispatched', planned_start_at: today(0, 15), planned_end_at: today(0, 17), actual_start_at: null, actual_end_at: null, vehicle: { id: 41, name: 'Isuzu NQR', registration: 'GT 4410-23' }, last_odometer: 48200, stops: [
+        { id: 3103, sequence: 1, type: 'delivery', state: 'pending', contact_name: 'Canteen office', contact_phone: '020 000 0003', instructions: null, planned_arrival_at: today(0, 15, 30), latitude: null, longitude: null, shipment: { id: 5103, name: 'SHP-0103', state: 'out_for_delivery', customer: 'Example School Canteen', destination: 'Nungua, school road' } },
       ] },
     ],
+    tripProblems: [],
     fuelEntries: [],
     // Fleet booking (company 7). Made-up cars; Kofi (office) books, Ama (owner) reviews.
     fleetVehicles: [
@@ -1125,85 +1128,70 @@ function createMockServer(options = {}) {
       return send(404, { message: 'Not found.' });
     }
 
-    // ---- Driver (plan M3, proposed paths) --------------------------------
-    // Field work: each write carries an Idempotency-Key and the time it
-    // happened, and may come late from the outbox (72 hours back at most).
-    if (path.startsWith('/logistics/') || path === '/fleet/fuel-entries') {
-      if (!can.driver) return forbid();
-      const when = (value) => {
-        const at = Date.parse(value || '');
-        if (!Number.isFinite(at)) return 'Say when it happened.';
-        if (at > Date.now() + 5 * 60 * 1000) return 'This time is in the future. Check the phone\'s clock.';
-        if (at < Date.now() - 72 * 3600 * 1000) return 'This is more than 72 hours old. Ask the office to enter it on the web.';
-        return null;
-      };
-      const row = trip => ({ id: trip.id, name: trip.name, date: trip.date, state: trip.state, vehicle: trip.vehicle, stops_total: trip.stops.length, stops_done: trip.stops.filter(x => x.state !== 'pending').length });
-      const view = trip => ({ ...row(trip), odometer_start: trip.odometer_start, odometer_end: trip.odometer_end, started_at: trip.started_at, completed_at: trip.completed_at, stops: trip.stops });
-      const findStop = id => { for (const trip of data.trips) { const stop = trip.stops.find(x => x.id === id); if (stop) return { trip, stop }; } return null; };
-      const reading = () => String(body.odometer ?? '').trim();
-      if (req.method === 'GET' && path === '/logistics/trips') {
-        const date = q('date') || day(0);
-        return send(200, { data: data.trips.filter(x => x.date === date).map(row) });
+    // ---- Driver (lead's contract, v1.25.19) -------------------------------
+    // Only the driver's own trips; any refusal is one 404. Each write carries
+    // an Idempotency-Key and answers the whole trip row again.
+    if (path.startsWith('/logistics/driver/')) {
+      if (!can.driver) return send(404, { message: 'Not found.' });
+      const TRIP_LABELS = { planned: 'Planned', assigned: 'Assigned', dispatched: 'Dispatched', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled' };
+      const open = trip => ['dispatched', 'in_progress'].includes(trip.state);
+      const row = trip => ({
+        id: trip.id, name: trip.name, state: trip.state, state_label: TRIP_LABELS[trip.state],
+        planned_start_at: trip.planned_start_at, planned_end_at: trip.planned_end_at, actual_start_at: trip.actual_start_at, actual_end_at: trip.actual_end_at,
+        vehicle: trip.vehicle,
+        stops: trip.stops.map(stop => {
+          const deliverable = stop.type === 'delivery' && trip.state === 'in_progress' && !['departed', 'skipped'].includes(stop.state) && stop.shipment?.state === 'out_for_delivery';
+          return { ...stop, actions: { deliver: deliverable, fail: deliverable } };
+        }),
+        actions: { start: trip.state === 'dispatched', complete: trip.state === 'in_progress', fuel: open(trip) && Boolean(trip.vehicle), problem: !['completed', 'cancelled'].includes(trip.state) },
+      });
+      const refuse = (field, message) => ({ status: 422, body: { message, errors: { [field]: [message] } } });
+      const tripOf = id => data.trips.find(x => x.id === Number(id));
+      if (req.method === 'GET' && path === '/logistics/driver/trips') {
+        return send(200, { data: data.trips.filter(x => open(x) || (x.state === 'completed' && (x.actual_end_at || '').slice(0, 10) === day(0))).map(row) });
       }
-      if (req.method === 'GET' && (m = path.match(/^\/logistics\/trips\/(\d+)$/))) {
-        const trip = data.trips.find(x => x.id === Number(m[1]));
-        return trip ? send(200, { data: view(trip) }) : send(404, { message: 'Not found.' });
+      if (req.method === 'GET' && (m = path.match(/^\/logistics\/driver\/trips\/(\d+)$/))) {
+        const trip = tripOf(m[1]);
+        return trip ? send(200, { data: row(trip) }) : send(404, { message: 'Not found.' });
       }
-      if (req.method === 'POST' && (m = path.match(/^\/logistics\/trips\/(\d+)\/(start|complete)$/))) {
+      if (req.method === 'POST' && (m = path.match(/^\/logistics\/driver\/trips\/(\d+)\/(start|complete|stops\/(\d+)\/(deliver|fail)|fuel-entries|problems)$/))) {
         return replay((capture = send) => {
-          const trip = data.trips.find(x => x.id === Number(m[1]));
+          const trip = tripOf(m[1]);
           if (!trip) return capture(404, { message: 'Not found.' });
-          const value = reading();
-          if (!/^\d+(\.\d+)?$/.test(value)) return capture(422, { message: 'Type the odometer reading.', errors: { odometer: ['Type the odometer reading.'] } });
-          const problem = when(body.captured_at);
-          if (problem) return capture(422, { message: problem, errors: { captured_at: [problem] } });
-          if (m[2] === 'start') {
-            if (trip.state !== 'planned') return capture(422, { message: 'This trip has already started.', errors: { trip: ['Already started.'] } });
-            Object.assign(trip, { state: 'started', odometer_start: value, started_at: body.captured_at });
+          const fail = (field, message) => { const r = refuse(field, message); return capture(r.status, r.body); };
+          const action = m[4] || m[2];
+          if (action === 'start') {
+            if (trip.state !== 'dispatched') return fail('state', 'Only a dispatched trip can be started.');
+            Object.assign(trip, { state: 'in_progress', actual_start_at: new Date().toISOString() });
+          } else if (action === 'complete') {
+            if (trip.state !== 'in_progress') return fail('state', 'Only a trip in progress can be completed.');
+            Object.assign(trip, { state: 'completed', actual_end_at: new Date().toISOString() });
+          } else if (action === 'deliver' || action === 'fail') {
+            const stop = trip.stops.find(x => x.id === Number(m[3]));
+            if (!stop) return capture(404, { message: 'Not found.' });
+            if (trip.state !== 'in_progress' || stop.shipment?.state !== 'out_for_delivery') return fail('state', 'This shipment is not out for delivery.');
+            if (action === 'deliver') {
+              if (!String(body.recipient_name || '').trim()) return fail('recipient_name', 'The recipient name field is required.');
+              Object.assign(stop, { state: 'departed' }); stop.shipment.state = 'delivered';
+            } else {
+              if (!String(body.reason || '').trim()) return fail('reason', 'The reason field is required.');
+              stop.shipment.state = 'failed_delivery';
+            }
+          } else if (action === 'fuel-entries') {
+            if (!trip.vehicle) return fail('trip', 'This trip has no vehicle.');
+            if (!(Number(body.litres) > 0)) return fail('litres', 'The litres field is required.');
+            if (body.amount === undefined || body.amount === null || body.amount === '') return fail('amount', 'The amount field is required.');
+            if (!['diesel', 'petrol', 'lpg'].includes(body.fuel_type)) return fail('fuel_type', 'The selected fuel type is invalid.');
+            if (body.odometer === undefined || body.odometer === null || body.odometer === '') return fail('odometer', 'The odometer field is required.');
+            if (Number(body.odometer) < trip.last_odometer) return fail('odometer', 'The odometer cannot be below the vehicle\'s highest reading (' + trip.last_odometer + ' km).');
+            trip.last_odometer = Number(body.odometer);
+            data.fuelEntries.push({ trip: trip.id, litres: body.litres, amount: body.amount, odometer: body.odometer, fuel_type: body.fuel_type, has_receipt: Boolean(body.receipt_base64) });
           } else {
-            if (trip.state !== 'started') return capture(422, { message: 'Start the trip first.', errors: { trip: ['Not started.'] } });
-            if (Number(value) < Number(trip.odometer_start)) return capture(422, { message: 'The reading is below the one at the start.', errors: { odometer: ['Below the start reading.'] } });
-            Object.assign(trip, { state: 'done', odometer_end: value, completed_at: body.captured_at });
+            if (!['breakdown', 'accident', 'damage', 'delay', 'road', 'other'].includes(body.kind)) return fail('kind', 'The selected kind is invalid.');
+            if (!String(body.description || '').trim()) return fail('description', 'The description field is required.');
+            data.tripProblems.push({ trip: trip.id, kind: body.kind, description: String(body.description).trim() });
           }
-          return capture(201, { data: view(trip) });
-        });
-      }
-      if (req.method === 'POST' && (m = path.match(/^\/logistics\/stops\/(\d+)\/(proof|problems)$/))) {
-        return replay((capture = send) => {
-          const found = findStop(Number(m[1]));
-          if (!found) return capture(404, { message: 'Not found.' });
-          const { trip, stop } = found;
-          if (trip.state !== 'started') return capture(422, { message: 'Start the trip first.', errors: { trip: ['Not started.'] } });
-          if (stop.state !== 'pending') return capture(422, { message: 'This stop is already done.', errors: { stop: ['Already done.'] } });
-          if (m[2] === 'proof') {
-            if (!String(body.recipient_name || '').trim()) return capture(422, { message: 'Type who received it.', errors: { recipient_name: ['Type who received it.'] } });
-            const photos = Array.isArray(body.photos) ? body.photos : [];
-            if (photos.length > 5) return capture(422, { message: 'At most 5 photos.', errors: { photos: ['At most 5 photos.'] } });
-            const problem = when(body.captured_at);
-            if (problem) return capture(422, { message: problem, errors: { captured_at: [problem] } });
-            Object.assign(stop, { state: 'delivered', recipient_name: String(body.recipient_name).trim(), delivered_at: body.captured_at });
-          } else {
-            if (!['failed', 'damage', 'delay'].includes(body.type)) return capture(422, { message: 'Choose what happened.', errors: { type: ['Choose what happened.'] } });
-            if (!String(body.reason || '').trim()) return capture(422, { message: 'Say what happened.', errors: { reason: ['Say what happened.'] } });
-            const problem = when(body.occurred_at);
-            if (problem) return capture(422, { message: problem, errors: { occurred_at: [problem] } });
-            // Only a failed delivery closes the stop; damage or delay is noted and the stop stays to deliver.
-            Object.assign(stop, { problem: { type: body.type, reason: String(body.reason).trim(), occurred_at: body.occurred_at }, ...(body.type === 'failed' ? { state: 'failed' } : {}) });
-          }
-          return capture(201, { data: stop });
-        });
-      }
-      if (req.method === 'POST' && path === '/fleet/fuel-entries') {
-        return replay((capture = send) => {
-          const vehicle = data.trips.map(x => x.vehicle).find(v => v && v.id === body.vehicle_id);
-          if (!vehicle) return capture(422, { message: 'Choose the vehicle.', errors: { vehicle_id: ['Choose the vehicle.'] } });
-          if (!(Number(body.quantity) > 0)) return capture(422, { message: 'Type the litres.', errors: { quantity: ['Type the litres.'] } });
-          if (!/^\d+(\.\d+)?$/.test(reading())) return capture(422, { message: 'Type the odometer reading.', errors: { odometer: ['Type the odometer reading.'] } });
-          const problem = when(body.captured_at);
-          if (problem) return capture(422, { message: problem, errors: { captured_at: [problem] } });
-          const entry = { id: 3500 + data.fuelEntries.length + 1, vehicle, quantity: Number(body.quantity).toFixed(2), odometer: reading(), has_receipt: Boolean(body.receipt_photo), captured_at: body.captured_at };
-          data.fuelEntries.push(entry);
-          return capture(201, { data: entry });
+          return capture(200, { data: row(trip) });
         });
       }
       return send(404, { message: 'Not found.' });

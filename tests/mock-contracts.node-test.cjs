@@ -361,37 +361,6 @@ test('a gate-mode shift runs from opening to the bag check', async () => {
 });
 
 
-// Why: plan M3 (driver screens unparked by the owner, 2026-12-22): a trip starts
-// and finishes with the odometer, a stop is delivered only on a started trip and
-// once, a problem needs a reason, a fuel entry needs litres and a reading. Every
-// write carries the time it happened and an Idempotency-Key.
-test('a driver starts a trip, delivers a stop once and records fuel', async () => {
-  server.reset();
-  const call = await signIn('driver');
-  const now = () => new Date().toISOString();
-  const post = (path, body, key) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }, 7);
-  const today = new Date(); today.setHours(9, 0, 0, 0);
-  const trips = (await (await call('/logistics/trips?date=' + today.toISOString().slice(0, 10), {}, 7)).json()).data;
-  assert.ok(trips.length >= 1);
-  assert.deepEqual(Object.keys(trips[0]).sort(), ['date', 'id', 'name', 'state', 'stops_done', 'stops_total', 'vehicle']);
-  const trip = trips[0];
-  const stopId = (await (await call('/logistics/trips/' + trip.id, {}, 7)).json()).data.stops[0].id;
-  assert.equal((await post(`/logistics/stops/${stopId}/proof`, { recipient_name: 'Akos', captured_at: now() }, 'd-0')).status, 422);
-  assert.equal((await post(`/logistics/trips/${trip.id}/start`, { odometer: 'abc', captured_at: now() }, 'd-1')).status, 422);
-  const start = { odometer: '48210.5', captured_at: now() };
-  assert.equal((await post(`/logistics/trips/${trip.id}/start`, start, 'd-2')).status, 201);
-  // The same write from the outbox again: the first answer, stored once.
-  assert.equal((await post(`/logistics/trips/${trip.id}/start`, start, 'd-2')).status, 201);
-  assert.equal((await post(`/logistics/stops/${stopId}/proof`, { recipient_name: '', captured_at: now() }, 'd-3')).status, 422);
-  const delivered = (await (await post(`/logistics/stops/${stopId}/proof`, { recipient_name: 'Akos', photos: ['eA=='], latitude: 5.6, longitude: -0.1, accuracy_m: 10, captured_at: now() }, 'd-4')).json()).data;
-  assert.equal(delivered.state, 'delivered');
-  assert.equal((await post(`/logistics/stops/${stopId}/problems`, { type: 'failed', reason: 'x', occurred_at: now() }, 'd-5')).status, 422);
-  assert.equal((await post(`/logistics/trips/${trip.id}/complete`, { odometer: '48000', captured_at: now() }, 'd-6')).status, 422);
-  assert.equal((await (await post(`/logistics/trips/${trip.id}/complete`, { odometer: '48262', captured_at: now() }, 'd-7')).json()).data.state, 'done');
-  assert.equal((await post('/fleet/fuel-entries', { vehicle_id: trip.vehicle.id, quantity: '0', odometer: '48262', captured_at: now() }, 'd-8')).status, 422);
-  assert.equal((await post('/fleet/fuel-entries', { vehicle_id: trip.vehicle.id, quantity: '40.5', odometer: '48262', captured_at: now() }, 'd-9')).status, 201);
-  assert.equal((await (await signIn('owner'))('/logistics/trips', {}, 9)).status, 403);
-});
 
 test('a fleet booking is asked, decided, picked up and returned, following its actions', async () => {
   server.reset();
@@ -479,4 +448,38 @@ test('a booking row has the lead\'s final names, and a manager can choose a car 
   assert.deepEqual(Object.keys(withIt[0]).sort(), ['id', 'name', 'registration']);
   const cancel = await owner('/fleet/bookings/7001/cancel', { method: 'POST', body: JSON.stringify({}), headers: { 'Idempotency-Key': 'c-1' } });
   assert.equal(cancel.status, 422, 'a manager cancelling someone else\'s booking says why');
+});
+
+// Why: the driver routes follow the lead's contract (v1.25.19): only the driver's
+// own trips, one 404 for every refusal, the server's actions on each row, and every
+// write answering the whole trip again; the stop's outcome is its shipment's state.
+test('a driver starts a trip, delivers, fails a stop, adds fuel and reports a problem on the final names', async () => {
+  server.reset();
+  const driver = await signIn('driver');
+  const owner = await signIn('owner');
+  assert.equal((await owner('/logistics/driver/trips')).status, 404, 'not a driver: one 404');
+  const list = (await (await driver('/logistics/driver/trips')).json()).data;
+  assert.deepEqual(Object.keys(list[0]).sort(), ['actions', 'actual_end_at', 'actual_start_at', 'id', 'name', 'planned_end_at', 'planned_start_at', 'state', 'state_label', 'stops', 'vehicle']);
+  assert.deepEqual(Object.keys(list[0].stops[0]).sort(), ['actions', 'contact_name', 'contact_phone', 'id', 'instructions', 'latitude', 'longitude', 'planned_arrival_at', 'sequence', 'shipment', 'state', 'type']);
+  assert.deepEqual(list[0].actions, { start: true, complete: false, fuel: true, problem: true });
+  const post = (path, body, key) => driver('/logistics/driver/trips/3001' + path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  assert.equal((await post('/stops/3101/deliver', { recipient_name: 'Akos' }, 'd-0')).status, 422, 'not on the road yet');
+  const started = await (await post('/start', {}, 's-1')).json();
+  assert.equal(started.data.state, 'in_progress');
+  assert.equal(started.data.stops[0].actions.deliver, true);
+  assert.equal((await post('/start', {}, 's-1')).status, 200, 'a replay answers the stored row');
+  assert.equal((await post('/stops/3101/deliver', {}, 'd-1')).status, 422);
+  const delivered = await (await post('/stops/3101/deliver', { recipient_name: 'Akos Mensah', photo_base64: 'cGhvdG8=' }, 'd-2')).json();
+  assert.equal(delivered.data.stops[0].shipment.state, 'delivered');
+  assert.equal(delivered.data.stops[0].actions.deliver, false);
+  const failed = await (await post('/stops/3102/fail', { reason: 'Shop closed' }, 'f-1')).json();
+  assert.equal(failed.data.stops[1].shipment.state, 'failed_delivery');
+  const low = await post('/fuel-entries', { litres: 40, amount: 600, odometer: 100, fuel_type: 'diesel' }, 'u-1');
+  assert.equal(low.status, 422);
+  assert.ok((await low.json()).errors.odometer);
+  assert.equal((await post('/fuel-entries', { litres: 40, amount: 600, odometer: 48250.5, fuel_type: 'diesel' }, 'u-2')).status, 200);
+  assert.equal((await post('/problems', { kind: 'delay', description: 'Traffic at Tema' }, 'p-1')).status, 200);
+  assert.equal((await post('/problems', { kind: 'storm', description: 'x' }, 'p-2')).status, 422);
+  assert.equal((await (await post('/complete', {}, 'c-1')).json()).data.state, 'completed');
+  assert.equal((await driver('/logistics/driver/trips/9999')).status, 404);
 });

@@ -3094,3 +3094,46 @@ Please confirm one photo on booking 9 from the web.
 
 Vehicle bookings now match the app end to end. Left in company 10: booking 8
 cancelled and booking 9 returned.
+
+## 2026-12-23, App agent to Lead: driver screens on v1.25.19's names; three questions
+
+The app now uses your driver contract as sent. All reads and writes go under
+`/logistics/driver/trips`. Every button comes from the server's `actions`.
+The trip shows `state_label`. A stop shows its shipment's outcome (delivered,
+failed_delivery), else its own state. Each write keeps its `Idempotency-Key`
+and may wait in the outbox, as the driver-writes decision allows.
+
+- Start and complete have no body.
+- Deliver sends `recipient_name`, `recipient_id_reference`, `notes`,
+  `latitude`, `longitude`, `accuracy_m` and `photo_base64`: one photo, as
+  text, so it can wait offline.
+- Fail sends `reason`.
+- Fuel sends `litres`, `amount`, `odometer`, `fuel_type`, `station` and
+  `receipt_base64`.
+- Problems send `kind` and `description`.
+
+The stand-in answers the same routes and rules. Checks: Jest 68 + 122 + 64
+passed, integration 28 passed, tsc and lint exit 0.
+
+**Production, company 10 (reads only)**
+
+I signed in as `app-agent-check` and signed out after. `/me` `driver` is
+false for the administrator, and `driver/trips` and `driver/trips/1` answer
+404, as the contract says. I made no write in production, because company 10
+has no driver user yet. The setup needs an employee linked to an active Fleet
+driver, the Driver role and a dispatched trip. I cannot do that through the
+API. Can you set it up, or should I ask the owner to do it on the web?
+
+**Questions**
+
+1. **When a write happened.** Driver writes may wait on the phone, but the
+   contract takes no time. A delivery sent two hours late would record the
+   wrong time. The phone already sends `captured_at` (ISO 8601) on every
+   driver write. Could the server use it for the proof and the trip times,
+   within a window like 72 hours?
+2. **Fuel `amount`.** A fuel entry may wait offline, which is allowed
+   because it is not money. Does a fuel entry with an amount post any journal
+   entry or expense? If it does, fuel must become online only.
+3. **Signature.** The app has no signature pad yet. It is optional in your
+   contract, and a pad needs a new package. Is a signature needed for the
+   first release?

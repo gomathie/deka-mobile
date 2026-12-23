@@ -3,15 +3,31 @@ import * as Location from 'expo-location';
 
 import type { Tone } from '@/components/badge';
 
-import type { StopState, TripState } from './api';
+import type { Stop, TripState } from './api';
 import type { QueueItem, QueueKind } from './queue';
 
 /** The driver's writes that may wait on the phone (protected decision "Offline writes", unparked 2026-12-22). */
 export const DRIVER_KINDS: QueueKind[] = ['trip_start', 'trip_complete', 'delivery_proof', 'stop_problem', 'fuel_entry'];
 
 /** A state is said in words too (brand rule); the tone only backs it up. */
-export const tripStateTone = (state: TripState): Tone => (state === 'done' ? 'good' : state === 'started' ? 'waiting' : 'neutral');
-export const stopStateTone = (state: StopState): Tone => (state === 'delivered' ? 'good' : state === 'failed' ? 'problem' : 'neutral');
+export const tripStateTone = (state: TripState): Tone =>
+  state === 'completed' ? 'good' : state === 'in_progress' ? 'waiting' : state === 'cancelled' ? 'problem' : 'neutral';
+
+/**
+ * Where a stop stands, for its label. A delivery's outcome lives on its
+ * shipment (lead's contract, v1.25.19): delivered or failed there wins over
+ * the stop's own state (pending, arrived, departed, skipped).
+ */
+export type StopOutcome = 'delivered' | 'failed' | Stop['state'];
+export function stopOutcome(stop: Stop): StopOutcome {
+  if (stop.shipment?.state === 'delivered') return 'delivered';
+  if (stop.shipment?.state === 'failed_delivery') return 'failed';
+  return stop.state;
+}
+export const stopOutcomeTone = (outcome: StopOutcome): Tone => (outcome === 'delivered' ? 'good' : outcome === 'failed' ? 'problem' : 'neutral');
+
+/** The stop's name on a list: the customer, else whom to ask for, else its place. */
+export const stopTitle = (stop: Stop) => stop.shipment?.customer ?? stop.contact_name ?? stop.shipment?.destination ?? stop.shipment?.name ?? '';
 
 /**
  * A write for this path still waiting in the outbox. The saved trip is the
@@ -22,8 +38,8 @@ export function waitingFor(outbox: QueueItem[], path: string, kinds: QueueKind[]
   return outbox.find(item => item.path === path && kinds.includes(item.kind));
 }
 
-/** A reading as the driver typed it: digits with one optional decimal point or comma. */
-export function odometerValue(text: string) {
+/** A number as the driver typed it (a reading, litres, an amount): digits with one optional decimal point or comma. */
+export function numberValue(text: string) {
   const value = text.replace(/\s/g, '').replace(',', '.');
   return /^\d+(\.\d+)?$/.test(value) ? value : null;
 }
