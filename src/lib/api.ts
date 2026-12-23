@@ -396,6 +396,8 @@ export function createApi(session: Session) {
     booking: (id: number) => get<One<Booking>>(`/fleet/bookings/${id}`),
     // booking_id (managers): leave this booking out of the clash check, to choose a car for an approval (lead, 2026-12-22).
     freeVehicles: (from: string, until: string, bookingId?: number) => get<{ data: FreeVehicle[] }>('/fleet/vehicles/free' + query({ from, until, booking_id: bookingId })),
+    /** Proposed to the lead: v1.25.20 has no list of free drivers yet; the shape of vehicles/free. */
+    freeDrivers: (from: string, until: string, bookingId?: number) => get<{ data: Named[] }>('/fleet/drivers/free' + query({ from, until, booking_id: bookingId })),
     bookingOptions: () => get<One<BookingOptions>>('/fleet/booking-options'),
     requestBooking: (body: unknown, key: string) => session.request<One<Booking>>('/fleet/bookings', { body, key }),
     /** cancel, approve, refuse, reschedule (JSON) and check-out, check-in (multipart with photos). */
@@ -522,6 +524,8 @@ export type Booking = {
   id: number; state: BookingState; state_label: string; starts_at: string; ends_at: string;
   purpose: { value: string; label: string }; reason: string; destination: string | null; passengers: number | null; needs_driver: boolean;
   vehicle: { id: number; name: string; registration: string } | null; vehicle_type: Named | null;
+  /** The driver named at approval (v1.25.20), only on a booking that needs one. */
+  driver: Named | null;
   requester: Named; mine: boolean; decided_at: string | null; decision_note: string | null; created_at: string;
   checked_out_at: string | null; odometer_out: string | null; fuel_out: number | null;
   checked_in_at: string | null; odometer_in: string | null; fuel_in: number | null; damage_reported: boolean; return_note: string | null;

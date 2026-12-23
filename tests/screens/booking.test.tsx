@@ -10,7 +10,7 @@ const none = { cancel: false, check_out: false, check_in: false, approve: false,
 const row = (id: number, state: string, extra: object = {}) => ({
   id, state, state_label: state === 'in_use' ? 'In use' : state[0].toUpperCase() + state.slice(1), starts_at: '2026-12-22T09:00:00Z', ends_at: '2026-12-22T12:00:00Z',
   purpose: { value: 'bank', label: 'Bank' }, reason: 'Deposit (demo)', destination: null, passengers: null, needs_driver: false,
-  vehicle: { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24' }, vehicle_type: null, requester: { id: 3, name: 'Kofi Mensah' },
+  vehicle: { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24' }, vehicle_type: null, driver: null, requester: { id: 3, name: 'Kofi Mensah' },
   mine: true, created_at: '2026-12-21T10:00:00Z', decided_at: null, decision_note: null, checked_out_at: null, odometer_out: null, fuel_out: null,
   checked_in_at: null, odometer_in: null, fuel_in: null, damage_reported: false, return_note: null, actions: none, ...extra,
 });
@@ -29,12 +29,12 @@ jest.mock('@/hooks/use-list-back', () => ({ useListBack: () => undefined }));
 jest.mock('@/lib/booking', () => ({ ...jest.requireActual('@/lib/booking'), takeUploadPhoto: async () => ({ uri: 'file:///p.jpg', name: 'p.jpg', type: 'image/jpeg' }) }));
 jest.mock('@/state/app', () => ({
   useApp: () => ({
-    api: { bookings: jest.fn(), booking: jest.fn(), bookingOptions: jest.fn(), freeVehicles: jest.fn(), requestBooking: mockRequest, bookingAction: mockAction },
+    api: { bookings: jest.fn(), booking: jest.fn(), bookingOptions: jest.fn(), freeVehicles: jest.fn(), freeDrivers: jest.fn(), requestBooking: mockRequest, bookingAction: mockAction },
     access: mockAccess, online: true, newKey: () => 'k-1',
   }),
   useServerQuery: (key: string[]) => ({
     isPending: false,
-    data: { data: key[0] === 'booking-options' ? { data: options } : key[0] === 'booking' ? { data: mockBooking } : { data: key[0] === 'booking-free' ? [] : mockRows } },
+    data: { data: key[0] === 'booking-options' ? { data: options } : key[0] === 'booking' ? { data: mockBooking } : { data: key[0] === 'booking-free' ? [] : key[0] === 'booking-drivers' ? [{ id: 1, name: 'Kwame Driver (demo)' }] : mockRows } },
   }),
 }));
 
@@ -110,4 +110,23 @@ it('picks up the vehicle with the odometer, the fuel and a photo', async () => {
   const [id, action, body] = mockAction.mock.calls[0];
   expect([id, action]).toEqual([7002, 'check-out']);
   expect(body).toBeInstanceOf(FormData);
+});
+
+// Why: a booking that needs a driver can name one at approval (lead, v1.25.20); it is
+// optional, and a self-drive booking shows no driver choice. The detail names the driver.
+it('names a driver when approving a booking that needs one', async () => {
+  mockBooking = row(7001, 'requested', { actions: { ...none, approve: true } });
+  await render(<BookingScreen />);
+  await fireEvent.press(screen.getByText('Approve'));
+  expect(screen.queryByLabelText(/^Driver:/)).toBeNull();
+  mockBooking = row(7001, 'requested', { needs_driver: true, actions: { ...none, approve: true } });
+  await render(<BookingScreen />);
+  await fireEvent.press(screen.getByText('Approve'));
+  await fireEvent.press(screen.getByLabelText(/^Driver:/));
+  await fireEvent.press(screen.getByText('Kwame Driver (demo)'));
+  await confirm('Approve');
+  expect(mockAction).toHaveBeenCalledWith(7001, 'approve', expect.objectContaining({ vehicle_id: 52, driver_id: 1 }), 'k-1');
+  mockBooking = row(7001, 'approved', { needs_driver: true, driver: { id: 1, name: 'Kwame Driver (demo)' } });
+  await render(<BookingScreen />);
+  expect(screen.getByText('Driver: Kwame Driver (demo)')).toBeTruthy();
 });

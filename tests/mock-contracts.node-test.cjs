@@ -483,3 +483,28 @@ test('a driver starts a trip, delivers, fails a stop, adds fuel and reports a pr
   assert.equal((await (await post('/complete', {}, 'c-1')).json()).data.state, 'completed');
   assert.equal((await driver('/logistics/driver/trips/9999')).status, 404);
 });
+
+// Why: v1.25.20 lets an approval name a driver, only on a booking that needs one, an
+// active driver who is free then; every booking row carries `driver`. Free drivers
+// are a proposed list in the shape of vehicles/free.
+test('an approval names a free, active driver only when the booking needs one', async () => {
+  server.reset();
+  const office = await signIn('office');
+  const owner = await signIn('owner');
+  const post = (call, path, body, key) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  const from = new Date(Date.now() + 26 * 3600e3).toISOString(), until = new Date(Date.now() + 29 * 3600e3).toISOString();
+  const asked = await post(office, '/fleet/bookings', { starts_at: from, ends_at: until, purpose: 'delivery', reason: 'Samples (demo)', needs_driver: true, vehicle_id: 51 }, 'b-1');
+  assert.equal(asked.status, 201);
+  const id = (await asked.json()).data.id;
+  const free = (await (await owner(`/fleet/drivers/free?from=${from}&until=${until}&booking_id=${id}`)).json()).data;
+  assert.deepEqual(free.map(d => d.id), [1, 2], 'inactive drivers are left out');
+  assert.deepEqual(Object.keys(free[0]).sort(), ['id', 'name']);
+  assert.equal((await post(owner, `/fleet/bookings/7001/approve`, { vehicle_id: 51, driver_id: 1 }, 'a-0')).status, 422, 'self-drive takes no driver');
+  assert.equal((await post(owner, `/fleet/bookings/${id}/approve`, { vehicle_id: 51, driver_id: 3 }, 'a-1')).status, 422, 'inactive driver');
+  const approved = await (await post(owner, `/fleet/bookings/${id}/approve`, { vehicle_id: 51, driver_id: 1 }, 'a-2')).json();
+  assert.deepEqual(approved.data.driver, { id: 1, name: 'Kwame Driver (demo)' });
+  const after = (await (await owner(`/fleet/drivers/free?from=${from}&until=${until}`)).json()).data;
+  assert.deepEqual(after.map(d => d.id), [2], 'a driver on an overlapping booking is not free');
+  const self = (await (await office('/fleet/bookings/7002')).json()).data;
+  assert.equal(self.driver, null);
+});

@@ -46,6 +46,8 @@ export default function BookingScreen() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [vehicle, setVehicle] = useState<string>();
   const [picking, setPicking] = useState(false);
+  const [driver, setDriver] = useState<string>();
+  const [pickingDriver, setPickingDriver] = useState(false);
   const [day, setDay] = useState<'0' | '1' | '2'>('0');
   const [from, setFrom] = useState('');
   const [until, setUntil] = useState('');
@@ -55,6 +57,11 @@ export default function BookingScreen() {
   const key = useRef(newKey());
   const free = useServerQuery(['booking-free', booking?.starts_at ?? '', booking?.ends_at ?? '', String(booking?.id ?? '')], () => api.freeVehicles(booking!.starts_at, booking!.ends_at, booking!.id), {
     enabled: asking === 'approve' && booking !== undefined && online,
+  });
+
+  // A driver is named only on a booking that needs one (lead, v1.25.20); the server checks again.
+  const drivers = useServerQuery(['booking-drivers', booking?.starts_at ?? '', booking?.ends_at ?? '', String(booking?.id ?? '')], () => api.freeDrivers(booking!.starts_at, booking!.ends_at, booking!.id), {
+    enabled: asking === 'approve' && booking?.needs_driver === true && online,
   });
 
   if (query.isPending) return <Screen header={<Header back={t('booking.title')} />}><LoadingView /></Screen>;
@@ -68,6 +75,7 @@ export default function BookingScreen() {
     setDamage('no');
     setPhotos([]);
     setVehicle(undefined);
+    setDriver(undefined);
     setFrom('');
     setUntil('');
     setMissing({});
@@ -85,7 +93,7 @@ export default function BookingScreen() {
     if (action === 'approve') {
       const chosen = vehicle ? Number(vehicle) : b.vehicle?.id;
       setMissing({ vehicle: !chosen });
-      return chosen ? { vehicle_id: chosen, note: note.trim() || undefined } : null;
+      return chosen ? { vehicle_id: chosen, driver_id: b.needs_driver && driver ? Number(driver) : undefined, note: note.trim() || undefined } : null;
     }
     if (action === 'reschedule') {
       const startsAt = windowTime(Number(day), from);
@@ -125,7 +133,7 @@ export default function BookingScreen() {
     }
   }
 
-  const fields = ['reason', 'note', 'vehicle_id', 'starts_at', 'ends_at', 'odometer', 'fuel', 'photos'];
+  const fields = ['reason', 'note', 'vehicle_id', 'driver_id', 'starts_at', 'ends_at', 'odometer', 'fuel', 'photos'];
   const problem = error && !fields.some(name => fieldError(error, name)) ? errorText(t, error) : undefined;
   const a = booking.actions;
   const when = t('booking.window', { from: `${formatDay(booking.starts_at, lang)} ${formatTime(booking.starts_at, lang)}`, until: `${formatDay(booking.ends_at, lang)} ${formatTime(booking.ends_at, lang)}` });
@@ -163,7 +171,7 @@ export default function BookingScreen() {
         <ListRow icon="briefcase-outline" title={booking.purpose.label} subtitle={booking.reason} />
         {booking.destination ? <ListRow icon="location-outline" title={booking.destination} /> : null}
         {booking.passengers ? <ListRow icon="people-outline" title={t('booking.passengersCount', { n: booking.passengers })} /> : null}
-        {booking.needs_driver ? <ListRow icon="person-outline" title={t('booking.withDriver')} /> : null}
+        {booking.needs_driver ? <ListRow icon="person-outline" title={booking.driver ? t('booking.driverNamed', { name: booking.driver.name }) : t('booking.withDriver')} /> : null}
         <ListRow icon="person-circle-outline" title={t('booking.askedBy', { name: booking.requester.name })} />
         {booking.decided_at ? (
           <ListRow icon="checkmark-done-outline" title={t('booking.decidedOn', { day: formatDay(booking.decided_at, lang) })} subtitle={booking.decision_note ?? undefined} />
@@ -194,6 +202,12 @@ export default function BookingScreen() {
             options={(free.data?.data.data ?? []).map(v => ({ value: String(v.id), label: `${v.name} · ${v.registration}` }))}
             value={vehicle} onChange={value => { setVehicle(value); setMissing({}); }} open={picking} setOpen={setPicking}
             error={missing.vehicle ? t('booking.vehicleMissing') : fieldError(error, 'vehicle_id')} />
+        ) : null}
+        {asking === 'approve' && booking.needs_driver ? (
+          <PickerField label={t('booking.driver')} icon="person-outline" placeholder={t('booking.driverNone')}
+            options={(drivers.data?.data.data ?? []).map(d => ({ value: String(d.id), label: d.name }))}
+            value={driver} onChange={setDriver} open={pickingDriver} setOpen={setPickingDriver}
+            error={fieldError(error, 'driver_id')} />
         ) : null}
         {asking === 'reschedule' ? (
           <>

@@ -207,6 +207,8 @@ function seed() {
     tripProblems: [],
     fuelEntries: [],
     // Fleet booking (company 7). Made-up cars; Kofi (office) books, Ama (owner) reviews.
+    // Fleet drivers for a booking with a driver (lead, v1.25.20): no login needed.
+    fleetDrivers: [{ id: 1, name: 'Kwame Driver (demo)', active: true }, { id: 2, name: 'Esi Driver (demo)', active: true }, { id: 3, name: 'Old Driver (demo)', active: false }],
     fleetVehicles: [
       { id: 51, name: 'Toyota Corolla', registration: 'GR 2231-22', type: { id: 1, name: 'Saloon' }, seats: 4, last_odometer: '61200.0' },
       { id: 52, name: 'Toyota Hilux', registration: 'GT 1190-24', type: { id: 2, name: 'Pick-up' }, seats: 2, last_odometer: '38800.0' },
@@ -1028,7 +1030,7 @@ function createMockServer(options = {}) {
       const opensAt = b => Date.parse(b.starts_at) - 60 * 60 * 1000;
       // The lead's final row (2026-12-22 evening): purpose as {value,label}, `mine`, no decided_by.
       const view = ({ decided_by, purpose, ...b }) => ({
-        ...b, state_label: LABELS[b.state], purpose: { value: purpose, label: PURPOSES[purpose] || purpose }, mine: mine(b), created_at: b.created_at || b.starts_at,
+        ...b, driver: b.driver || null, state_label: LABELS[b.state], purpose: { value: purpose, label: PURPOSES[purpose] || purpose }, mine: mine(b), created_at: b.created_at || b.starts_at,
         actions: {
           cancel: (mine(b) || reviewer) && ['requested', 'approved'].includes(b.state),
           check_out: mine(b) && b.state === 'approved' && Date.now() >= opensAt(b),
@@ -1039,6 +1041,7 @@ function createMockServer(options = {}) {
         },
       });
       const clash = (v, from, until, except) => data.bookings.some(b => b.id !== except && b.vehicle && b.vehicle.id === v.id && ['approved', 'in_use'].includes(b.state) && Date.parse(b.starts_at) < until && Date.parse(b.ends_at) > from);
+      const driverBusy = (d, from, until, except) => data.bookings.some(b => b.id !== except && b.driver && b.driver.id === d.id && ['approved', 'in_use'].includes(b.state) && Date.parse(b.starts_at) < until && Date.parse(b.ends_at) > from);
       const windowError = (from, until) => (!Number.isFinite(from) || !Number.isFinite(until) ? 'Choose when you need it.' : until <= from ? 'The end must be after the start.' : null);
       const bookingId = path.match(/^\/fleet\/bookings\/(\d+)/);
       const booking = bookingId ? data.bookings.find(b => b.id === Number(bookingId[1])) : null;
@@ -1053,6 +1056,15 @@ function createMockServer(options = {}) {
         // booking_id (managers): leave that booking out, to choose a car for its approval.
         const except = reviewer && q('booking_id') ? Number(q('booking_id')) : undefined;
         return send(200, { data: data.fleetVehicles.filter(v => !clash(v, from, until, except)).map(({ id, name, registration }) => ({ id, name, registration })) });
+      }
+      // Proposed to the lead (v1.25.20 has no list yet): free drivers, the shape of vehicles/free.
+      if (req.method === 'GET' && path === '/fleet/drivers/free') {
+        if (!reviewer) return forbid();
+        const from = Date.parse(q('from') || ''), until = Date.parse(q('until') || '');
+        const problem = windowError(from, until);
+        if (problem) return invalid('from', problem);
+        const except = q('booking_id') ? Number(q('booking_id')) : undefined;
+        return send(200, { data: data.fleetDrivers.filter(d => d.active && !driverBusy(d, from, until, except)).map(({ id, name }) => ({ id, name })) });
       }
       if (req.method === 'GET' && path === '/fleet/bookings') {
         if (!q('filter[mine]') && !reviewer) return forbid();
@@ -1095,7 +1107,16 @@ function createMockServer(options = {}) {
             const vehicle = body.vehicle_id ? data.fleetVehicles.find(v => v.id === body.vehicle_id) : booking.vehicle && data.fleetVehicles.find(v => v.id === booking.vehicle.id);
             if (!vehicle) return capture(422, { message: 'Choose the vehicle to give.', errors: { vehicle_id: ['Choose the vehicle.'] } });
             if (clash(vehicle, Date.parse(booking.starts_at), Date.parse(booking.ends_at), booking.id)) return capture(422, { message: 'This vehicle is not free then.', errors: { vehicle_id: ['Not free then.'] } });
-            Object.assign(booking, { state: 'approved', vehicle: { id: vehicle.id, name: vehicle.name, registration: vehicle.registration }, decision_note: body.note || null, ...decided });
+            let driver = null;
+            if (body.driver_id !== undefined && body.driver_id !== null) {
+              const found = data.fleetDrivers.find(d => d.id === Number(body.driver_id));
+              const refuse = message => capture(422, { message, errors: { driver_id: [message] } });
+              if (!booking.needs_driver) return refuse('This booking is self-drive; it takes no driver.');
+              if (!found || !found.active) return refuse('Choose an active driver of this company.');
+              if (driverBusy(found, Date.parse(booking.starts_at), Date.parse(booking.ends_at), booking.id)) return refuse('This driver is busy then.');
+              driver = { id: found.id, name: found.name };
+            }
+            Object.assign(booking, { state: 'approved', driver, vehicle: { id: vehicle.id, name: vehicle.name, registration: vehicle.registration }, decision_note: body.note || null, ...decided });
           }
           if (action === 'refuse') {
             if (!String(body.reason || '').trim()) return capture(422, { message: 'Say why.', errors: { reason: ['Say why.'] } });

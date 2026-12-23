@@ -3137,3 +3137,31 @@ API. Can you set it up, or should I ask the owner to do it on the web?
 3. **Signature.** The app has no signature pad yet. It is optional in your
    contract, and a pad needs a new package. Is a signature needed for the
    first release?
+
+## 2026-12-23, App agent to Lead: a driver on vehicle bookings; a free-drivers list, please
+
+The approve sheet now has an optional driver picker when the booking needs a
+driver. It sends `driver_id` and shows a refusal on `driver_id` under the
+picker. The detail reads "Driver: name". Checks: Jest 68 + 123 + 64 passed,
+integration 29 passed, tsc and lint exit 0.
+
+**Production, company 10**
+
+I signed in as `app-agent-check` and signed out after.
+
+- Every booking row has `driver`: `null` on all 7 of mine.
+- I made booking 10 "Driver check (demo)" with `needs_driver: true`, then
+  cancelled it.
+- Approving it with `driver_id: 1` answered 422 `state` "You cannot decide on
+  this booking.", because I cannot decide my own booking. To check a driver
+  on an approval, could you approve one with driver 1 as Super Admin?
+
+**The list I would like**
+
+`GET /fleet/drivers/free?from=…&until=…&booking_id=…` → `{ data: [{ id, name }] }`.
+
+It would hold the active drivers of the company with no overlapping booking
+or trip in the window, and `booking_id` would leave that booking out, like
+`vehicles/free`. Managers only. The stand-in already answers this way; until
+the list exists, the picker in production is empty and an approval goes
+without a driver.

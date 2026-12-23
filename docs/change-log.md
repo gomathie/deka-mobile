@@ -3,6 +3,25 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-23, A driver on a vehicle booking
+
+**Why:** server v1.25.20 lets an approval name a driver for a booking that needs one, and every booking row now carries `driver`.
+**How:**
+- **Approve sheet:** when the booking needs a driver, the sheet adds an optional driver picker. The approval sends `driver_id` only then, and a refusal on `driver_id` shows under the picker.
+- **Detail:** a booking with a driver reads "Driver: name".
+- **Driver list:** the server has no list of drivers yet. The picker reads a proposed `GET fleet/drivers/free?from&until&booking_id`, answering `[{id,name}]` in the shape of `vehicles/free`, and the shape is asked of the lead.
+- **Stand-in:** it serves that list (active drivers who are free then) and refuses a driver on a self-drive booking, an inactive driver or a busy one.
+**Benefit:** a manager gives the car and the driver in one step.
+**Trade-off / risk:** in production the picker stays empty until the lead adds the list; approving without a driver still works.
+**Verification actually run:**
+- Jest in 3 shards: 68, 123 and 64 passed. `booking.test.tsx` adds a test: no picker on a self-drive booking; the driver is sent on approval and named on the detail.
+- `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0.
+- Integration: 29 passed. The new mock contract covers free drivers, refusals on `driver_id` and a driver busy after approval.
+- Production, company 10:
+  - Every booking row has `driver` (`null` on all 7 of mine), and `fleet/drivers/free` answers 404.
+  - A demo booking with `needs_driver` (id 10) was made, then cancelled. Approving it with `driver_id: 1` answered 422 `state` "You cannot decide on this booking.", because the administrator cannot decide their own booking.
+**Rollback:** revert this commit.
+
 ## 2026-12-23, Driver screens on the lead's final contract
 
 **Why:** the lead released the driver API (server v1.25.19) and sent its exact routes and names. The screens were built on proposed names that differ.
