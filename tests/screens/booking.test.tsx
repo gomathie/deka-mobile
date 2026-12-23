@@ -130,3 +130,23 @@ it('names a driver when approving a booking that needs one', async () => {
   await render(<BookingScreen />);
   expect(screen.getByText('Driver: Kwame Driver (demo)')).toBeTruthy();
 });
+
+// Why: a manager may change or clear the driver of an approved booking that needs one
+// (lead, v1.25.21); "No driver" is sent as null. A self-drive booking offers no change.
+it('changes or clears the driver of an approved booking', async () => {
+  mockBooking = row(7002, 'approved', { actions: { ...none, reschedule: true } });
+  await render(<BookingScreen />);
+  expect(screen.queryByText('Change the driver')).toBeNull();
+  mockBooking = row(7002, 'approved', { needs_driver: true, driver: { id: 2, name: 'Esi Driver (demo)' }, actions: { ...none, reschedule: true } });
+  await render(<BookingScreen />);
+  await fireEvent.press(screen.getByText('Change the driver'));
+  await fireEvent.press(screen.getByLabelText(/^Driver:/));
+  await fireEvent.press(screen.getByText('Kwame Driver (demo)'));
+  await confirm('Save the driver');
+  expect(mockAction).toHaveBeenLastCalledWith(7002, 'driver', { driver_id: 1 }, 'k-1');
+  await fireEvent.press(screen.getByText('Change the driver'));
+  await fireEvent.press(screen.getByLabelText(/^Driver:/));
+  await fireEvent.press(screen.getByText('No driver'));
+  await confirm('Save the driver');
+  expect(mockAction).toHaveBeenLastCalledWith(7002, 'driver', { driver_id: null }, 'k-1');
+});

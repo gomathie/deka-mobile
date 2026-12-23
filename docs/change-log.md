@@ -3,6 +3,25 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-23, Change the driver of a vehicle booking
+
+**Why:** server v1.25.21 (on develop, not yet live) adds `POST fleet/bookings/{id}/driver` and the free-drivers list in the shape the app proposed.
+**How:**
+- **Button:** an approved booking that needs a driver shows "Change the driver" to a manager who may move the booking.
+- **Sheet:** the picker starts on the current driver and offers "No driver", which is sent as `null`.
+- **Who sees it:** the row has no action for this, so the button follows `reschedule`; the server decides again.
+- **Stand-in:** it answers the route with the lead's rules: managers only, never on their own booking, only for a booking that needs a driver and is still requested or approved, and a replay answers the first result.
+**Benefit:** a manager can swap or remove a driver without cancelling the booking.
+**Trade-off / risk:**
+- The button may show where the server then refuses, for example on a manager's own booking; the refusal is shown.
+- Not live yet.
+**Verification actually run:**
+- Jest in 3 shards: 68, 124 and 64 passed. `booking.test.tsx` adds a test: no button on a self-drive booking, then change a driver, then clear it to `null`.
+- `npx tsc --noEmit`: exit 0. `npx expo lint`: exit 0.
+- Integration: 30 passed. The new mock contract covers change and clear, the booker refused, self-drive refused, and a replay.
+- Not run: production (v1.25.21 is not live).
+**Rollback:** revert this commit.
+
 ## 2026-12-23, A driver on a vehicle booking
 
 **Why:** server v1.25.20 lets an approval name a driver for a booking that needs one, and every booking row now carries `driver`.

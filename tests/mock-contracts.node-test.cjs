@@ -508,3 +508,23 @@ test('an approval names a free, active driver only when the booking needs one', 
   const self = (await (await office('/fleet/bookings/7002')).json()).data;
   assert.equal(self.driver, null);
 });
+
+// Why: v1.25.21 lets a manager change or clear the driver of a booking that needs one,
+// while it is requested or approved; a self-drive booking takes none, and a replay
+// with the same key answers the first result.
+test('a manager changes and clears the driver of a booking that needs one', async () => {
+  server.reset();
+  const office = await signIn('office');
+  const owner = await signIn('owner');
+  const post = (call, path, body, key) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  const from = new Date(Date.now() + 26 * 3600e3).toISOString(), until = new Date(Date.now() + 29 * 3600e3).toISOString();
+  const id = (await (await post(office, '/fleet/bookings', { starts_at: from, ends_at: until, purpose: 'delivery', reason: 'Samples (demo)', needs_driver: true, vehicle_id: 51 }, 'b-1')).json()).data.id;
+  assert.ok((await post(owner, `/fleet/bookings/${id}/approve`, { vehicle_id: 51 }, 'a-1')).ok);
+  assert.equal((await post(office, `/fleet/bookings/${id}/driver`, { driver_id: 1 }, 'd-0')).status, 422, 'the booker does not decide');
+  assert.equal((await post(owner, '/fleet/bookings/7002/driver', { driver_id: 1 }, 'd-1')).status, 422, 'self-drive');
+  const set = await (await post(owner, `/fleet/bookings/${id}/driver`, { driver_id: 2 }, 'd-2')).json();
+  assert.deepEqual(set.data.driver, { id: 2, name: 'Esi Driver (demo)' });
+  assert.equal((await post(owner, `/fleet/bookings/${id}/driver`, { driver_id: 2 }, 'd-2')).status, 200, 'a replay answers the first result');
+  const cleared = await (await post(owner, `/fleet/bookings/${id}/driver`, { driver_id: null }, 'd-3')).json();
+  assert.equal(cleared.data.driver, null);
+});

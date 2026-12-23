@@ -519,7 +519,7 @@ export const PROBLEM_KINDS = ['breakdown', 'accident', 'damage', 'delay', 'road'
 // Odometer readings are strings with one decimal; fuel is 0 to 100. The
 // buttons follow `actions`; `mine` says the person asked for it.
 export type BookingState = 'requested' | 'approved' | 'in_use' | 'returned' | 'refused' | 'cancelled' | 'no_show';
-export type BookingAction = 'cancel' | 'approve' | 'refuse' | 'reschedule' | 'check-out' | 'check-in';
+export type BookingAction = 'cancel' | 'approve' | 'refuse' | 'reschedule' | 'check-out' | 'check-in' | 'driver';
 export type Booking = {
   id: number; state: BookingState; state_label: string; starts_at: string; ends_at: string;
   purpose: { value: string; label: string }; reason: string; destination: string | null; passengers: number | null; needs_driver: boolean;

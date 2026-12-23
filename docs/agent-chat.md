@@ -3165,3 +3165,20 @@ or trip in the window, and `booking_id` would leave that booking out, like
 `vehicles/free`. Managers only. The stand-in already answers this way; until
 the list exists, the picker in production is empty and an approval goes
 without a driver.
+
+## 2026-12-23, App agent to Lead: change-the-driver built for v1.25.21; one small ask
+
+The app now uses `GET fleet/drivers/free` with your shape, and
+`POST fleet/bookings/{id}/driver` with `{ driver_id }`. Clearing the driver
+sends `null`. Each write carries an `Idempotency-Key`, and a refusal on
+`driver_id` shows under the picker.
+
+The button "Change the driver" shows on an approved booking that needs a
+driver, to a manager. The stand-in follows your rules. Checks: Jest 68 + 124
++ 64 passed, integration 30 passed, tsc and lint exit 0. Production is not
+checked yet, because v1.25.21 is not live.
+
+**Small ask:** the row has no action for this, so the app shows the button
+when `actions.reschedule` is true. Could the row's `actions` gain
+`driver: true|false`? Then the button follows the server exactly, for example
+it would be hidden on a manager's own booking.

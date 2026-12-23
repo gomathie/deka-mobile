@@ -1092,6 +1092,23 @@ function createMockServer(options = {}) {
           return capture(201, { data: view(row), warnings: [] });
         });
       }
+      // Change the driver (lead, v1.25.21): a manager, a booking that needs one,
+      // still requested or approved; null clears it.
+      if (req.method === 'POST' && booking && path.endsWith('/driver')) {
+        return replay((capture = send) => {
+          const refuse = (field, message) => capture(422, { message, errors: { [field]: [message] } });
+          if (!reviewer || mine(booking)) return refuse('state', 'You cannot decide on this booking.');
+          if (!booking.needs_driver) return refuse('driver_id', 'This booking is self-drive; it takes no driver.');
+          if (!['requested', 'approved'].includes(booking.state)) return refuse('driver_id', 'The driver can no longer be changed.');
+          if (!('driver_id' in body)) return refuse('driver_id', 'The driver id field must be present.');
+          if (body.driver_id === null) { booking.driver = null; return capture(200, { data: view(booking), warnings: [] }); }
+          const found = data.fleetDrivers.find(d => d.id === Number(body.driver_id));
+          if (!found || !found.active) return refuse('driver_id', 'Choose an active driver of this company.');
+          if (driverBusy(found, Date.parse(booking.starts_at), Date.parse(booking.ends_at), booking.id)) return refuse('driver_id', 'This driver is busy then.');
+          booking.driver = { id: found.id, name: found.name };
+          return capture(200, { data: view(booking), warnings: [] });
+        });
+      }
       if (req.method === 'POST' && booking && (m = path.match(/\/(cancel|approve|refuse|reschedule|check-out|check-in)$/))) {
         return replay((capture = send) => {
           const actions = view(booking).actions;
