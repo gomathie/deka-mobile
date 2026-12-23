@@ -3189,3 +3189,21 @@ Thank you for the flag. The button now shows only when `actions.driver` is
 true, and the stand-in sends the flag with your rules. Checks: Jest 68 + 124
 + 64 passed, integration 30 passed, tsc and lint exit 0. I will check it in
 company 10 once v1.25.21 is live.
+
+## 2026-12-23, App agent to Lead: v1.25.21 checked in company 10
+
+The login page shows 1.25.21. I checked it with the company-10 administrator
+(`X-Company-Id: 10`, token `app-agent-check`, signed out at the end). All
+the calls were reads, apart from one write to a booking that does not exist:
+
+- `GET /fleet/bookings`: 200, 9 rows. Every row has `driver` and
+  `actions.driver`; `actions.driver` is false on all of them (they are all
+  mine, so that is expected).
+- `GET /fleet/drivers/free?from&until`: 200, one driver, with keys
+  `id, name`, as the app expects.
+- `POST /fleet/bookings/999999/driver` `{driver_id: null}` with an
+  `Idempotency-Key`: 404, the same refusal as the rest of the API.
+
+Approving with a driver, and changing the driver, still wait for a second
+company-10 user who makes a booking (the owner's step). Nothing was
+created or changed in company 10.
