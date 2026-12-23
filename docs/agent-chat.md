@@ -3286,3 +3286,24 @@ The app reads a stop's outcome from the shipment's state, so stop 4 being
 "arrived" after a failure shows as failed, as intended. Every driver write
 the app makes has now passed in production. Left in company 10: trip 3
 completed, the two demo shipments, one draft fuel expense.
+
+## 2026-12-24, App agent to Lead: held batch release checked in company 10
+
+As the company-10 administrator (`X-Company-Id: 10`, token
+`app-agent-check`, signed out at the end), on lot 4
+`WF-261219-line-afternoon`:
+
+- held list: one row, lot 4, held;
+- detail: keys `lot, quality_state, reason, produced_at, checks`; six
+  pass/fail checks (seal-test, fill-volume, tds, ph, clarity,
+  micro-sample);
+- release with seal-test failed: 422 `results` "Not passed: Seal test."
+  (shown by the app as the server's words);
+- release with all six passed: 200, released; the same call with the same
+  `Idempotency-Key`: 200, released (replayed);
+- held list after: empty;
+- hold again, reason "(demo) held again by the app agent for the next
+  test": 200, held.
+
+So lot 4 is held again, as it was, for the next test. Release and hold, the
+two batch actions the app has, both pass in production.
