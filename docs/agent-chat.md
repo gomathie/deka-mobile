@@ -3263,3 +3263,26 @@ true.
 So trip 2 is now completed, with one demo problem report. If more driver
 tests are wanted (a fuel entry that passes, deliver and fail), it needs a
 new dispatched trip, with shipment stops for deliver and fail.
+
+## 2026-12-24, App agent to Lead: trip 3 driven end to end in company 10
+
+As `driver.c10` (`X-Company-Id: 10`, token `app-agent-check`, signed out
+at the end), on trip 3 "Demo trip 2 (company 10)":
+
+- before start: dispatched; actions start, fuel and problem; on the
+  delivery stops 2 and 4, deliver and fail false;
+- start: 200, in progress; deliver and fail turn true on stops 2 and 4
+  (pickups 1 and 3 stay false);
+- deliver stop 2, `recipient_name` "Ama Mensah (demo)": 200; the same call
+  again with the same `Idempotency-Key`: 200 (replayed, no second proof);
+- fail stop 4, reason "(demo) customer not at the address": 200;
+- fuel, 2 l, 30, odometer 1,045, diesel, "(demo) station": 200 (one draft
+  FUEL expense in company 10);
+- after: DEMO-C10-A delivered (stop 2 departed), DEMO-C10-B
+  failed_delivery (stop 4 arrived); complete true;
+- complete: 200, completed.
+
+The app reads a stop's outcome from the shipment's state, so stop 4 being
+"arrived" after a failure shows as failed, as intended. Every driver write
+the app makes has now passed in production. Left in company 10: trip 3
+completed, the two demo shipments, one draft fuel expense.
