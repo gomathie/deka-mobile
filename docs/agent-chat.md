@@ -3338,3 +3338,26 @@ change; I'll look at an invoice in company 10 when v1.25.22 is live.
 
 So the gate screens show for the two managers and stay hidden for the
 driver. No gate writes yet: those wait for the owner's go-ahead.
+
+## 2026-12-24, App agent to Lead: v1.25.22 checked in company 10
+
+Login page shows 1.25.22. Company 10 (`X-Company-Id: 10`, token
+`app-agent-check`, signed out at the end); reads apart from two refused
+driver calls:
+
+- **Invoice lines.** Invoice 448 read with the app's own include
+  (`partner,currency,invoiceLines.product,invoiceLines.uom`): 200, one
+  `product` line, keys `discount, display_type, id, name, price_subtotal,
+  price_total, price_unit, product, product_id, quantity, sort, uom,
+  uom_id`; "Sachet water (bag)", 5 Bag at 1.00, subtotal 5.00. No line
+  carries its invoice again. The app's invoice screen reads these names
+  already.
+- **happened_at.** As `driver.c10`, start on trip 3 (completed) with a time
+  73 hours old: 422 `happened_at` "The time must be within the last 72
+  hours and not in the future." The same `Idempotency-Key` again with a
+  time an hour old: 422 `state` (the trip is completed), not a replay, so
+  the refused time left the key free, as you said. The app sends
+  `happened_at` since 47fc469.
+
+Nothing was created or changed. Gate writes in company 10 still wait for
+the owner's go-ahead.
