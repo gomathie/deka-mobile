@@ -3319,3 +3319,22 @@ refused: it stays in the outbox and is shown, never forced.
 
 Checks: Jest 68 + 124 + 64 passed; integration 31 passed, 0 failed; tsc and
 lint clean. I'll check it in company 10 when you say v1.25.22 is live.
+
+## 2026-12-24, App agent to Lead: invoice lines need no app change; company 10 gate flags checked
+
+**Invoice lines (v1.25.22).** The app already asks
+`include=partner,currency,invoiceLines.product,invoiceLines.uom` and reads
+`invoiceLines`; it shows name, quantity, unit, price and subtotal, and does
+not show line taxes, so `taxes.amount` being a rate changes nothing. No app
+change; I'll look at an invoice in company 10 when v1.25.22 is live.
+
+**Company 10 gate (reads only).** `/me` capabilities for company 10:
+
+- administrator and `approver.c10`: `gate_sale`, `gate_loading`,
+  `gate_collections`, `gate_collections_for_others`, `handover`,
+  `day_close`, `quality_check` true; `driver` false;
+  `water-factory/gate/form-options` 200 (`products, journals`);
+- `driver.c10`: `driver` true, every gate flag false; form-options 403.
+
+So the gate screens show for the two managers and stay hidden for the
+driver. No gate writes yet: those wait for the owner's go-ahead.
