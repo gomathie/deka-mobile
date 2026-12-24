@@ -1200,6 +1200,12 @@ function createMockServer(options = {}) {
           if (!trip) return capture(404, { message: 'Not found.' });
           const fail = (field, message) => { const r = refuse(field, message); return capture(r.status, r.body); };
           const action = m[4] || m[2];
+          // The phone's own time (lead, v1.25.22): 72 hours back to 5 minutes ahead, else 422.
+          if (body.happened_at != null) {
+            const at = Date.parse(body.happened_at);
+            if (Number.isNaN(at)) return fail('happened_at', 'That is not a valid date and time.');
+            if (at > Date.now() + 5 * 60e3 || at < Date.now() - 72 * 3600e3) return fail('happened_at', 'The time must be within the last 72 hours and not in the future.');
+          }
           if (action === 'start') {
             if (trip.state !== 'dispatched') return fail('state', 'Only a dispatched trip can be started.');
             Object.assign(trip, { state: 'in_progress', actual_start_at: new Date().toISOString() });

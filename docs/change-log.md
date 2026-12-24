@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-24, Driver writes send happened_at
+
+**Why:** the lead added `happened_at` to every driver write (dekaerp 9648d2ec1, for v1.25.22): the phone's own time, accepted from 72 hours back to 5 minutes ahead, otherwise 422. The app sent the time as `captured_at`, which the server ignored.
+**How:** trip start and complete, deliver, fail, fuel and problem reports send `happened_at` (set when the person saves, so a write kept offline keeps its own time). The stand-in checks the same window.
+**Benefit:** a delivery or fuel entry sent later carries when it happened, not when the phone found a connection.
+**Trade-off / risk:** a write kept offline more than 72 hours is refused; it stays in the outbox and is shown, never forced (protected decision, offline writes). Not live until v1.25.22.
+**Verification actually run:** Jest 68 + 124 + 64 passed (3 shards); integration 31 passed, 0 failed (new: a time 73 hours old and one an hour ahead give 422, two hours old passes); `tsc --noEmit` exit 0; `expo lint` exit 0.
+
 ## 2026-12-24, Expo SDK 58 patch updates
 
 **Why:** the EAS build's `expo doctor` step failed one check: seven packages were a patch behind what SDK 58 expects.

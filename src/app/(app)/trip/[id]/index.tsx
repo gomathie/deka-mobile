@@ -62,9 +62,10 @@ export default function TripScreen() {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: asking === 'start' ? 'trip_start' : 'trip_complete',
         path: asking === 'start' ? api.tripStartPath(trip.id) : api.tripCompletePath(trip.id),
-        // The contract has no body; the time it happened is sent for the
-        // record of a late replay, and asked of the lead (agent-chat 2026-12-23).
-        body: { captured_at: new Date().toISOString() },
+        // When it happened on the phone (lead, v1.25.22: `happened_at` on
+        // every driver write), so a write kept offline keeps its own time.
+        // The server refuses a time over 72 hours old: kept and shown.
+        body: { happened_at: new Date().toISOString() },
         label: `${trip.name} · ${asking === 'start' ? t('driver.start') : t('driver.finish')}`,
         key: key.current,
       });

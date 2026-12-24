@@ -83,7 +83,7 @@ export default function StopScreen() {
           accuracy_m: place?.accuracy_m ?? null,
           // Text, not a file: the outbox keeps one kind of body (lead: either is accepted).
           photo_base64: photo ?? undefined,
-          captured_at: new Date().toISOString(),
+          happened_at: new Date().toISOString(),
         },
         label: `${title} · ${t('driver.stopStates.delivered')}`,
         key: deliverKey.current,
@@ -107,7 +107,7 @@ export default function StopScreen() {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: 'stop_problem',
         path: api.stopFailPath(trip.id, stop.id),
-        body: { reason: reason.trim(), captured_at: new Date().toISOString() },
+        body: { reason: reason.trim(), happened_at: new Date().toISOString() },
         label: `${title} · ${t('driver.stopStates.failed')}`,
         key: failKey.current,
       });

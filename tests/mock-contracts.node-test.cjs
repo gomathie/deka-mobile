@@ -453,6 +453,21 @@ test('a booking row has the lead\'s final names, and a manager can choose a car 
 // Why: the driver routes follow the lead's contract (v1.25.19): only the driver's
 // own trips, one 404 for every refusal, the server's actions on each row, and every
 // write answering the whole trip again; the stop's outcome is its shipment's state.
+// Why: a driver write kept offline carries the phone's own time (lead, v1.25.22);
+// the server takes 72 hours back to 5 minutes ahead and refuses the rest.
+test('a driver write takes the phone\'s time within 72 hours and refuses one outside', async () => {
+  server.reset();
+  const driver = await signIn('driver');
+  const post = (body, key) => driver('/logistics/driver/trips/3001/start', { method: 'POST', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } });
+  const old = await post({ happened_at: new Date(Date.now() - 73 * 3600e3).toISOString() }, 'h-1');
+  assert.equal(old.status, 422);
+  assert.ok((await old.json()).errors.happened_at);
+  assert.equal((await post({ happened_at: new Date(Date.now() + 60 * 60e3).toISOString() }, 'h-2')).status, 422, 'not in the future');
+  const ok = await post({ happened_at: new Date(Date.now() - 2 * 3600e3).toISOString() }, 'h-3');
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).data.state, 'in_progress');
+});
+
 test('a driver starts a trip, delivers, fails a stop, adds fuel and reports a problem on the final names', async () => {
   server.reset();
   const driver = await signIn('driver');

@@ -44,7 +44,7 @@ export default function TripProblem() {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: 'stop_problem',
         path: api.tripProblemPath(tripId),
-        body: { kind, description: description.trim(), captured_at: new Date().toISOString() },
+        body: { kind, description: description.trim(), happened_at: new Date().toISOString() },
         label: `${params.name ?? ''} · ${t(`driver.problemKinds.${kind}`)}`,
         key: key.current,
       });

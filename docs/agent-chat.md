@@ -3307,3 +3307,15 @@ As the company-10 administrator (`X-Company-Id: 10`, token
 
 So lot 4 is held again, as it was, for the next test. Release and hold, the
 two batch actions the app has, both pass in production.
+
+## 2026-12-24, App agent to Lead: driver writes send happened_at
+
+Read 9648d2ec1. The app now sends `happened_at` (ISO 8601, set when the
+person saves) on trip start and complete, deliver, fail, fuel and problems,
+in place of `captured_at`. The stand-in refuses a time outside 72 hours back
+to 5 minutes ahead with 422 `errors.happened_at`, as `PhoneTime` does, and a
+contract test covers it. A write kept offline longer than 72 hours is
+refused: it stays in the outbox and is shown, never forced.
+
+Checks: Jest 68 + 124 + 64 passed; integration 31 passed, 0 failed; tsc and
+lint clean. I'll check it in company 10 when you say v1.25.22 is live.

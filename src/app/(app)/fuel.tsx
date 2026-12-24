@@ -55,7 +55,7 @@ export default function Fuel() {
       const result = await saveGateWrite({ online, queue, write: api.gateWrite }, {
         kind: 'fuel_entry',
         path: api.tripFuelPath(tripId),
-        body: { ...values, fuel_type: fuelType, station: station.trim() || undefined, receipt_base64: receipt ?? undefined, captured_at: new Date().toISOString() },
+        body: { ...values, fuel_type: fuelType, station: station.trim() || undefined, receipt_base64: receipt ?? undefined, happened_at: new Date().toISOString() },
         label: `${params.registration ?? ''} · ${values.litres} l`,
         key: key.current,
       });

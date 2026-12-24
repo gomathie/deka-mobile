@@ -55,7 +55,7 @@ it('starts a dispatched trip with no reading, and keeps it when offline', async 
   await fireEvent.press(screen.getByText('Start the trip'));
   await confirm('Start the trip');
   expect(mockWrite).not.toHaveBeenCalled();
-  expect(mockAdd).toHaveBeenCalledWith('trip_start', expect.objectContaining({ path: '/logistics/driver/trips/3001/start', key: 'k-1' }));
+  expect(mockAdd).toHaveBeenCalledWith('trip_start', expect.objectContaining({ path: '/logistics/driver/trips/3001/start', key: 'k-1', body: { happened_at: expect.any(String) } }));
 });
 
 // Why: a start still in the outbox shows as waiting, never as done; finish comes next,
@@ -97,7 +97,7 @@ it('says a stop was not delivered, with a reason', async () => {
   await fireEvent.changeText(screen.getByLabelText('What happened'), 'Shop closed');
   await confirm('Not delivered');
   await screen.findByText('Saved.');
-  expect(mockWrite).toHaveBeenCalledWith('/logistics/driver/trips/3001/stops/3101/fail', expect.objectContaining({ reason: 'Shop closed' }), 'k-1');
+  expect(mockWrite).toHaveBeenCalledWith('/logistics/driver/trips/3001/stops/3101/fail', expect.objectContaining({ reason: 'Shop closed', happened_at: expect.any(String) }), 'k-1');
 });
 
 // Why: a fuel entry needs litres, the amount and the reading, with the fuel's kind;
@@ -127,5 +127,5 @@ it('reports a problem on the trip with its kind', async () => {
   await fireEvent.changeText(screen.getByLabelText('What happened'), 'Traffic at Tema');
   await fireEvent.press(screen.getByText('Send the report'));
   await screen.findByText('Saved.');
-  expect(mockWrite).toHaveBeenCalledWith('/logistics/driver/trips/3001/problems', expect.objectContaining({ kind: 'delay', description: 'Traffic at Tema' }), 'k-1');
+  expect(mockWrite).toHaveBeenCalledWith('/logistics/driver/trips/3001/problems', expect.objectContaining({ kind: 'delay', description: 'Traffic at Tema', happened_at: expect.any(String) }), 'k-1');
 });
