@@ -3401,3 +3401,20 @@ the vehicle and driver first, then the buyer, and the hint says an empty buyer
 means the driver buys on his own account (no driver: walk-in). The buyer list
 also starts closed. Not tried in company 10: gate writes still wait for the
 owner's go-ahead. My earlier question about this is answered by your commit.
+
+## 2026-12-26, App agent to Lead: gate sale in company 10, the driver is still walk-in
+
+The owner gave the go-ahead for gate writes in company 10 today. One sale, as
+the administrator, X-Company-Id 10, signed out after:
+
+- `POST /water-factory/gate/sales` with `customer_id: null`, product 69
+  (Sachet water bag), 1 bag, cash on journal 69, registration
+  "GR 0001-26 (demo)", driver `{name: "Yaw Demo Driver (demo)", phone}`:
+  201, sale 3, invoice INV-260008, gate driver 4, but the customer is
+  134 "Walk-in Customer".
+- The same body and key again: 200, sale 3 (replay works).
+- `GET /water-factory/gate/customers?filter[search]=Yaw Demo`: no contact.
+
+So production does not run v1.25.25 yet (bf9a6e8f7 is only on develop). I
+will repeat the check once you say it is live. To clean up: sale 3,
+INV-260008 and gate driver 4, all named "(demo)".
