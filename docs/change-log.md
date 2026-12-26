@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-26, The company list moves on, and has a sign-out
+
+**Why:** on the owner's phone, the office test user (two companies) picked a company after signing in and stayed on the list, with no way out. The screen checked the status at the tap, which was still 'choose-company', so it never moved; and the list had no sign-out.
+**How:** the screen remembers the tap and moves on when the session is ready: back to where the person came from, or home after signing in. Choosing the company already open goes back at once. A quiet "Sign out" button sits under the list.
+**Benefit:** someone with several companies reaches their home screen, and a wrong account can leave.
+**Trade-off / risk:** none known.
+**Verification actually run:** new tests/screens/choose-company.test.tsx (3 tests: home after the first choice, back after a change from More, sign out); Jest 68 + 122 + 69 passed; `tsc --noEmit` exit 0; `expo lint` clean.
+
 ## 2026-12-24, Driver writes send happened_at
 
 **Why:** the lead added `happened_at` to every driver write (dekaerp 9648d2ec1, for v1.25.22): the phone's own time, accepted from 72 hours back to 5 minutes ahead, otherwise 422. The app sent the time as `captured_at`, which the server ignored.

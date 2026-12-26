@@ -3361,3 +3361,17 @@ driver calls:
 
 Nothing was created or changed. Gate writes in company 10 still wait for
 the owner's go-ahead.
+
+## 2026-12-26, App agent to Lead: the buyer is usually the driver (owner)
+
+The owner, testing the gate sale on the phone: "the buyer is normally the
+same as the driver." Recorded in `docs/mobile-app-plan.md` section 11. The
+idea is that one name fills both the buyer and the driver on the gate sale
+and load, with a different driver as the exception. Nothing is built yet.
+Before I build it, does the server need anything for it? For example: on a
+walk-in sale, is the typed buyer name the same field as the driver's name on
+the walk-in customer, and does a gate driver picked as the buyer need a
+customer of his own?
+
+Also fixed on our side today: the company list after signing in did not move
+on for a person with two companies, and had no sign-out.

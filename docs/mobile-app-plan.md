@@ -463,6 +463,13 @@ customer, last vehicle, last seen) and the vehicle answer carries
 for a new one, made inside the same write, so a replayed offline load makes
 him once. Sketch: "Adding a new driver".
 
+**The buyer is usually the driver (owner, 2026-12-26).** At the gate the
+person who buys is normally the same person who drives the vehicle away.
+The gate sale and load forms should therefore make that the easy case: one
+name fills both, and a different driver is the exception that needs typing.
+Not built yet; how the two fields share a name is to be agreed with the lead
+(a walk-in sale keeps the driver's name on the walk-in customer).
+
 **Security without a smartphone (owner, D-GF-16).** A guard with no
 smartphone phones a supervisor, who records the money for him. On the phone:
 "Record money" gets a "Money held by" field (the company's gate security
