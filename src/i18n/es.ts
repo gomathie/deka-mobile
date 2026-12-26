@@ -661,7 +661,7 @@ export const es: Translation = {
       back: 'Atrás',
       title: 'Venta en el portón',
       subtitle: 'DEKA hace la factura y el pago.',
-      walkInHint: 'Déjelo vacío para un cliente ocasional.',
+      walkInHint: 'Déjelo vacío y el conductor es el comprador, con su propia cuenta. Sin conductor: cliente ocasional.',
       bags: 'Bolsas',
       price: 'Precio por bolsa',
       total: 'Total',

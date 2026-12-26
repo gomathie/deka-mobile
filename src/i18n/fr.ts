@@ -658,7 +658,7 @@ export const fr: Translation = {
       back: 'Retour',
       title: 'Vente au portail',
       subtitle: 'DEKA fait la facture et le paiement.',
-      walkInHint: 'Laissez vide pour un client de passage.',
+      walkInHint: 'Laissez vide : le chauffeur est l’acheteur, avec son propre compte. Sans chauffeur : client de passage.',
       bags: 'Sacs',
       price: 'Prix par sac',
       total: 'Total',

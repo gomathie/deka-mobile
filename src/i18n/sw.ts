@@ -657,7 +657,7 @@ export const sw: Translation = {
       back: 'Rudi',
       title: 'Mauzo getini',
       subtitle: 'DEKA inatengeneza ankara na malipo.',
-      walkInHint: 'Acha wazi kwa mteja wa papo hapo.',
+      walkInHint: 'Acha wazi: dereva ndiye mnunuzi, na akaunti yake. Bila dereva: mteja wa papo hapo.',
       bags: 'Mifuko',
       price: 'Bei kwa mfuko',
       total: 'Jumla',

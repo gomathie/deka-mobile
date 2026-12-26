@@ -64,3 +64,12 @@ it('makes the invoice for a load that left without one', async () => {
   await screen.findByText('Invoice INV-260901 made.');
   expect(mockInvoiceLoad).toHaveBeenCalledWith(901, {}, 'k-1');
 });
+
+// Owner, 2026-12-26 (dekaerp v1.25.25): the buyer is usually the driver. The
+// driver comes first, and an empty buyer says the driver buys on his own account.
+it('asks for the driver before the buyer and says who buys when it is empty', async () => {
+  await render(<GateSale />);
+  const labels = screen.getAllByText(/^(Driver|Buyer)$/).map(node => node.props.children);
+  expect(labels).toEqual(['Driver', 'Buyer']);
+  expect(screen.getByText('Leave empty and the driver is the buyer, with his own account. No driver: a walk-in sale.')).toBeTruthy();
+});

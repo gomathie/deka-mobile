@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-26, Gate sale: the driver is the buyer
+
+**Why:** the owner said the buyer at the gate is normally the driver; dekaerp v1.25.25 (bf9a6e8f7) makes a driver with no customer chosen his own customer, with his own contact. The owner also found the buyer field jumped to the top when tapped.
+**How:** the sale screen asks for the vehicle and driver first, then the buyer. The buyer hint now says that an empty buyer makes the driver the buyer, and no driver means a walk-in sale. The buyer list starts closed, so it does not open before anyone types. The request is unchanged: `customer_id: null` with the driver, as before.
+**Benefit:** the usual case needs no buyer typed, and each repeat driver gets his own invoices and history on the server.
+**Trade-off / risk:** whether the closed list cures the jump is not confirmed on the owner's phone yet. The stand-in still treats an empty buyer as walk-in.
+**Verification actually run:** tests/screens/gate-office.test.tsx 4 passed (new: driver before buyer, new hint); Jest 68 + 123 + 72 passed (3 shards); `tsc --noEmit` exit 0; `expo lint` exit 0.
+
 ## 2026-12-26, The owner's Home is a dashboard
 
 **Why:** the owner asked that Home show what is going on at a glance: the water factory today, the gate today, trucks and trips, and approvals waiting, each next to yesterday. They also said Home is for seeing; recording a payment or an expense belongs in Work and the + menu.

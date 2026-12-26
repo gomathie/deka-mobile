@@ -656,7 +656,7 @@ export const en = {
       back: 'Back',
       title: 'Gate sale',
       subtitle: 'DEKA makes the invoice and the payment.',
-      walkInHint: 'Leave empty for a walk-in buyer.',
+      walkInHint: 'Leave empty and the driver is the buyer, with his own account. No driver: a walk-in sale.',
       bags: 'Bags',
       price: 'Price per bag',
       total: 'Total',

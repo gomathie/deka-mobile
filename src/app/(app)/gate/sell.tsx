@@ -37,7 +37,9 @@ export default function GateSale() {
   const [journalId, setJournalId] = useState<number>();
   const [party, setParty] = useState<Party>(emptyParty);
   const [customerText, setCustomerText] = useState('');
-  const [customerOpen, setCustomerOpen] = useState(true);
+  // Closed at the start, so no list opens before anyone types; an open list
+  // may have pushed the field to the top (owner, 2026-12-26).
+  const [customerOpen, setCustomerOpen] = useState(false);
   const [productId, setProductId] = useState<number>();
   const [bags, setBags] = useState('');
   const [how, setHow] = useState<How>('cash');
@@ -102,6 +104,9 @@ export default function GateSale() {
           <Button label={t('gate.sell.save')} icon="checkmark" onPress={save} loading={busy} disabled={!online} />
         </>
       }>
+      {/* The driver comes first: with no buyer chosen the server makes the
+          driver the buyer, with his own contact (owner, 2026-12-26; dekaerp v1.25.25). */}
+      <PartyFields party={party} onChange={next => { setParty(next); if (next.customer && next.customer !== party.customer) { setCustomerText(next.customer.name); setCustomerOpen(false); } }} />
       <SuggestField
         label={t('gate.buyer')}
         value={customerText}
@@ -115,7 +120,6 @@ export default function GateSale() {
         hint={party.customer ? undefined : t('gate.sell.walkInHint')}
         autoCapitalize="words"
       />
-      <PartyFields party={party} onChange={next => { setParty(next); if (next.customer && next.customer !== party.customer) { setCustomerText(next.customer.name); setCustomerOpen(false); } }} />
       {products.length > 1 ? (
         <Segmented label={t('gate.product')} options={products.map(p => ({ value: String(p.id), label: p.name, tone: 'neutral' as const }))} value={productId ? String(productId) : undefined} onChange={value => { setProductId(Number(value)); setMissing({ ...missing, product: false }); }} />
       ) : null}

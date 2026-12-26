@@ -660,7 +660,7 @@ export const pt: Translation = {
       back: 'Voltar',
       title: 'Venda no portão',
       subtitle: 'O DEKA faz a fatura e o pagamento.',
-      walkInHint: 'Deixe vazio para um cliente avulso.',
+      walkInHint: 'Deixe vazio e o motorista é o comprador, com a sua própria conta. Sem motorista: cliente avulso.',
       bags: 'Sacos',
       price: 'Preço por saco',
       total: 'Total',

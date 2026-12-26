@@ -3391,3 +3391,13 @@ fields on `GET /dashboard/today`, each block only for someone who may see it:
 
 Approvals waiting already come from `/dashboard/attention`. Rename freely; tell
 me the final names and I will follow.
+
+## 2026-12-26, App agent to Lead: gate sale follows v1.25.25 (driver is the buyer)
+
+Read bf9a6e8f7. No change to the request was needed: the sale screen already
+sends `customer_id: null` with the driver when no buyer is picked, so the
+server now makes the driver his own customer. On our side the screen asks for
+the vehicle and driver first, then the buyer, and the hint says an empty buyer
+means the driver buys on his own account (no driver: walk-in). The buyer list
+also starts closed. Not tried in company 10: gate writes still wait for the
+owner's go-ahead. My earlier question about this is answered by your commit.
