@@ -97,3 +97,36 @@ it('falls back to the work Home when the Overview was taken away', async () => {
   expect(screen.getByText('Your work')).toBeTruthy();
   expect(screen.queryByText('Cash in')).toBeNull();
 });
+
+// Owner, 2026-12-26: Home is for seeing what is going on, Work and the + menu
+// are for doing. Each block shows only when the server sends it, next to yesterday.
+it('has no record buttons on the Overview', async () => {
+  await render(<Home />);
+  expect(screen.queryByText('Record payment')).toBeNull();
+  expect(screen.queryByText('Record expense')).toBeNull();
+});
+
+it('leaves out the factory, gate and trips blocks the server did not send', async () => {
+  await render(<Home />);
+  expect(screen.queryByText('Water factory')).toBeNull();
+  expect(screen.queryByText('Trips on the road')).toBeNull();
+});
+
+it('shows each block with yesterday next to today, and opens what waits', async () => {
+  mockAccess = { ...mockAccess, quality_check: true, gate_sale: true };
+  mockToday = {
+    ...mockToday,
+    yesterday: { sales: '21300.00', cash_in: '7600.00', cash_out: '2900.00' },
+    factory: { produced: { today: '1240', yesterday: '1180' }, uom: 'Bag', stock: '3460', held_batches: 1 },
+    gate: { sales: { today: '5600.00', yesterday: '4900.00' }, loads: { today: 14, yesterday: 11 }, waiting_invoice: 2, money_held: '1200.00' },
+    trips: { on_road: 2, delivered: { today: 9, yesterday: 12 }, failed: { today: 1, yesterday: 0 }, vehicles_out: 3 },
+  };
+  await render(<Home />);
+  expect(screen.getByText('Water factory')).toBeTruthy();
+  expect(screen.getByText(/Yesterday GH₵\s?21,300/)).toBeTruthy();
+  expect(screen.getByText('Trips on the road')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: /^Loads waiting for an invoice: 2/ }));
+  expect(mockPush).toHaveBeenCalledWith('/gate/waiting');
+  await fireEvent.press(screen.getByRole('button', { name: /^Batches held for a check: 1/ }));
+  expect(mockPush).toHaveBeenCalledWith('/batches');
+});

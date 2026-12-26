@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-26, The owner's Home is a dashboard
+
+**Why:** the owner asked that Home show what is going on at a glance: the water factory today, the gate today, trucks and trips, and approvals waiting, each next to yesterday. They also said Home is for seeing; recording a payment or an expense belongs in Work and the + menu.
+**How:** the record buttons left the Overview. Under today's sales and cash a 'Yesterday' line shows when the server sends it. Three new blocks (factory, gate, trips) show only when `/dashboard/today` sends them; a tile that waits on someone (batches held, loads waiting for an invoice) is marked and opens its list for a person who may act on it. Approvals waiting already show in the tiles at the top. The field names are proposed to the lead; the stand-in sends them by capability.
+**Benefit:** the owner sees the whole business in one screen without opening each part.
+**Trade-off / risk:** the server does not send these blocks yet, so on the live server the Overview looks as before until the lead adds them.
+**Verification actually run:** tests/screens/home.test.tsx 9 passed (3 new: no record buttons, blocks left out when not sent, blocks with yesterday and their links); Jest 68 + 122 + 72 passed (3 shards); `tsc --noEmit` exit 0; `expo lint` exit 0; integration 31 passed, 0 failed.
+
 ## 2026-12-26, The company list moves on, and has a sign-out
 
 **Why:** on the owner's phone, the office test user (two companies) picked a company after signing in and stayed on the list, with no way out. The screen checked the status at the tap, which was still 'choose-company', so it never moved; and the list had no sign-out.

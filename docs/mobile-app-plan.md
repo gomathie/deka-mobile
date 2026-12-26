@@ -463,6 +463,14 @@ customer, last vehicle, last seen) and the vehicle answer carries
 for a new one, made inside the same write, so a replayed offline load makes
 him once. Sketch: "Adding a new driver".
 
+**Home is for seeing, Work is for doing (owner, 2026-12-26).** The owner's
+Home is a dashboard: today's sales and cash next to yesterday, then the water
+factory (produced, stock, batches held), the gate (sales, loads, loads waiting
+for an invoice, money held) and trucks and trips (on the road, vehicles out,
+delivered, failed), each block only when the server sends it. Approvals
+waiting stay in the tiles at the top. No record buttons on Home: recording a
+payment, an expense or any other action lives in Work and the + menu.
+
 **The buyer is usually the driver (owner, 2026-12-26).** At the gate the
 person who buys is normally the same person who drives the vehicle away.
 The gate sale and load forms should therefore make that the easy case: one
@@ -480,3 +488,35 @@ these rows "reported by phone" so the office confirms the amount with him. Sketc
 water-factory/gate/security-people` gives the list; `POST gate/collections`
 takes `collected_by_id` or `collected_by_name`, never both; it waits offline
 with its key like security's own record.
+
+## 12. Full coverage roadmap (owner, 2026-12-26)
+
+Owner: "we have to eventually add all, so let it be in the plan so we start
+adding step by step based on priority", and agreed the lead's order. Every
+DEKA module reaches the phone, one phase at a time. Each phase is: server
+endpoints in `dekaerp` (MA-A6, every rule in the web's own service, never in
+a controller), then screens here, then the phone check. A phase ships before
+the next starts.
+
+| # | Phase | Server today | Phone today |
+|---|---|---|---|
+| 0 | **Dashboard parity with the web Overview** (owner, 2026-12-26: "some users use the web as a PWA, some prefer the app, so the dashboard should look as great as the web"): same groups as the web (All, Sales & purchases, Operations, Accounting), figure cards, attention chips, money in and out, six-month charts with month values. Read only from `/dashboard/today` and `/attention` (server registry), never computed on the phone; the server adds whatever the web board shows and the API lacks. | `/dashboard/today`, `/attention` | Signed in |
+| 1 | **Push notifications**: approvals waiting, a delivery or trip assigned, a payment received, a booking decided. The `push` flag turns true only when something is sent. | Device push address stored (encrypted); nothing sends | Push address registered |
+| 2 | **Attendance**: clock in and out, with location if the company asks for it; my hours this week. | No API | None |
+| 3 | **Purchases**: purchase orders (list, create, confirm), goods received, supplier bills to pay and paying them. | Orders API (14 routes); bills partly in accounts | Approvals only |
+| 4 | **Sales**: create and send a quotation, confirm it, convert it to an invoice; customer statement. | Orders API (8 routes) | Orders read only |
+| 5 | **Accounting**: profit and loss, balance sheet, aged receivables and payables, cash and bank balances; bank lines to match. Read first, matching later. | No report API | Money tab (owner home) |
+| 6 | **Time off and timesheets**: request leave, approve it, log hours on a task. | No API | None |
+| 7 | **Projects and tasks**: my tasks, move a task, add a note. | API exists | None |
+| 8 | **Maintenance**: raise a repair request with a photo, follow it. | No API | None |
+| 9 | **Logistics office**: shipments list, dispatch, share a tracking link on WhatsApp (the driver side is done). | Partly | Driver side |
+| 10 | **Fleet records**: vehicle papers expiring, service log, last GPS position. | Partly | Bookings, fuel |
+| 11 | **Manufacturing**: manufacturing orders beyond the factory shift. | Read only | Factory shift |
+| 12 | **Customers and messages**: notes on a record, bulk SMS or email to customers. | No API | None |
+| 13 | **Deka AI and letters**: ask Deka AI, read and share a letter. | No API | None |
+| 14 | **Employees and recruitment**: staff directory, applicants. | No API | None |
+
+Company administration (users, roles, settings, billing) stays on the web.
+
+Status: phase 1 started 2026-12-26 (server side, `dekaerp`).
+

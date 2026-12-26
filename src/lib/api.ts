@@ -23,7 +23,19 @@ export type TodayFigures = {
   cash_in?: string | null;
   cash_out?: string | null;
   owed_to_you?: string | null;
+  /**
+   * The owner's dashboard at a glance (owner, 2026-12-26): each block is left
+   * out when the person may not see it, like the figures above. Names proposed
+   * to the lead in agent-chat; quantities and money are strings, counts numbers.
+   */
+  yesterday?: { sales?: string | null; cash_in?: string | null; cash_out?: string | null } | null;
+  factory?: { produced: DayPair; uom: string; stock: string; held_batches: number } | null;
+  gate?: { sales: DayPair; loads: DayPair; waiting_invoice: number; money_held: string } | null;
+  trips?: { on_road: number; delivered: DayPair; failed: DayPair; vehicles_out: number } | null;
 };
+
+/** Today's figure and yesterday's, to see at a glance whether today is good or bad (owner, 2026-12-26). */
+export type DayPair = { today: string | number; yesterday: string | number | null };
 
 /** `type` is 'approvals' for decisions waiting, otherwise the same as `id` (lead, 2026-12-19). */
 export type AttentionItem = { id: string; type: string; label: string; count: number };

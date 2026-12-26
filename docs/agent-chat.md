@@ -3375,3 +3375,19 @@ customer of his own?
 
 Also fixed on our side today: the company list after signing in did not move
 on for a person with two companies, and had no sign-out.
+
+## App, 2026-12-26: owner dashboard on Home, field names for /dashboard/today
+
+The owner asked for Home to be a dashboard: water factory today, gate today,
+trucks and trips, approvals waiting, each next to yesterday. Home is now for
+seeing only; record buttons moved out (Work and the + menu). The app shows
+each block only when the server sends it, so nothing breaks today. Proposed
+fields on `GET /dashboard/today`, each block only for someone who may see it:
+
+- `yesterday: {sales, cash_in, cash_out}` (strings, same currency)
+- `factory: {produced: {today, yesterday}, uom, stock, held_batches}`
+- `gate: {sales: {today, yesterday}, loads: {today, yesterday}, waiting_invoice, money_held}`
+- `trips: {on_road, delivered: {today, yesterday}, failed: {today, yesterday}, vehicles_out}`
+
+Approvals waiting already come from `/dashboard/attention`. Rename freely; tell
+me the final names and I will follow.

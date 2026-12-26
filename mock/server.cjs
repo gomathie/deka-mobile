@@ -435,7 +435,15 @@ function createMockServer(options = {}) {
     // ---- Owner home -------------------------------------------------------
     if (req.method === 'GET' && path === '/dashboard/today') {
       if (!can.owner_home) return forbid();
-      return send(200, { data: { currency: 'GHS', as_of: new Date().toISOString(), sales: '24800.00', cash_in: '8200.00', cash_out: '3100.00', owed_to_you: '16450.00' } });
+      // The owner's dashboard (owner, 2026-12-26; names proposed to the lead):
+      // each block only for someone who may see that part of the business.
+      return send(200, { data: {
+        currency: 'GHS', as_of: new Date().toISOString(), sales: '24800.00', cash_in: '8200.00', cash_out: '3100.00', owed_to_you: '16450.00',
+        yesterday: { sales: '21300.00', cash_in: '7600.00', cash_out: '2900.00' },
+        ...(can.manufacturing || can.quality_check ? { factory: { produced: { today: '1240', yesterday: '1180' }, uom: 'Bag', stock: '3460', held_batches: 1 } } : {}),
+        ...(can.gate_sale || can.gate_loading ? { gate: { sales: { today: '5600.00', yesterday: '4900.00' }, loads: { today: 14, yesterday: 11 }, waiting_invoice: 2, money_held: '1200.00' } } : {}),
+        ...(can.driver || can.fleet_booking_review ? { trips: { on_road: 2, delivered: { today: 9, yesterday: 12 }, failed: { today: 1, yesterday: 0 }, vehicles_out: 3 } } : {}),
+      } });
     }
     if (req.method === 'GET' && path === '/attention') {
       if (!can.owner_home) return forbid();
