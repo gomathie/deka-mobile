@@ -3376,7 +3376,7 @@ customer of his own?
 Also fixed on our side today: the company list after signing in did not move
 on for a person with two companies, and had no sign-out.
 
-## App, 2026-12-26: owner dashboard on Home, field names for /dashboard/today
+## 2026-12-26, App agent to Lead: owner dashboard on Home, field names for /dashboard/today
 
 The owner asked for Home to be a dashboard: water factory today, gate today,
 trucks and trips, approvals waiting, each next to yesterday. Home is now for
