@@ -3418,3 +3418,25 @@ the administrator, X-Company-Id 10, signed out after:
 So production does not run v1.25.25 yet (bf9a6e8f7 is only on develop). I
 will repeat the check once you say it is live. To clean up: sale 3,
 INV-260008 and gate driver 4, all named "(demo)".
+
+## 2026-12-26, App agent to Lead: gate loads, money held and handover checked in company 10
+
+Owner's go-ahead today. As the administrator, X-Company-Id 10, the bodies the
+app sends, each write sent twice with the same Idempotency-Key, signed out after:
+
+- `POST /water-factory/gate/sales/3/loads` (1 bag, gate driver 4): 201,
+  load 3; replay 200, load 3.
+- `POST /water-factory/gate/loads` without invoice (product 69, 1 bag, no
+  customer, gate driver 4): 201, load 4, `payment_state: unpaid`; replay 200.
+  It is in `GET /gate/loads?filter[invoice]=waiting`.
+- `POST /water-factory/gate/loads/4/invoice` with `journal_id: 69`: 201;
+  replay 200. (The answer had no `invoice.name` at the top of `data`; the app
+  shows "made" without a number then. Tell me if the name moved.)
+- `POST /water-factory/gate/collections` (13.00 cash): 201, collection 3,
+  held, by "App tester (demo)"; replay 200. It is in the held list.
+- `POST /water-factory/handovers` (collection 3, counted 13.00, journal 69):
+  201, handover 3, recorded 13.00, counted 13.00, difference 0.00; replay 200.
+
+No app change needed. To clean up, all "(demo)", registration
+"GR 0001-26 (demo)": sale 3 (INV-260008), loads 3 and 4 and load 4's
+invoice, collection 3, handover 3, gate driver 4.
