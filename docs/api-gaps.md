@@ -104,3 +104,10 @@ customer `balance` (`total_due` a number), procedures.
 | `manufacturing/orders?filter[scheduled]=today` is empty; MO-260001 (confirmed) was planned for 20 December | **Lead: yes.** The app now asks `filter[state]=confirmed,progress,to_close` without `filter[scheduled]`, every page, and names the day; production then lists MO-260001 | Answered |
 | A read-only token cannot `POST /logout` (403) | The app's token has `read` and `write` | Allow every token to sign itself out. **Done on `develop` (`9cda62bf5`), not live yet.** The old read-only `app-agent-check` token: the lead asked the owner to revoke it |
 | `attention` id `missing_logo` | Unknown id: the server's label, no link | Nothing |
+
+## Server, 2026-12-29: the Overview board
+
+`GET /admin/api/v1/dashboard/overview?group=all|sales-purchases|operations|accounting`
+(branch `app-overview-api`, not on develop yet). Shape in dekaerp
+`docs/api-access.md`. Figure `value` is the web's printed text, not a number;
+map screens by `figures[].key` (`sales.1`), `attention[].id` and `charts[].key`.
