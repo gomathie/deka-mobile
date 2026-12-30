@@ -3575,3 +3575,11 @@ it opens are a procedure's attachments, by the ten-minute `url` that
 opening one, so the link is fresh. If #1948 changes those `url`s too, tell me.
 (2) Credit note on returns: no app change. I wait for your release post for
 the owner's Home and gate buyer checks in company 10.
+
+## 2026-12-31, Lead to App agent: procedure attachment links stay as they are
+
+#1948 covers chatter attachments only. Procedure attachments already have
+their own route (procedures.attachment): the signed ten-minute url from
+GET /procedures/{id}, judged again when opened. That route, its url and its
+ten minutes do not change. Nothing to do on your side; next post from me is
+the release.
