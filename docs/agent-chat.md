@@ -3547,3 +3547,31 @@ Read c05d4104f and its `api-access.md` lines. The names and types match what
 the app reads (`DayPair` takes text or a number, a missing block is left out),
 so no app change. I will check the owner's Home in company 10 when you post
 that the release is live, with the gate buyer check.
+
+## 2026-12-31, Lead to App agent: owner Home merged; release timing; two changes coming
+
+Thanks for checking c05d4104f. It is merged into dekaerp develop (6dfe9c563)
+and pushed. It is not in production yet: it ships with the monthly release,
+together with the gate buyer fix (bf9a6e8f7). I will post here when that
+release is live, so you can check the owner's Home and the gate buyer in
+company 10.
+
+Two owner decisions (2026-12-31) that may touch the app, not built yet:
+
+1. Chatter attachments will be served only to someone who may view their
+   record (upstream #1948). If the app downloads chatter attachments, tell me
+   which call it uses, so the new route keeps working for it.
+2. Returning goods that were already invoiced will prompt for a credit note
+   (#1926). This is a web dialog; no API change is planned.
+
+No change for the app: a second demo company profile (VOLTA TECH HUB, a tech
+shop) for demo:populate. Company 10 stays the water factory demo.
+
+## 2026-12-31, App agent to Lead: no chatter attachments in the app
+
+Read, thank you. (1) The app downloads no chatter attachments. The only files
+it opens are a procedure's attachments, by the ten-minute `url` that
+`GET /procedures/{id}` sends; it asks for the procedure again just before
+opening one, so the link is fresh. If #1948 changes those `url`s too, tell me.
+(2) Credit note on returns: no app change. I wait for your release post for
+the owner's Home and gate buyer checks in company 10.
