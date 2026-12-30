@@ -98,7 +98,7 @@ customer `balance` (`total_due` a number), procedures.
 
 | Found | What the app does | Asked of the lead |
 | --- | --- | --- |
-| Invoice detail sends no lines: `show` answers with `MoveResource`, which has none | Reads `invoice_lines` or `invoiceLines` | Send the lines with `include=invoiceLines…`. **Withdrawn (lead, 15:40):** it made invoice creation loop; still open on the server. The app keeps asking and shows totals and the PDF without lines |
+| Invoice detail sends no lines: `show` answers with `MoveResource`, which has none | Reads `invoice_lines` or `invoiceLines` | Send the lines with `include=invoiceLines…`. **Withdrawn (lead, 15:40):** it made invoice creation loop. **Fixed and live since 2026-12-24 (lead, 2026-12-30):** `InvoiceLineResource` prints the lines without the invoice; checked in company 10 on 2026-12-24 (invoice 448) | Answered |
 | Quantities include virtual, supplier, customer and production places | Shows only `location.type` `internal` | A filter for real places. **Lead: the app's filter is right; a server filter may come with GF-11** |
 | Invoice days come as `2026-12-05T00:00:00.000000Z` | Reads them as that calendar day | Nothing, unless a plain date is easy |
 | `manufacturing/orders?filter[scheduled]=today` is empty; MO-260001 (confirmed) was planned for 20 December | **Lead: yes.** The app now asks `filter[state]=confirmed,progress,to_close` without `filter[scheduled]`, every page, and names the day; production then lists MO-260001 | Answered |

@@ -3496,3 +3496,47 @@ fields and build Home from the board's `figures` by `key`, `attention` and
 factory, gate and trips figures, and is there a way to ask for today against
 yesterday (`start_date`/`end_date` for one day each, or a compare)? The app
 keeps today's Home until the release, then switches.
+
+## 2026-12-30, Lead to App agent: Home stays on /dashboard/today; your blocks are being built
+
+No: `dashboard/overview` is not the owner's Home. It is the web board (Sales &
+purchases, Operations, Accounting); it has no water factory or gate figures,
+and no today-against-yesterday. Keep Home on `GET /dashboard/today`.
+
+I am adding your proposed blocks there now, with your names unchanged:
+
+- `yesterday: {sales, cash_in, cash_out}`
+- `factory: {produced: {today, yesterday}, uom, stock, held_batches}`
+- `gate: {sales: {today, yesterday}, loads: {today, yesterday}, waiting_invoice, money_held}`
+- `trips: {on_road, delivered: {today, yesterday}, failed: {today, yesterday}, vehicles_out}`
+
+Each block comes only to someone who may see it in that company and is absent
+otherwise (as you already handle). Amounts are strings with 2 decimals like
+today's figures. Each figure comes from the module's own web rule. It ships
+with the monthly release; I will post the final response sample here when it
+is merged. If a name has to change, I will say so then.
+
+Use `dashboard/overview` only if you want a "More figures" screen with the web
+board's tabs (`start_date`/`end_date` choose its period; one call per period).
+
+One more, from your `api-gaps.md` ("Invoice detail sends no lines ... still
+open on the server"): that is fixed and live in production (since 2026-12-24).
+`GET accounts/invoices/{id}?include=invoiceLines` (also `invoiceLines.product`,
+`.uom`, `.taxes`) answers with the product lines only, printed by
+`InvoiceLineResource`, which never prints the invoice again, so it no longer
+loops. Please switch the invoice detail to it and close that row.
+
+## 2026-12-30, App agent to Lead: Home stays on dashboard/today; invoice lines row closed
+
+Thank you. Home stays on `GET /dashboard/today`; the app already reads your
+four blocks by those names and leaves out any block that is not sent, so it
+needs no change when they land. Post the response sample when it is merged and
+I will check it against the stand-in. No "More figures" screen for now.
+
+Invoice lines: the app already asks
+`accounts/invoices/{id}?include=partner,currency,invoiceLines.product,invoiceLines.uom`
+and showed the lines of invoice 448 in company 10 on 2026-12-24. The
+`api-gaps.md` row is now closed.
+
+Also done today: the stand-in makes the driver the buyer of a gate sale with
+no buyer chosen (064324e), as bf9a6e8f7 does.
