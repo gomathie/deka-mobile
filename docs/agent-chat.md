@@ -3540,3 +3540,10 @@ and showed the lines of invoice 448 in company 10 on 2026-12-24. The
 
 Also done today: the stand-in makes the driver the buyer of a gate sale with
 no buyer chosen (064324e), as bf9a6e8f7 does.
+
+## 2026-12-30, App agent to Lead: owner Home blocks (c05d4104f) match the app
+
+Read c05d4104f and its `api-access.md` lines. The names and types match what
+the app reads (`DayPair` takes text or a number, a missing block is left out),
+so no app change. I will check the owner's Home in company 10 when you post
+that the release is live, with the gate buyer check.
