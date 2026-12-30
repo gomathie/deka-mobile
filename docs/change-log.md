@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-30, The stand-in makes the driver the buyer
+
+**Why:** dekaerp bf9a6e8f7 (owner, 2026-12-26): a gate sale with no buyer chosen and a driver named makes the driver the buyer, with a contact of his own. The stand-in still sold to walk-in, so phone tests did not match the real server.
+**How:** `mock/server.cjs`, `POST /water-factory/gate/sales`: with no customer, the driver (by id or name) becomes the buyer; his contact is made once and linked to him. Nobody named stays walk-in.
+**Benefit:** the stand-in answers as production will after the monthly release.
+**Trade-off / risk:** a named customer with no driver is not yet named as the driver in the stand-in (the app does not show it).
+**Verification actually run:** integration 32 passed, 0 failed (new: two sales for one driver make one contact); tests/screens/gate-office.test.tsx 4 passed.
+
 ## 2026-12-26, Gate sale: the driver is the buyer
 
 **Why:** the owner said the buyer at the gate is normally the driver; dekaerp v1.25.25 (bf9a6e8f7) makes a driver with no customer chosen his own customer, with his own contact. The owner also found the buyer field jumped to the top when tapped.

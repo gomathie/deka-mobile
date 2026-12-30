@@ -748,7 +748,19 @@ function createMockServer(options = {}) {
           if (body.payment === 'credit' && !credit) return capture(422, { message: 'This customer is not on the credit list. Take the money first.', errors: { payment: ['Not on the credit list.'] } });
           // Lead, §8a: cash into a journal, or credit; mobile money goes through gate money.
           if (body.payment !== 'credit' && (body.payment !== 'cash' || !data.gateJournals.some(j => j.id === body.journal_id))) return capture(422, { message: 'Choose where the cash goes.', errors: { journal_id: ['Choose where the cash goes.'] } });
-          const customer = data.gateCustomers.find(c => c.id === body.customer_id);
+          let customer = data.gateCustomers.find(c => c.id === body.customer_id);
+          // No buyer chosen and a driver named: the driver is the buyer, with a
+          // contact of his own made once (owner, 2026-12-26; dekaerp bf9a6e8f7).
+          const driver = customer ? null : gateDriver();
+          if (driver === 'missing') return capture(422, { message: 'Choose the driver again.', errors: { gate_driver_id: ['Not found.'] } });
+          if (driver) {
+            customer = data.gateCustomers.find(c => c.id === driver.customer?.id);
+            if (!customer) {
+              customer = { id: 100 + data.gateCustomers.length, name: driver.name, price: data.walkInPrice, credit: false };
+              data.gateCustomers.push(customer);
+              driver.customer = { id: customer.id, name: customer.name };
+            }
+          }
           const id = 800 + data.gateSales.length + 1;
           const invoice = { id: 2600 + id, name: `INV-26${String(id).padStart(4, '0')}` };
           data.gateSales.push({ id, customer: customer ? { id: customer.id, name: customer.name } : null, product: { id: data.gateProducts[0].id, name: data.gateProducts[0].name }, quantity: String(quantity), remaining: String(quantity), payment: body.payment === 'credit' ? 'credit' : 'paid' });

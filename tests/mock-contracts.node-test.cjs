@@ -249,6 +249,18 @@ test('a gate sale takes the price from DEKA and refuses credit off the list', as
   assert.ok(sold.data.invoice.name.startsWith('INV-'));
 });
 
+// Owner, 2026-12-26 (dekaerp bf9a6e8f7): with no buyer chosen the driver is the
+// buyer, with a contact of his own made once; nobody named stays walk-in.
+test('a gate sale with no buyer makes the driver the buyer, once', async () => {
+  server.reset();
+  const call = await signIn('cashier');
+  const sell = (body, key) => call('/water-factory/gate/sales', { method: 'POST', body: JSON.stringify({ product_id: 601, quantity: 2, customer_id: null, payment: 'cash', journal_id: 21, registration: 'GR 7', ...body }), headers: { 'Idempotency-Key': key } }, 9);
+  assert.equal((await sell({ driver: { name: 'Esi Mensah' } }, 'd-1')).status, 201);
+  assert.equal((await sell({ driver: { name: 'Esi Mensah' } }, 'd-2')).status, 201);
+  const found = (await (await call('/water-factory/gate/customers?filter[search]=esi mensah', {}, 9)).json()).data;
+  assert.deepEqual(found.map(c => c.name), ['Esi Mensah']);
+});
+
 test('a handover takes held money once; the server works out the difference', async () => {
   server.reset();
   const call = await signIn('cashier');
