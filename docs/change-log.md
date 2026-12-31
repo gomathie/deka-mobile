@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-31, Stand-in: the owner may work the gate
+
+**Why:** the owner asked why the owner could not make a gate sale. On the stand-in, the owner belonged only to Northstar Logistics (company 7, no water factory) and had no gate rights; on the real server the company 10 administrator has every gate right (checked 2026-12-24).
+**How:** `mock/server.cjs`: the owner also belongs to Clearbrook Water (company 9) with every gate right. The app is unchanged: it shows the gate to whoever the server allows.
+**Benefit:** the owner can try the gate screens on the phone.
+**Trade-off / risk:** the owner now chooses a company after signing in on the stand-in.
+**Verification actually run:** integration 32 passed, 0 failed.
+
 ## 2026-12-31, Gate sale: the buyer first, filling his driver and vehicle
 
 **Why:** the owner tried the order of 2026-12-26 and wants the buyer first: picking him fills the driver and vehicle, which stay editable for a different driver or car; when the buyer is the driver himself, he is already recorded, so the flow is quick.

@@ -39,8 +39,10 @@ const USERS = {
   },
   owner: {
     user: { id: 2, name: 'Ama Owusu', email: 'owner@example.test', username: 'owner', language: 'en' },
-    companies: [7],
-    capabilities: { 7: ALL },
+    companies: [7, 9],
+    // The owner may also work the water factory gate (owner, 2026-12-31), as
+    // the company 10 administrator can on the real server.
+    capabilities: { 7: ALL, 9: { ...ALL, gate_sale: true, gate_loading: true, gate_collections: true, gate_collections_for_others: true, handover: true, invoice_waiting: true, day_close: true, differences: true } },
   },
   office: {
     user: { id: 3, name: 'Kofi Mensah', email: 'office@example.test', username: 'office', language: 'fr' },
