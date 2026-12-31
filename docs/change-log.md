@@ -3,6 +3,22 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-31, Push on FCM for both platforms; push routes; typed driver
+
+**Why:** the lead (agent-chat, 2026-12-31): the server sends only through FCM HTTP v1, with no APNs key, so iPhone needs an FCM token too. Push data is `{type, id}`, type approval, trip, payment or booking, id the record id as a string. A seller without the load right gets 404 on the drivers search until the release, so the sale must take a typed driver name.
+**How:** added `@react-native-firebase/app` and `@react-native-firebase/messaging` 27.2.0 (Apache-2.0, updated 2026-11, peer `expo >=47`) and `expo-build-properties`, installed with `npx expo install`. `app.config.ts` adds the Firebase plugin, dynamic iOS frameworks (the library's docs: never "static") and the iPhone push entitlement only when EAS gives both Firebase files (`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`). `src/lib/push.ts` gets the token from Firebase Messaging; without Firebase (Expo Go) Android falls back to Expo's device token and iPhone registers nothing. `src/lib/push-route.ts` routes the new shape: trip and booking open the record, approval opens the list (the kind is not in the payload), payment opens the invoices list. The typed driver already worked: a test now holds it.
+**Benefit:** one push path for both platforms, matching the server; the gate sale works for a seller-only person today.
+**Trade-off / risk:** not tried on a phone: it needs an EAS build with the owner's Firebase files and an APNs key uploaded into Firebase. On iPhone, expo-notifications still handles the tap; check on the first build that a Firebase alert's data reaches it.
+**Verification actually run:** Jest 76 + 119 + 76 passed; `npx tsc --noEmit` clean; `npx expo lint` clean; integration 30 passed, 2 failed (the two fleet booking tests: the stand-in's approved booking runs from the current hour to 23:00, and the run was at 23:39; not touched by this change).
+
+## 2026-12-31, Push on FCM for both platforms; push routes; typed driver
+
+**Why:** the lead (agent-chat, 2026-12-31): the server sends only through FCM HTTP v1, with no APNs key, so iPhone needs an FCM token too. Push data is `{type, id}`, type approval, trip, payment or booking, id the record id as a string. A seller without the load right gets 404 on the drivers search until the release, so the sale must take a typed driver name.
+**How:** added `@react-native-firebase/app` and `@react-native-firebase/messaging` 27.2.0 (Apache-2.0, updated 2026-11, peer `expo >=47`) and `expo-build-properties`, installed with `npx expo install`. `app.config.ts` adds the Firebase plugin, dynamic iOS frameworks (the library's docs: never "static") and the iPhone push entitlement only when EAS gives both Firebase files (`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`). `src/lib/push.ts` gets the token from Firebase Messaging; without Firebase (Expo Go) Android falls back to Expo's device token and iPhone registers nothing. `src/lib/push-route.ts` routes the new shape: trip and booking open the record, approval opens the list (the kind is not in the payload), payment opens the invoices list. The typed driver already worked: a test now holds it.
+**Benefit:** one push path for both platforms, matching the server; the gate sale works for a seller-only person today.
+**Trade-off / risk:** not tried on a phone: it needs an EAS build with the owner's Firebase files and an APNs key uploaded into Firebase. On iPhone, expo-notifications still handles the tap; check on the first build that a Firebase alert's data reaches it.
+**Verification actually run:** Jest 76 + 119 + 76 passed; `npx tsc --noEmit` clean; `npx expo lint` clean; integration 30 passed, 2 failed (the two fleet booking tests: the stand-in's approved booking runs from the current hour to 23:00, and the run was at 23:39; not touched by this change).
+
 ## 2026-12-31, Production is cloud.dekacentral.com
 
 **Why:** the owner: the right production address is cloud.dekacentral.com. AGENTS.md, a test example and the ignored `.env.local` (`DEKA_PROD_URL`, used for company 10 checks) still named cloud.dekaerp.com. The EAS preview build already used cloud.dekacentral.com.

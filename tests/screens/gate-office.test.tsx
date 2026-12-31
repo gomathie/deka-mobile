@@ -73,3 +73,13 @@ it('asks for the buyer before the driver and says who buys when it is empty', as
   expect(labels).toEqual(['Buyer', 'Driver']);
   expect(screen.getByText('Leave empty and the driver is the buyer, with his own account. No driver: a walk-in sale.')).toBeTruthy();
 });
+
+// Lead, 2026-12-31: until the release, a seller without the load right gets
+// 404 on the drivers search. The sale still takes a typed driver name: no
+// rows come back, and the name is saved as a new driver with the sale.
+it('takes a typed driver name when the drivers search finds nothing', async () => {
+  await render(<GateSale />);
+  await fireEvent.changeText(screen.getByLabelText('Driver'), 'Ama Owusu');
+  expect(screen.getByText('Ama Owusu is new: saved as a driver with this load.')).toBeTruthy();
+  expect(screen.getByLabelText('Phone (if he gives it)')).toBeTruthy();
+});

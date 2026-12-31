@@ -44,9 +44,15 @@ Without this, the app works but shows no alerts.
 2. Download `google-services.json`. **Do not commit it.** Upload it as an
    EAS file variable:
    `npx eas-cli@latest env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json`
-   and tell the app agent, who will point `app.json` at it
-   (`android.googleServicesFile: process.env.GOOGLE_SERVICES_JSON`, which
-   needs `app.config.ts`).
+   `app.config.ts` already points the Android build at it.
+   For iPhone (lead, 2026-12-31: FCM on both platforms), add an iOS app with
+   the bundle id `com.deka.erp` in the same Firebase project, download
+   `GoogleService-Info.plist` (do not commit it) and upload it the same way:
+   `npx eas-cli@latest env:create --environment preview --name GOOGLE_SERVICE_INFO_PLIST --type file --value ./GoogleService-Info.plist`
+   With both files the build adds Firebase Messaging. Then, in Firebase:
+   Project settings, Cloud Messaging, upload the APNs key from the Apple
+   Developer account. Firebase needs native code: push works only in an EAS
+   build, never in Expo Go.
 3. The DEKA server needs the Firebase service account key to send alerts
    (lead, 2026-12-18: phones register with `POST /me/devices`, but nothing
    is sent until this key exists). In the Firebase console: Project

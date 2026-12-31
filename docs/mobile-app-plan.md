@@ -476,7 +476,11 @@ the phone and is sent later; the office books any money for it on the web.
 `google-services.json` reaches the Android build only as the EAS file variable
 `GOOGLE_SERVICES_JSON` (`app.config.ts`), never the repository. The server
 sends; the app already registers its device address with `POST /me/devices`.
-iPhone alerts also need an APNs key from the Apple Developer account.
+iPhone uses an FCM token too (lead, 2026-12-31): the server sends only through
+FCM HTTP v1 and keeps no APNs key. The build adds React Native Firebase when EAS
+gives both `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`. Apple still
+needs an APNs key uploaded into Firebase (not to the DEKA server). Push data is
+`{type, id}`; the app routes on it and fetches the record again.
 
 **Home is for seeing, Work is for doing (owner, 2026-12-26).** The owner's
 Home is a dashboard: today's sales and cash next to yesterday, then the water
