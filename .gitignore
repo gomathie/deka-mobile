@@ -43,3 +43,7 @@ example
 /ios
 /android
 .forge/
+
+# Firebase project files come from EAS file variables, never the repository.
+google-services.json
+GoogleService-Info.plist

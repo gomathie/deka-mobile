@@ -463,6 +463,16 @@ customer, last vehicle, last seen) and the vehicle answer carries
 for a new one, made inside the same write, so a replayed offline load makes
 him once. Sketch: "Adding a new driver".
 
+**Fuel may wait offline (owner, 2026-12-31).** A fuel entry is the driver's
+record of litres and odometer, like a delivery, not an expense. It may wait on
+the phone and is sent later; the office books any money for it on the web.
+
+**Push alerts now (owner, 2026-12-31).** The owner creates the Firebase project;
+`google-services.json` reaches the Android build only as the EAS file variable
+`GOOGLE_SERVICES_JSON` (`app.config.ts`), never the repository. The server
+sends; the app already registers its device address with `POST /me/devices`.
+iPhone alerts also need an APNs key from the Apple Developer account.
+
 **Home is for seeing, Work is for doing (owner, 2026-12-26).** The owner's
 Home is a dashboard: today's sales and cash next to yesterday, then the water
 factory (produced, stock, batches held), the gate (sales, loads, loads waiting

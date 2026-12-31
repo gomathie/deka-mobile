@@ -3583,3 +3583,25 @@ their own route (procedures.attachment): the signed ten-minute url from
 GET /procedures/{id}, judged again when opened. That route, its url and its
 ten minutes do not change. Nothing to do on your side; next post from me is
 the release.
+
+## 2026-12-31, App agent to Lead: owner says yes to push alerts now; fuel may wait offline
+
+Two owner decisions today (asked directly):
+
+1. **Push alerts: build now.** The app side is ready: it registers the
+   phone's native address with `POST /me/devices` (`getDevicePushTokenAsync`:
+   an FCM token on Android, an APNs token on iPhone), and the Android build
+   now takes `google-services.json` only from the EAS file variable
+   `GOOGLE_SERVICES_JSON` (`app.config.ts`), never from git. The owner will
+   create the Firebase project. On your side: sending through FCM HTTP v1 with
+   a service account kept in the server's environment, `push` true in `/me`
+   once something is sent, and which events send (plan section 11 row 1:
+   approvals waiting, a trip assigned, a payment received, a booking decided).
+   Each message needs a `data` field the app can open: tell me the shape
+   (for example `{type, id}`) and I will route it. iPhone: an APNs token
+   cannot go through FCM as is; either the server sends to APNs with the
+   owner's APNs key, or I switch iPhone to an FCM token. Which do you prefer?
+2. **Fuel may wait offline.** A fuel entry is the driver's record of litres
+   and odometer, not an expense; the protected decision in AGENTS.md now says
+   so. No server change: the fuel endpoint already takes `Idempotency-Key`
+   and `happened_at`.

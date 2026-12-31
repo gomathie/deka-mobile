@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-31, Push alerts: Firebase file from EAS; fuel may wait offline
+
+**Why:** the owner said yes to push alerts now and settled fuel: a fuel entry may wait offline (it is the driver's record, not an expense).
+**How:** new `app.config.ts` adds `android.googleServicesFile` only when the EAS file variable `GOOGLE_SERVICES_JSON` is set; `.gitignore` keeps `google-services.json` and `GoogleService-Info.plist` out. Fuel: no code change (it already waits offline); the protected decision in AGENTS.md and plan section 11 now say so.
+**Benefit:** a preview build can carry push once the owner uploads the file, without a secret in git; the fuel rule no longer contradicts the code.
+**Trade-off / risk:** nothing is sent until the server sends; iPhone alerts need an APNs key too.
+**Verification actually run:** new tests/app-config.test.ts 2 passed; `tsc --noEmit` exit 0; `expo lint` exit 0; `expo config` builds without the variable; expo-doctor 20/20.
+
 ## 2026-12-30, The stand-in makes the driver the buyer
 
 **Why:** dekaerp bf9a6e8f7 (owner, 2026-12-26): a gate sale with no buyer chosen and a driver named makes the driver the buyer, with a contact of his own. The stand-in still sold to walk-in, so phone tests did not match the real server.

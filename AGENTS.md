@@ -101,6 +101,9 @@ owner's or the lead's agreement in `docs/agent-chat.md`.
   writes already on the list may wait on the phone: trip start and finish
   with the odometer, proof of delivery, a problem report and a fuel entry,
   each with its `Idempotency-Key` and the time it happened. None is money.
+  *Fuel settled 2026-12-31 (owner: "fuel may wait offline"):* a fuel entry
+  is the driver's record of litres and odometer, not an expense; it may wait
+  on the phone. Any money for it is booked by the office on the web.
 - **Brand colours, 2026-12-19 (owner: "mock up approved"; agent-chat
   11:32):** the look is charcoal, amber, sand and cream, as drawn in
   `docs/mockups/release-one-brand.html`, with DM Sans and Inter. Words on
