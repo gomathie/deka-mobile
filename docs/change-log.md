@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-31, Production is cloud.dekacentral.com
+
+**Why:** the owner: the right production address is cloud.dekacentral.com. AGENTS.md, a test example and the ignored `.env.local` (`DEKA_PROD_URL`, used for company 10 checks) still named cloud.dekaerp.com. The EAS preview build already used cloud.dekacentral.com.
+**How:** the address changed in all three; no value from `.env.local` was printed.
+**Benefit:** company 10 checks go to the address the owner named.
+**Trade-off / risk:** not yet called at the new address; the next company 10 check (after the release) is the first.
+**Verification actually run:** tests/server-address.test.ts 3 passed.
+
 ## 2026-12-31, Stand-in: the owner may work the gate
 
 **Why:** the owner asked why the owner could not make a gate sale. On the stand-in, the owner belonged only to Northstar Logistics (company 7, no water factory) and had no gate rights; on the real server the company 10 administrator has every gate right (checked 2026-12-24).

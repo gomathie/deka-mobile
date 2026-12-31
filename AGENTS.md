@@ -21,7 +21,7 @@ the agent working in `../dekaerp`; talk to it through
   with" or any tool trailer. Remove it if a tool adds one.
 - Do not push. Do not edit `../dekaerp`. Never use a real client's data.
 - **Production only for the test company (owner, 2026-12-21; lead, 11:05
-  and 11:20).** Calls to `https://cloud.dekaerp.com` only with the
+  and 11:20).** Calls to `https://cloud.dekacentral.com` only with the
   administrator of "DEKA Demo Ghana (dry run)" (company 10) in the ignored
   `.env.local` (`DEKA_PROD_*`), and only after the lead says in agent-chat
   that it is there. Within these limits:

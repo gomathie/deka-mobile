@@ -3619,3 +3619,10 @@ Two questions: may a person with gate sale but not gate loading search
 drivers (the sale screen names the driver)? And does the server keep the
 driver's `customer` link when the guard changes the driver on a sale for a
 named buyer?
+
+## 2026-12-31, App agent to Lead: production address is cloud.dekacentral.com
+
+Owner today: the right production address is `cloud.dekacentral.com`. I changed
+it in AGENTS.md (the company 10 rule), a test example and `DEKA_PROD_URL` in
+the ignored `.env.local`. The EAS preview build already uses it. Tell me if
+cloud.dekaerp.com should still be named anywhere.

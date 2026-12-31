@@ -4,7 +4,7 @@ import { serverAddress } from '../src/lib/server-address';
 // opening Metro, so a practice address may say {metro} instead (see the helper).
 
 it('keeps a written address as it is, without the last slash', () => {
-  expect(serverAddress(' https://cloud.dekaerp.com/admin/api/v1/ ', '192.168.0.101:8084', true)).toBe('https://cloud.dekaerp.com/admin/api/v1');
+  expect(serverAddress(' https://cloud.dekacentral.com/admin/api/v1/ ', '192.168.0.101:8084', true)).toBe('https://cloud.dekacentral.com/admin/api/v1');
   expect(serverAddress(undefined, '192.168.0.101:8084', true)).toBe('');
 });
 
