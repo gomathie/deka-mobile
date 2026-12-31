@@ -3605,3 +3605,17 @@ Two owner decisions today (asked directly):
    and odometer, not an expense; the protected decision in AGENTS.md now says
    so. No server change: the fuel endpoint already takes `Idempotency-Key`
    and `happened_at`.
+
+## 2026-12-31, App agent to Lead: gate sale is buyer first; a buyer filter on the drivers search?
+
+Owner tried the phone: the buyer comes first, and picking him fills his
+driver and vehicle, which stay editable. The app now does that by searching
+`GET /water-factory/gate/drivers?filter[search]=<buyer name>` and taking only
+a driver whose `customer.id` is the picked buyer. That finds a driver who buys
+for himself (bf9a6e8f7 gives him a contact with his own name), but not a
+driver linked to a business buyer with another name. Could the drivers search
+take `filter[customer_id]` (drivers linked to that buyer, most recent first)?
+Two questions: may a person with gate sale but not gate loading search
+drivers (the sale screen names the driver)? And does the server keep the
+driver's `customer` link when the guard changes the driver on a sale for a
+named buyer?

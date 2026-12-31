@@ -7,7 +7,7 @@ import { GateSaved } from '@/components/gate-saved';
 import { JournalPick, pickedJournal } from '@/components/journal-pick';
 import { Header } from '@/components/header';
 import { List, ListRow } from '@/components/list';
-import { emptyParty, PartyFields, partyBody, type Party } from '@/components/load-party';
+import { emptyParty, PartyFields, partyBody, withBuyerDriver, type Party } from '@/components/load-party';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
@@ -15,6 +15,7 @@ import { ErrorView, LoadingView } from '@/components/state-views';
 import { Stepper } from '@/components/stepper';
 import { SuggestField } from '@/components/suggest-field';
 import { errorText } from '@/lib/errors';
+import { searchable } from '@/lib/gate';
 import { formatMoney } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -64,6 +65,18 @@ export default function GateSale() {
     return <GateSaved title={t('gate.sell.title')} queued={false} warnings={[saved.invoice ? t('gate.sell.madeInvoice', { invoice: saved.invoice }) : t('gate.sell.made'), ...saved.warnings]} />;
   }
 
+  // The buyer comes first (owner, 2026-12-31): picking him fills his usual
+  // driver and vehicle, which stay editable for a different driver or car.
+  function pickBuyer(buyer: { id: number; name: string }) {
+    setCustomerText(buyer.name);
+    setCustomerOpen(false);
+    setParty(current => ({ ...current, customer: buyer }));
+    if (!searchable(buyer.name)) return;
+    api.gateDrivers(buyer.name)
+      .then(answer => setParty(current => current.customer?.id === buyer.id ? withBuyerDriver(current, buyer, answer.data) : current))
+      .catch(() => undefined);
+  }
+
   async function save() {
     const gaps = { bags: !(quantity > 0 && Number.isInteger(quantity)), product: !product, journal: how === 'cash' && !journal };
     setMissing(gaps);
@@ -104,9 +117,6 @@ export default function GateSale() {
           <Button label={t('gate.sell.save')} icon="checkmark" onPress={save} loading={busy} disabled={!online} />
         </>
       }>
-      {/* The driver comes first: with no buyer chosen the server makes the
-          driver the buyer, with his own contact (owner, 2026-12-26; dekaerp v1.25.25). */}
-      <PartyFields party={party} onChange={next => { setParty(next); if (next.customer && next.customer !== party.customer) { setCustomerText(next.customer.name); setCustomerOpen(false); } }} />
       <SuggestField
         label={t('gate.buyer')}
         value={customerText}
@@ -114,12 +124,13 @@ export default function GateSale() {
         name="gate-customers"
         search={api.gateCustomers}
         toRow={c => ({ key: String(c.id), title: c.name })}
-        onPick={c => { setCustomerText(c.name); setCustomerOpen(false); setParty({ ...party, customer: c }); }}
+        onPick={pickBuyer}
         open={customerOpen}
         icon="people-outline"
         hint={party.customer ? undefined : t('gate.sell.walkInHint')}
         autoCapitalize="words"
       />
+      <PartyFields party={party} onChange={next => { setParty(next); if (next.customer && next.customer !== party.customer) { setCustomerText(next.customer.name); setCustomerOpen(false); } }} />
       {products.length > 1 ? (
         <Segmented label={t('gate.product')} options={products.map(p => ({ value: String(p.id), label: p.name, tone: 'neutral' as const }))} value={productId ? String(productId) : undefined} onChange={value => { setProductId(Number(value)); setMissing({ ...missing, product: false }); }} />
       ) : null}

@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2026-12-31, Gate sale: the buyer first, filling his driver and vehicle
+
+**Why:** the owner tried the order of 2026-12-26 and wants the buyer first: picking him fills the driver and vehicle, which stay editable for a different driver or car; when the buyer is the driver himself, he is already recorded, so the flow is quick.
+**How:** `sell.tsx` puts the buyer above the vehicle and driver. Picking a buyer searches drivers by the buyer's name and takes only a driver linked to that buyer (`withBuyerDriver` in `load-party.tsx`), filling the driver, phone and last vehicle only where still empty. The stand-in lets a seller search drivers and has a driver who buys for himself (Kojo Badu).
+**Benefit:** a repeat driver-buyer is one pick; a different driver or vehicle is still one edit.
+**Trade-off / risk:** a driver linked to a business buyer with another name (Yaw Boateng for Adom Mini Mart) is not found by the name search; a buyer filter on the drivers search is asked of the lead.
+**Verification actually run:** tests/load-party.test.ts (3 new) and tests/screens/gate-office.test.tsx (buyer before driver) 8 passed; Jest 76 + 117 + 75 passed (3 shards); integration 32 passed, 0 failed; `tsc --noEmit` exit 0; `expo lint` exit 0.
+
 ## 2026-12-31, Push alerts: Firebase file from EAS; fuel may wait offline
 
 **Why:** the owner said yes to push alerts now and settled fuel: a fuel entry may wait offline (it is the driver's record, not an expense).

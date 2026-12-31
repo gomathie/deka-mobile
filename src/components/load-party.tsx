@@ -36,6 +36,27 @@ export function partyBody(party: Party) {
   };
 }
 
+/**
+ * The buyer is usually the driver (owner, 2026-12-31): picking a buyer fills
+ * the driver, his phone and his last vehicle from the driver linked to that
+ * buyer, but only fields still empty, so a different driver or vehicle typed
+ * by the guard is kept and every field stays editable. The server links a
+ * driver to his own contact when he first buys (dekaerp bf9a6e8f7); the
+ * drivers search does not filter by buyer, so the buyer's name is searched
+ * and only a driver linked to that buyer is taken.
+ */
+export function withBuyerDriver(party: Party, buyer: Named, drivers: GateDriver[]): Party {
+  const driver = drivers.find(d => d.customer?.id === buyer.id);
+  if (!driver) return party;
+  const typed = party.driverName.trim() !== '';
+  return {
+    ...party,
+    ...(typed ? {} : { driverId: driver.id, driverName: driver.name, phone: driver.phone ?? '', driverOpen: false }),
+    registration: party.registration || (driver.last_vehicle ?? ''),
+    vehicleOpen: party.registration ? party.vehicleOpen : !driver.last_vehicle,
+  };
+}
+
 export function PartyFields({ party, onChange, errors = {} }: { party: Party; onChange: (party: Party) => void; errors?: { registration?: string; driver?: string } }) {
   const { t, i18n } = useTranslation();
   const { api } = useApp();

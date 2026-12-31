@@ -463,6 +463,11 @@ customer, last vehicle, last seen) and the vehicle answer carries
 for a new one, made inside the same write, so a replayed offline load makes
 him once. Sketch: "Adding a new driver".
 
+**Gate sale: the buyer first (owner, 2026-12-31).** The buyer comes first;
+picking him fills his usual driver and vehicle, which stay editable for a
+different driver or car. A driver who buys for himself is already recorded, so
+the usual sale is one pick. (Replaces the driver-first order of 2026-12-26.)
+
 **Fuel may wait offline (owner, 2026-12-31).** A fuel entry is the driver's
 record of litres and odometer, like a delivery, not an expense. It may wait on
 the phone and is sent later; the office books any money for it on the web.

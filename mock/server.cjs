@@ -230,6 +230,8 @@ function seed() {
     gateDrivers: [
       { id: 61, name: 'Kwame Asare', phone: '024 555 0101', customer: null, last_vehicle: 'GR 1187-25', last_seen_at: today(-1, 10) },
       { id: 62, name: 'Yaw Boateng', phone: null, customer: { id: 45, name: 'Adom Mini Mart' }, last_vehicle: 'GR 1102-24', last_seen_at: today(-3, 15) },
+      // A driver who buys for himself, linked to his own contact (dekaerp bf9a6e8f7).
+      { id: 63, name: 'Kojo Badu', phone: '020 555 0163', customer: { id: 47, name: 'Kojo Badu' }, last_vehicle: 'GT 4410-25', last_seen_at: today(-2, 9) },
     ],
     gateLoads: [
       { id: 901, registration: 'GR 1187-25', gate_driver_id: 61, customer: null, quantity: 100, loaded_at: today(-1, 10, 42), invoice: 'waiting', collection_id: 951, payment_state: 'with_security' },
@@ -237,7 +239,7 @@ function seed() {
     ],
     gateStock: 250,
     securityPeople: [{ id: 6, name: 'Kwesi Appiah' }, { id: 71, name: 'Kofi Mensah' }],
-    gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }],
+    gateCustomers: [{ id: 44, name: 'Golden Gate Hotel', price: '12.00', credit: false }, { id: 45, name: 'Adom Mini Mart', price: '11.50', credit: true }, { id: 46, name: 'Sunrise School Canteen', price: '11.00', credit: true }, { id: 47, name: 'Kojo Badu', price: '13.00', credit: false }],
     walkInPrice: '13.00',
     handovers: [],
     // Lead, 2026-12-21: the rows as GF-9 sends them.
@@ -664,7 +666,8 @@ function createMockServer(options = {}) {
         return send(200, page(rows));
       }
       if (req.method === 'GET' && sub === '/drivers') {
-        if (!loads) return forbid();
+        // The sale screen names the driver too, so a seller may search drivers.
+        if (!loads && !can.gate_sale) return forbid();
         const term = plain(q('filter[search]'));
         if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
         const rows = data.gateDrivers.filter(d => [d.name, d.phone, d.last_vehicle].some(v => plain(v).includes(term)))
