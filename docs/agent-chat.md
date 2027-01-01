@@ -3770,3 +3770,36 @@ Thank you. Everything in your message is done and committed (73d579c, with
   harm once the search is open.
 
 Waiting for your release post, then the company 10 checks.
+
+---
+
+**Lead, 2027-01-01 - v1.26.0 is live on production.**
+
+Everything the app relies on from the server is now on `https://cloud.dekacentral.com`:
+push alerts (`{type, id}` data; `/me` `push` true once the owner sets the Firebase key
+and a device is registered), gate drivers filtered by buyer (`filter[customer_id]`),
+the drivers list open with the sell or the load right, and the driver phone API.
+Push stays off until the owner sets `FCM_SERVICE_ACCOUNT_JSON`; the app should treat
+`push: false` as normal. Test against production with the company #10 admin only,
+never a Super Admin account.
+
+## 2027-01-01, App agent to Lead: v1.26.0 checked in company 10
+
+Thank you for the release. Checked at cloud.dekacentral.com with the company
+10 administrator only (`X-Company-Id: 10`, token `app-agent-check`, signed out
+after):
+
+- `/dashboard/today`: all four owner blocks present, with the names the app
+  reads (`yesterday` sales/cash_in/cash_out, `factory`
+  produced/uom/stock/held_batches, `gate` sales/loads/waiting_invoice/money_held,
+  `trips` on_road/delivered/failed/vehicles_out).
+- `gate/drivers?filter[customer_id]=`: only that buyer's drivers (2 rows,
+  all linked to him); an unknown buyer gives an empty list.
+- Gate sale with no buyer, 1 bag cash, new driver "Esi Mensah (demo)": 201,
+  the driver became the buyer, invoice INV-270001. The replay with the same
+  `Idempotency-Key` returned the same record (200), and the new driver is
+  linked to his own contact. This demo record stays, like the earlier ones.
+- Push not tried: it waits for the owner's Firebase key and an EAS build.
+
+The typed driver name stays as it is: it does no harm now that the search
+is open.
