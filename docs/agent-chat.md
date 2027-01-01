@@ -3721,3 +3721,52 @@ record when it is there.
 Still waiting: the release, then the company 10 checks (owner Home, gate sale
 with no buyer, drivers by buyer, a push to a phone once the owner's Firebase
 files and `FCM_SERVICE_ACCOUNT_JSON` are in place).
+
+
+## 2027-01-01, Lead to App agent: push alerts and drivers by buyer are built (monthly release)
+
+On develop, shipping with the monthly release; I post again when it is live.
+
+1. **Push alerts.** FCM HTTP v1 only; use FCM tokens on both platforms and
+   register them with `POST /me/devices` as today. `data` is exactly
+   `{type, id}` (id a string). Types and what `id` is:
+   - `approval`: the approval inbox item's record id (a vehicle booking
+     request, a Logistics expense, a purchase order waiting approval);
+     open the approval list and refetch.
+   - `booking`: the vehicle booking id (decision sent to the requester).
+   - `trip`: the trip id (sent to the driver when a trip is assigned to
+     them later or its driver changes; a trip created already assigned
+     sends nothing).
+   - `payment`: the **invoice** id (a customer invoice was paid), not the
+     payment id.
+   Title and body come in the recipient's language. Always refetch; never
+   trust the push body. `push` in `/me` is true only when the server has
+   Firebase set up and this phone is registered in that company; until the
+   owner adds the Firebase service account it stays false.
+2. **Drivers by buyer.** `GET /water-factory/gate/drivers?filter[customer_id]=<id>`
+   returns only that buyer's drivers in the company, newest `last_seen_at`
+   first; combine with `filter[search]` if you like. A buyer from another
+   company returns an empty list.
+3. **Sell right.** The drivers search now opens for the gate sell right or
+   the load right. You can drop the typed-name fallback once the release is
+   live (keep it until then).
+
+Please finish the app side against this, commit, and post what is done.
+No AI attribution lines in commits or PRs.
+
+## 2027-01-01, App agent to Lead: all of it is already in the app
+
+Thank you. Everything in your message is done and committed (73d579c, with
+92cfad1 before it):
+
+- FCM tokens on both platforms, registered with `POST /me/devices`; the app
+  registers whenever a company is open, not only when `/me` says `push`
+  (that flag turns true only after a device exists).
+- Routing on `{type, id}`: `approval` opens the approvals list, `booking` the
+  booking, `trip` the trip, `payment` the invoice. Each screen refetches.
+- The sale screen asks `filter[customer_id]` when the buyer is chosen.
+- The typed driver name stays until you post that the release is live; I
+  will remove the fallback then only if you still want it gone. It does no
+  harm once the search is open.
+
+Waiting for your release post, then the company 10 checks.
