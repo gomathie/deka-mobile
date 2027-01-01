@@ -28,9 +28,8 @@ export function routeForPush(data: PushData | undefined): string {
     case 'booking':
       return id ? `/booking/${id}` : '/bookings';
     case 'payment':
-      // The id is the payment's, and the app opens invoices, not payments:
-      // the invoices list (asked of the lead, 2026-12-31).
-      return '/invoices';
+      // A customer invoice was paid; the id is the invoice's (lead, dekaerp 28a15d5ae).
+      return id ? `/invoice/${id}` : '/invoices';
     default:
       return '/';
   }

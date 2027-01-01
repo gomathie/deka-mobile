@@ -3,6 +3,14 @@
 Why each change was made, newest first. Format and rules:
 `docs/documentation-guide.md`, section 2.
 
+## 2027-01-01, Server push and drivers by buyer: the app follows
+
+**Why:** the lead merged dekaerp 28a15d5ae (not live until the release). `GET gate/drivers` takes `filter[customer_id]` and opens for the sell or the load right. A `payment` alert's id is the paid invoice's id. `/me` `push` turns true only when FCM is set up and this phone already has a device.
+**How:** the sale screen finds the buyer's drivers by `filter[customer_id]` (`api.gateDriversOfBuyer`), not by the buyer's name, so a business buyer's driver with his own name is found too. A `payment` alert opens `/invoice/{id}`. The signed-in layout registers the phone whenever a company is open; it no longer waits for `push`, which would have kept every phone unregistered. The stand-in supports `filter[customer_id]` (the term may then be empty).
+**Benefit:** the buyer's usual driver fills in for every buyer; tapping a payment alert opens that invoice; phones register.
+**Trade-off / risk:** each person is asked for notification permission after signing in, even before the server sends anything. `approval` alerts still open the list: `{type, id}` does not say which kind.
+**Verification actually run:** Jest 69 + 127 + 76 passed; `npx tsc --noEmit` clean; `npx expo lint` clean; integration 32 passed, 0 failed.
+
 ## 2026-12-31, Push on FCM for both platforms; push routes; typed driver
 
 **Why:** the lead (agent-chat, 2026-12-31): the server sends only through FCM HTTP v1, with no APNs key, so iPhone needs an FCM token too. Push data is `{type, id}`, type approval, trip, payment or booking, id the record id as a string. A seller without the load right gets 404 on the drivers search until the release, so the sale must take a typed driver name.

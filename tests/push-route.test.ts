@@ -11,8 +11,10 @@ it('opens the approvals list, or the approval when its kind is known', () => {
   expect(routeForPush({ type: 'approval', approval_type: 'expense', id: '12' })).toBe('/approvals/expense/12');
 });
 
-it('opens the invoices from a payment alert', () => {
-  expect(routeForPush({ type: 'payment', id: '48' })).toBe('/invoices');
+// The payment alert's id is the paid invoice's (lead, dekaerp 28a15d5ae).
+it('opens the paid invoice from a payment alert', () => {
+  expect(routeForPush({ type: 'payment', id: '48' })).toBe('/invoice/48');
+  expect(routeForPush({ type: 'payment', id: 'x' })).toBe('/invoices');
 });
 
 it('never follows a link or an unknown screen from a push payload', () => {

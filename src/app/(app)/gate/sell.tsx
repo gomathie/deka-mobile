@@ -15,7 +15,6 @@ import { ErrorView, LoadingView } from '@/components/state-views';
 import { Stepper } from '@/components/stepper';
 import { SuggestField } from '@/components/suggest-field';
 import { errorText } from '@/lib/errors';
-import { searchable } from '@/lib/gate';
 import { formatMoney } from '@/lib/format';
 import { useApp, useServerQuery } from '@/state/app';
 
@@ -71,8 +70,9 @@ export default function GateSale() {
     setCustomerText(buyer.name);
     setCustomerOpen(false);
     setParty(current => ({ ...current, customer: buyer }));
-    if (!searchable(buyer.name)) return;
-    api.gateDrivers(buyer.name)
+    // By the buyer's id, not his name (lead, 2026-12-31): a driver linked to
+    // a business buyer has his own name, which a name search never finds.
+    api.gateDriversOfBuyer(buyer.id)
       .then(answer => setParty(current => current.customer?.id === buyer.id ? withBuyerDriver(current, buyer, answer.data) : current))
       .catch(() => undefined);
   }

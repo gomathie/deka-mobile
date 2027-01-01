@@ -204,6 +204,9 @@ test('a gate load makes a new driver once, warns below zero, and replays its key
   const vehicles = (await (await call('/water-factory/gate/drivers?filter[search]=7730', {}, 9)).json()).data;
   assert.equal(vehicles[0].id, drivers[0].id);
   assert.equal((await call('/water-factory/gate/drivers?filter[search]=gt', {}, 9)).status, 422);
+  // filter[customer_id] (lead, dekaerp 28a15d5ae): a business buyer's driver has his own name.
+  const ofBuyer = (await (await call('/water-factory/gate/drivers?filter[customer_id]=45', {}, 9)).json()).data;
+  assert.deepEqual(ofBuyer.map(d => d.name), ['Yaw Boateng']);
   const old = new Date(Date.now() - 73 * 3600 * 1000).toISOString();
   assert.equal((await load({ ...body, loaded_at: old }, 'g-2')).status, 422);
 });

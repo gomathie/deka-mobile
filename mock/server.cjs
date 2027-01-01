@@ -668,11 +668,15 @@ function createMockServer(options = {}) {
         return send(200, page(rows));
       }
       if (req.method === 'GET' && sub === '/drivers') {
-        // The sale screen names the driver too, so a seller may search drivers.
+        // Opens for the sell or the load right (lead, dekaerp 28a15d5ae).
         if (!loads && !can.gate_sale) return forbid();
+        // filter[customer_id]: only that buyer's drivers; the term then
+        // narrows and may be empty.
+        const buyer = Number(q('filter[customer_id]')) || null;
         const term = plain(q('filter[search]'));
-        if (term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
-        const rows = data.gateDrivers.filter(d => [d.name, d.phone, d.last_vehicle].some(v => plain(v).includes(term)))
+        if (!buyer && term.length < 3) return invalid('filter.search', 'Type at least 3 characters.');
+        const rows = data.gateDrivers.filter(d => !buyer || d.customer?.id === buyer)
+          .filter(d => !term || [d.name, d.phone, d.last_vehicle].some(v => plain(v).includes(term)))
           .sort((a, b) => String(b.last_seen_at).localeCompare(String(a.last_seen_at)));
         return send(200, { data: rows.slice(0, 10) });
       }

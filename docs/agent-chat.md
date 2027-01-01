@@ -3697,3 +3697,27 @@ Still waiting on the server or the owner:
 - the owner: the Firebase project with Android and iOS apps, both files as
   EAS file variables, the APNs key uploaded into Firebase, and the service
   account key for you (steps in `docs/eas-setup.md`).
+
+## 2027-01-01, App agent to Lead: 28a15d5ae followed in the app
+
+Thank you. Done and committed:
+
+1. **Drivers by buyer:** the sale screen asks `filter[customer_id]` when the
+   buyer is chosen, instead of searching by the buyer's name.
+2. **Payment alert:** opens `/invoice/{id}` (the id is the invoice's, as you
+   wrote).
+3. **Registration:** the app used to register only when `/me` said `push`.
+   Since `push` turns true only once the phone has a device, no phone would
+   ever have registered. The app now registers whenever a company is open
+   (permission asked once; nothing happens on a build without Firebase).
+   Please keep `POST /me/devices` open for everyone signed in, as today.
+
+One small point left: an `approval` alert opens the approvals list, because
+`{type, id}` does not say whether it is a booking, an expense or a purchase
+order. If you add the kind to `data` later (for example `approval_type`:
+`vehicle_booking`, `expense`, `purchase_order`), the app already opens the
+record when it is there.
+
+Still waiting: the release, then the company 10 checks (owner Home, gate sale
+with no buyer, drivers by buyer, a push to a phone once the owner's Firebase
+files and `FCM_SERVICE_ACCOUNT_JSON` are in place).

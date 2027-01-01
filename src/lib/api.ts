@@ -330,6 +330,8 @@ export function createApi(session: Session) {
       return { data: drivers.data.filter(d => d.last_vehicle).map(d => ({ registration: d.last_vehicle!, driver_name: d.name, gate_driver_id: d.id, customer: d.customer, last_loaded_at: d.last_seen_at })) };
     },
     gateDrivers: (search: string) => get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[search]': search })),
+    /** The buyer's own drivers, most recent first (lead, dekaerp 28a15d5ae): no name to match, so a business buyer finds its drivers too. */
+    gateDriversOfBuyer: (customerId: number) => get<{ data: GateDriver[] }>('/water-factory/gate/drivers' + query({ 'filter[customer_id]': customerId })),
     gateSecurityPeople: () => everyPage(page => get<Page<Named>>('/water-factory/gate/security-people' + query({ sort: 'name,id', page }))),
     /** Security's own money, with the server's `total_held` (lead, §8a): the phone adds nothing up. */
     gateCollections: async () => {

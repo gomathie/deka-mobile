@@ -9,12 +9,16 @@ import { useApp } from '@/state/app';
 
 export default function SignedInLayout() {
   const { colors } = useTheme();
-  const { api, company, access } = useApp();
+  const { api, company } = useApp();
   const lastResponse = Notifications.useLastNotificationResponse();
 
+  // Register whenever a company is open, not only when `/me` says push: the
+  // server turns `push` true only once this phone has a device (dekaerp
+  // 28a15d5ae), so waiting for it would never register. registerForPush
+  // asks permission and does nothing on a build without push.
   useEffect(() => {
-    if (company && access.push) void registerForPush(api, company.id);
-  }, [api, company, access.push]);
+    if (company) void registerForPush(api, company.id);
+  }, [api, company]);
 
   // Tapping an alert opens its screen, only one of the app's own, in this company.
   useEffect(() => {
